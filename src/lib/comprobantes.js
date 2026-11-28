@@ -73,13 +73,36 @@ export function descripcionJunta(pagos, lote, proyecto) {
   const nums = [...new Set(lista.filter(p => p.income_type === 'cuota' && p.installment?.installment_number != null)
     .map(p => Number(p.installment.installment_number)))].sort((a, b) => a - b)
   const partes = []
-  if (lista.some(p => p.income_type === 'separacion')) partes.push('SEPARACIÓN')
+  // la separación es parte de la inicial: juntas son UNA "CUOTA INICIAL" por el total
+  // (28 nov 2026: separa con 50, completa con 450 → boleta de la inicial de 500)
   if (lista.some(p => p.income_type === 'inicial')) partes.push('CUOTA INICIAL')
+  else if (lista.some(p => p.income_type === 'separacion')) partes.push('SEPARACIÓN')
   if (nums.length) partes.push((nums.length > 1 ? 'CUOTAS N° ' : 'CUOTA N° ') + y(nums))
   if (lista.some(p => p.income_type === 'mora')) partes.push('MORA')
   if (!partes.length) partes.push('PAGO')
   const l = lote || lista.find(p => p.lot)?.lot
   return (y(partes) + (l ? ' - MZ ' + l.mz + ' LT ' + l.lt : '') + (proyecto?.name ? ' DEL PROYECTO ' + proyecto.name : '')).toUpperCase()
+}
+
+// LA SEPARACIÓN NO LLEVA BOLETA SOLA (28 nov 2026): sale junto con la inicial. El
+// cliente separa con S/ 50 y a la semana completa con S/ 450 en otro voucher: son dos
+// depósitos de la misma venta y va UNA boleta por los S/ 500. Devuelve los otros pagos
+// de separación o inicial de esa venta que todavía no tienen boleta (ni electrónica viva
+// ni subida a mano). De un pago que es solo de cuotas no devuelve nada.
+export const esDeInicial = p => p?.income_type === 'separacion' || p?.income_type === 'inicial'
+export async function pagosParaJuntar(items) {
+  const propios = (items || []).map(p => p.id)
+  if (!propios.length || !items.some(esDeInicial)) return []
+  const base = await supabase.from('daily_income').select('sale_id').in('id', propios)
+  if (base.error) throw base.error
+  const ventas = [...new Set((base.data || []).map(x => x.sale_id).filter(Boolean))]
+  if (ventas.length !== 1) return []   // separación sin venta todavía: no hay con qué juntarla
+  const { data, error } = await supabase.from('daily_income')
+    .select('id, date, amount, operation_number, income_type, installment_id, voucher_url, receipt_na, sale_id, lot:lots(mz, lt), comprobante:comprobantes(estado)')
+    .eq('sale_id', ventas[0]).in('income_type', ['separacion', 'inicial']).eq('approved', true).is('receipt_url', null)
+    .order('date').order('created_at')
+  if (error) throw error
+  return (data || []).filter(p => !propios.includes(p.id) && !estaVivo(p.comprobante))
 }
 
 // Los pagos que cubre una línea: "pago_id" en la de siempre (una línea por pago);

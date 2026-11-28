@@ -394,9 +394,11 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
               ? <p className="muted small">Cuando emitas la boleta o factura SUNAT, súbela en la pestaña <b>Pagos y documentos</b> de la ficha.</p>
               : estaVivo(comp)
                 ? <p className="ok small u-tt-n">🧾 {comp.tipo === 'factura' ? 'Factura' : 'Boleta'} {nombreComprobante(comp)} pedida para este pago. <button type="button" className="link-btn" onClick={() => setVerComp(true)}>Ver / enviar por WhatsApp</button></p>
+                : modo === 'separacion'
+                  ? <p className="muted small">🧾 La separación <b>no lleva boleta sola</b>: cuando el cliente complete la inicial se emite UNA por las dos (el sistema las junta al emitir).</p>
                 : <p className="muted small">{hecho.cobro ? 'Emite ahora su boleta o factura electrónica y envíasela por WhatsApp. También' : 'La boleta o factura electrónica'} se puede emitir después, en la pestaña <b>Pagos y documentos</b> de la ficha, botón <b>🧾 Emitir</b>.</p>}
             <div className="acc-row u-mt-10">
-              {facturaAqui && hecho.cobro && !estaVivo(comp) && (
+              {facturaAqui && hecho.cobro && modo !== 'separacion' && !estaVivo(comp) && (
                 <button className="btn-primary" onClick={abrirEmitir} disabled={buscandoPago}>{buscandoPago ? 'Buscando el pago…' : '🧾 Emitir boleta o factura'}</button>
               )}
               {hecho.saleId && (onContrato

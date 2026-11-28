@@ -1451,6 +1451,14 @@ span.cp-chip { cursor: default; }
 .cp-linea { display: flex; align-items: center; gap: .6rem; padding: .25rem 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
 .cp-linea input, .cp-linea span { flex: 1; min-width: 0; font-size: .82rem; }
 .cp-linea b { white-space: nowrap; }
+/* separación + inicial en un solo comprobante (28 nov 2026) */
+.cp-juntar { margin: .8rem 0 .6rem; padding: .1rem .7rem .4rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; }
+.cp-juntar .cp-sub { margin-top: .5rem; }
+.cp-juntar .cp-linea { flex-direction: row; margin: 0; padding: .4rem 0; cursor: pointer; text-transform: none; }
+.cp-juntar .cp-linea:last-child { border-bottom: 0; }
+.cp-juntar .cp-linea input[type=checkbox] { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.cp-juntar .cp-linea input:disabled { cursor: default; }
+.cp-nota-sep { text-transform: none; }
 .cp-linea.cp-total { border-bottom: 0; font-size: .95rem; padding-top: .5rem; }
 /* cómo salen las líneas (sql/206): como se pagó · una sola · partir */
 .cp-tipo.cp-modo { margin-bottom: .45rem; }

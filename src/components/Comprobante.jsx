@@ -9,7 +9,7 @@ import { logoProyecto } from '../context/ProjectContext'
 import { consultarDoc, rucConProblema } from '../lib/consultaDoc'
 import {
   ESTADOS, COLS_COMPROBANTE, TIPO_DOC, nombreComprobante, nombreTipo, anulaConNota, esPrueba, estaVivo, enCamino, rucValido, descripcionPago,
-  descripcionJunta, pagosDeComprobante, pedirComprobante, anularComprobante, reintentarComprobante, emisorDelServidor, emisorVisto,
+  descripcionJunta, pagosDeComprobante, pagosParaJuntar, esDeInicial, pedirComprobante, anularComprobante, reintentarComprobante, emisorDelServidor, emisorVisto,
   enviarComprobanteWsp, envioWsp, celularesDe, celularBonito, wspDelProyecto, textoComprobanteWsp, enlaceWsp,
   esDeGasto, gastosDeComprobante, numeroDeGasto,
 } from '../lib/comprobantes'
@@ -140,6 +140,8 @@ export function EnviarWsp({ c, proyecto }) {
 // ---------------------------------------------------------------- emitir
 // `grupo` es un depósito tal como lo arma agruparPagos (una cascada = varias
 // cuotas con un voucher → una sola boleta con una línea por cuota).
+// Si el depósito es de la inicial o de la separación, se le juntan los otros de la
+// misma venta que siguen sin boleta (28 nov 2026): una sola boleta por la inicial.
 export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas, ventaId, onCerrar, onListo }) {
   const [tipo, setTipo] = useState('boleta')
   const docInicial = /^\d{8}$/.test(String(cliente?.doc_number || '')) ? '1' : cliente?.doc_type === 'CE' ? '4' : cliente?.doc_type === 'PASAPORTE' ? '7' : '0'
@@ -148,7 +150,8 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
     nombre: cliente?.full_name || '', direccion: [cliente?.address, cliente?.district].filter(Boolean).join(', '),
   })
   const [f, setF] = useState({ numero: '', nombre: '', direccion: '' })
-  const [lineas, setLineas] = useState(() => Object.fromEntries(grupo.items.map(p => [p.id, descripcionPago(p, lote, proyecto, totalCuotas)])))
+  const [lineas, setLineas] = useState({})      // solo las que se corrigieron a mano
+  const textoLinea = p => lineas[p.id] ?? descripcionPago(p, lote, proyecto, totalCuotas)
   const [emisor, setEmisor] = useState(undefined)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -160,8 +163,28 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
   // consulta), al cambiar el documento se borra: que nunca quede el DNI de uno con
   // el nombre de otro.
   const aMano = useRef({ b: false, f: false })
-  const total = grupo.items.reduce((s, p) => s + Number(p.amount || 0), 0)
-  const items = useMemo(() => [...grupo.items].sort((x, y) => (x.installment?.installment_number || 0) - (y.installment?.installment_number || 0)), [grupo])
+
+  // LA SEPARACIÓN Y LA INICIAL, EN UNA SOLA BOLETA (28 nov 2026). El cliente separa con
+  // S/ 50 (ese pago no lleva boleta sola) y a la semana completa con S/ 450 en otro
+  // voucher: aquí se buscan los otros pagos de la inicial de ESA venta sin boleta y van
+  // marcados de entrada. Se puede desmarcar el que no vaya.
+  const deInicial = grupo.items.some(esDeInicial)
+  const [otros, setOtros] = useState(deInicial ? null : [])   // null = buscando
+  const [errOtros, setErrOtros] = useState(false)
+  const [fuera, setFuera] = useState(() => new Set())         // los que se desmarcaron
+  useEffect(() => {
+    if (!deInicial) return
+    let vivo = true
+    pagosParaJuntar(grupo.items).then(l => { if (vivo) setOtros(l) })
+      .catch(() => { if (vivo) { setErrOtros(true); setOtros([]) } })
+    return () => { vivo = false }
+  }, [])   // eslint-disable-line
+  const items = useMemo(() => [...grupo.items, ...(otros || []).filter(p => !fuera.has(p.id))]
+    .sort((x, y) => (x.installment?.installment_number || 0) - (y.installment?.installment_number || 0)
+      || String(x.date || '').localeCompare(String(y.date || ''))), [grupo, otros, fuera])
+  const total = items.reduce((s, p) => s + Number(p.amount || 0), 0)
+  const juntos = items.length > grupo.items.length
+  const soloSeparacion = otros !== null && items.every(p => p.income_type === 'separacion')
 
   // LAS LÍNEAS DEL COMPROBANTE (sql/206). Un depósito que el sistema partió en dos
   // (cierra la cuota 36 y adelanta la 37) puede salir:
@@ -171,19 +194,30 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
   // el cobro pagado con varios vouchers (25 nov): si dos pagos son de la MISMA cuota (o
   // los dos son la inicial) sale de entrada en una sola línea: "CUOTA N° 5 …" por el
   // total, no dos líneas de la cuota 5
-  const [modo, setModo] = useState(() => {
-    const conceptos = grupo.items.map(p => p.installment_id || p.income_type)
+  // Lo mismo la separación con la inicial: una línea, "CUOTA INICIAL …" por las dos.
+  const modoDe = lista => {
+    const conceptos = lista.map(p => p.installment_id || (esDeInicial(p) ? 'inicial' : p.income_type))
     return new Set(conceptos).size < conceptos.length ? 'una' : 'auto'
-  })
-  const [una, setUna] = useState(() => descripcionJunta(grupo.items, lote, proyecto))
+  }
+  const [modo, setModo] = useState(() => modoDe(grupo.items))
+  const [unaMano, setUna] = useState(null)      // null = la que propone el sistema
+  const una = unaMano ?? descripcionJunta(items, lote, proyecto)
   const [partes, setPartes] = useState(null)    // [{ desc, monto }]; null = todavía no se abrió "Partir"
+  // se juntó o se quitó un pago: las líneas se vuelven a proponer con los que quedan
+  const cuales = items.map(p => p.id).join()
+  const antes = useRef(cuales)
+  useEffect(() => {
+    if (antes.current === cuales) return
+    antes.current = cuales
+    setModo(modoDe(items)); setUna(null); setPartes(null); setErr('')
+  }, [cuales])   // eslint-disable-line
   const centavos = v => Math.round(Number(v || 0) * 100)
   const montoValido = v => /^\d+(\.\d{1,2})?$/.test(String(v || '').trim()) && centavos(v) > 0
   const sumaPartes = (partes || []).reduce((s, x) => s + (montoValido(x.monto) ? centavos(x.monto) : 0), 0)
   const difPartes = centavos(total) - sumaPartes   // > 0 falta repartir · < 0 se pasa
   function elegirModo(m) {
     // "Partir" arranca con lo que propone el sistema: se cambian los montos y los textos
-    if (m === 'partir' && !partes) setPartes(items.map(p => ({ desc: lineas[p.id] || '', monto: Number(p.amount || 0).toFixed(2) })))
+    if (m === 'partir' && !partes) setPartes(items.map(p => ({ desc: textoLinea(p), monto: Number(p.amount || 0).toFixed(2) })))
     setModo(m)
     setErr('')
   }
@@ -201,7 +235,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
     ? { ...x, monto: ((centavos(montoValido(x.monto) ? x.monto : 0) + difPartes) / 100).toFixed(2) } : x))
   const ultimaAbsorbe = partes?.length > 0 && centavos(montoValido(partes[partes.length - 1].monto) ? partes[partes.length - 1].monto : 0) + difPartes > 0
   const opcionesModo = [
-    { k: 'auto', t: 'Como se pagó', s: items.length > 1 ? items.length + ' líneas, una por cuota' : 'una línea' },
+    { k: 'auto', t: 'Como se pagó', s: items.length > 1 ? items.length + ' líneas, una por ' + (items.every(p => p.income_type === 'cuota') ? 'cuota' : 'pago') : 'una línea' },
     ...(items.length > 1 ? [{ k: 'una', t: 'Una sola línea', s: 'por ' + soles(total) + ', texto libre' }] : []),
     { k: 'partir', t: 'Partir', s: 'líneas y montos a mano' },
   ]
@@ -211,13 +245,15 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
   // comprobante hasta 3 días después de su fecha: más atrás no se deja.
   const fechas = useMemo(() => {
     const hoy = hoyLima()
-    const pago = grupo.items.map(p => String(p.date || '').slice(0, 10)).filter(Boolean).sort().pop() || hoy
+    // con varios pagos manda el ÚLTIMO: la boleta no puede ser anterior a ninguno
+    const pago = items.map(p => String(p.date || '').slice(0, 10)).filter(Boolean).sort().pop() || hoy
     const viejo = pago < sumarDias(hoy, -2)
     // de hoy hacia atrás hasta el día del pago; si el pago es más viejo, solo hoy
     const opciones = viejo ? [hoy] : [0, 1, 2].map(n => sumarDias(hoy, -n)).filter(f => f >= pago)
     return { hoy, pago, opciones: opciones.length ? opciones : [hoy], viejo }
-  }, [grupo])
-  const [fecha, setFecha] = useState(() => fechas.opciones[fechas.opciones.length - 1])
+  }, [items])
+  const [fechaMano, setFecha] = useState(null)
+  const fecha = fechas.opciones.includes(fechaMano) ? fechaMano : fechas.opciones[fechas.opciones.length - 1]
 
   useEffect(() => { emisorDelServidor(proyecto?.fact_ruc).then(setEmisor) }, [proyecto?.fact_ruc])
 
@@ -314,7 +350,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
       if (difPartes !== 0) return 'Las líneas suman ' + soles(sumaPartes / 100) + ' y lo cobrado es ' + soles(total) + ': tienen que dar lo mismo.'
       return ''
     }
-    return Object.values(lineas).some(t => !t.trim()) ? 'Ninguna línea puede quedar sin descripción.' : ''
+    return items.some(p => !textoLinea(p).trim()) ? 'Ninguna línea puede quedar sin descripción.' : ''
   }
   // lo que se manda a la base: nada si es "como se pagó" (la base arma una por pago)
   const lineasLibres = () => modo === 'una' ? [{ descripcion: una, monto: total }]
@@ -331,7 +367,8 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
         ? { tipo_doc: '6', numero: f.numero.trim(), nombre: f.nombre, direccion: f.direccion }
         : { tipo_doc: b.tipo_doc, numero: b.tipo_doc === '0' ? '' : b.numero.trim(), nombre: b.nombre, direccion: b.direccion }
       // solo se manda si no es hoy: así un panel nuevo funciona aunque la base aún no tenga sql/192
-      const id = await pedirComprobante({ pagos: grupo.items.map(p => p.id), tipo, cliente: cli, descripciones: lineas,
+      const id = await pedirComprobante({ pagos: items.map(p => p.id), tipo, cliente: cli,
+        descripciones: Object.fromEntries(items.map(p => [p.id, textoLinea(p)])),
         fecha: fecha !== fechas.hoy ? fecha : undefined, lineas: lineasLibres() })
       const { data } = await supabase.from('comprobantes').select(COLS_COMPROBANTE).eq('id', id).maybeSingle()
       setPedido(data || { id, estado: 'pendiente', tipo, serie: '', numero: null })
@@ -422,12 +459,35 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
               </label>
               <p className="muted small span2" style={{ margin: 0, textTransform: 'none', alignSelf: 'end' }}>
                 {fechas.viejo
-                  ? <>El pago es del {fechaPe(fechas.pago)}: SUNAT solo deja emitir con hasta 2 días atrás, así que sale con la fecha de hoy.</>
+                  ? <>{juntos ? 'El último pago' : 'El pago'} es del {fechaPe(fechas.pago)}: SUNAT solo deja emitir con hasta 2 días atrás, así que sale con la fecha de hoy.</>
                   : fecha !== fechas.hoy
                     ? <>Sale con la fecha del pago ({fechaPe(fecha)}), aunque se emita hoy.</>
                     : <>Puede llevar la fecha de hoy, ayer o anteayer, nunca antes del pago.</>}
               </p>
             </div>
+
+            {otros === null && <p className="cp-busca"><span className="cp-gira" /> Buscando si hay otro pago de la inicial sin boleta…</p>}
+            {errOtros && <p className="cp-nota">No se pudo revisar si este cliente tiene otro pago de la inicial sin boleta. Si separó antes, cierra y vuelve a abrir esta ventana antes de emitir.</p>}
+            {otros?.length > 0 && (
+              <div className="cp-juntar">
+                <p className="cp-sub">🔗 {juntos ? 'Van juntos, en un solo comprobante' : 'Se pueden juntar en un solo comprobante'} <span className="muted small">(pagos de la inicial de esta venta, sin boleta todavía)</span></p>
+                {[...grupo.items, ...otros].sort((x, y) => String(x.date || '').localeCompare(String(y.date || ''))).map(p => {
+                  const propio = grupo.items.some(g => g.id === p.id)
+                  return (
+                    <label key={p.id} className="cp-linea">
+                      <input type="checkbox" checked={propio || !fuera.has(p.id)} disabled={propio || busy}
+                        onChange={e => { const si = e.target.checked; setFuera(x => { const n = new Set(x); if (si) n.delete(p.id); else n.add(p.id); return n }) }} />
+                      <span>{p.income_type === 'separacion' ? 'Separación' : p.income_type === 'inicial' ? 'Inicial' : 'Otro pago'} del {fechaPe(p.date)}
+                        <small className="muted">{p.operation_number ? ' · operación ' + p.operation_number : ''}{propio ? ' · este pago' : ''}{!propio && p.receipt_na ? ' · estaba en "no aplica"' : ''}</small></span>
+                      <b>{soles(p.amount)}</b>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+            {soloSeparacion && <p className="cp-nota cp-nota-sep">{otros.length
+              ? 'Así sale solo por la separación: marca la inicial para emitir una sola por las dos.'
+              : 'Es solo la separación: lo normal es no boletearla sola. Cuando el cliente complete la inicial se emite UNA por las dos; si la emites ahora, la inicial saldrá aparte.'}</p>}
 
             <p className="cp-sub">Detalle <span className="muted small">(así sale en el comprobante; se puede corregir)</span></p>
             <div className="cp-tipo cp-modo" role="radiogroup" aria-label="Cómo salen las líneas del comprobante">
@@ -439,7 +499,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
 
             {modo === 'auto' && items.map(p => (
               <div className="cp-linea" key={p.id}>
-                <input value={lineas[p.id] || ''} maxLength={240} aria-label="Descripción de la línea"
+                <input value={textoLinea(p)} maxLength={240} aria-label="Descripción de la línea"
                   onChange={e => setLineas(x => ({ ...x, [p.id]: e.target.value }))} />
                 <b>{soles(p.amount)}</b>
               </div>
@@ -483,8 +543,8 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
 
             {err && <p className="error u-tt-n">{err}</p>}
             <div className="acc-row u-mt-12">
-              <button className="btn-primary" onClick={emitir} disabled={busy || buscando}>
-                {busy ? 'Pidiendo…' : buscando ? 'Buscando el nombre…' : 'Emitir ' + tipo + ' por ' + soles(total)}
+              <button className="btn-primary" onClick={emitir} disabled={busy || buscando || otros === null}>
+                {busy ? 'Pidiendo…' : buscando ? 'Buscando el nombre…' : otros === null ? 'Revisando la inicial…' : 'Emitir ' + tipo + ' por ' + soles(total)}
               </button>
               <button type="button" className="btn-ghost" onClick={onCerrar} disabled={busy}>Cancelar</button>
             </div>
