@@ -50,7 +50,7 @@ export function fechasDeDeposito(pagos, tipo, respaldo) {
 }
 
 export const VARIABLES = ['PROYECTO','VENDEDOR','VENDEDOR_DNI','VENDEDOR_DOMICILIO','COMPRADORES','COMPRADOR_DOMICILIO','MZ','LT','AREA','PRECIO','PRECIO_LETRAS','SEPARACION','SEPARACION_LETRAS','SEPARACION_FECHA','INICIAL','INICIAL_LETRAS','INICIAL_FECHA','FECHA_VENTA','SALDO','SALDO_LETRAS','NUM_CUOTAS','CUOTA','CUOTAS_DETALLE','PRIMERA_CUOTA','PAGADO_FIRMA','ASESOR','MORA','PARTIDA','DIA','MES','ANIO','REPRESENTANTE','REPRESENTANTE_DNI','REPRESENTACION']
-export const BLOQUES = ['TABLA_LOTE','TABLA_CUENTA','TABLA_CRONOGRAMA','FIRMAS','ANEXO_CRONOGRAMA','ANEXO_FICHA','SALTO_PAGINA']
+export const BLOQUES = ['TABLA_LOTE','TABLA_CUENTA','TABLA_CRONOGRAMA','FIRMAS','ANEXO_CRONOGRAMA','SALTO_PAGINA']
 
 // "47 cuotas mensuales de S/ 482.00 y 1 cuota de S/ 446.00", sacado del
 // cronograma REAL de la venta (no de una formula): si se corrigio una cuota,
@@ -124,5 +124,4 @@ CLAUSULA FINAL: ACEPTACION
 Leido el presente contrato por las partes y encontrandolo conforme a su voluntad, lo suscriben por duplicado en la ciudad de Pucallpa, a los {{DIA}} dias del mes de {{MES}} de {{ANIO}}.
 {{FIRMAS}}
 
-{{ANEXO_CRONOGRAMA}}
-{{ANEXO_FICHA}}`
+{{ANEXO_CRONOGRAMA}}`

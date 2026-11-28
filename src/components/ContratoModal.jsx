@@ -215,29 +215,15 @@ export default function ContratoModal({ saleId, onClose }) {
       ], 240)}
     </div>
   )
-  const Anexo2 = (
-    <div key="a2">
-      <h3 style={{ pageBreakBefore: 'always' }}>ANEXO 2: FICHA TECNICA DE H.U.P. Y CALIDAD DE OBRAS</h3>
-      <table className="ctable">
-        <thead><tr><th>Componente</th><th>Estado proyectado</th><th>Condicion</th></tr></thead>
-        <tbody>
-          <tr><td>Naturaleza del proyecto</td><td>Habilitacion Urbana Progresiva</td><td>Sujeta a expediente y aprobacion municipal</td></tr>
-          <tr><td>Modalidad de licencia</td><td>C/D segun expediente</td><td>Determina la autoridad competente</td></tr>
-          <tr><td>Tipo de obras</td><td>Tipo E o equivalente tecnico</td><td>No implica asfalto ni vereda completa</td></tr>
-          <tr><td>Vias</td><td>Apertura y afirmado/enripiado por etapas</td><td>Conforme al diseno tecnico</td></tr>
-          <tr><td>Aceras/veredas</td><td>Diseno o ejecucion progresiva</td><td>Conforme a secciones viales aprobadas</td></tr>
-          <tr><td>Solucion sanitaria</td><td>Pozo septico (opcion biodigestor)</td><td>Segun clausula del modelo integral</td></tr>
-          <tr><td>Energia electrica</td><td>Publica y domiciliaria</td><td>Conforme a factibilidad</td></tr>
-        </tbody>
-      </table>
-    </div>
-  )
+  // El ANEXO 2 (ficha técnica de H.U.P.) se quitó de todos los contratos el 28 nov 2026
+  // por pedido del dueño (sql/253). {{ANEXO_FICHA}} queda como bloque vacío: si alguna
+  // plantilla vieja aún lo trae, no imprime nada.
   // antes: cuota, número, monto, día, mes y año en 6 columnas y letra 11 (no entraba
   // en una hoja); ahora cuota, monto y fecha de pago, finito y en una sola columna
   const TablaCronograma = tablaUnaHoja('tcr', ['Cuota', 'Monto', 'Fecha de pago'],
     data.inst.map(i => [String(i.installment_number), soles(i.amount), fechaCorta(i.due_date)]))
   const SaltoPagina = <div key="sp" style={{ pageBreakBefore: 'always', breakBefore: 'page' }} />
-  const BLOQ = { TABLA_LOTE: TablaLote, TABLA_CUENTA: TablaCuenta, TABLA_CRONOGRAMA: TablaCronograma, FIRMAS: Firmas, ANEXO_CRONOGRAMA: Anexo1, ANEXO_FICHA: Anexo2, SALTO_PAGINA: SaltoPagina }
+  const BLOQ = { TABLA_LOTE: TablaLote, TABLA_CUENTA: TablaCuenta, TABLA_CRONOGRAMA: TablaCronograma, FIRMAS: Firmas, ANEXO_CRONOGRAMA: Anexo1, ANEXO_FICHA: null, SALTO_PAGINA: SaltoPagina }
 
   // Como se lee la plantilla (cada proyecto tiene la suya):
   //   · {{BLOQUE}} solo en su linea        -> tabla automatica o salto de pagina
@@ -296,7 +282,7 @@ export default function ContratoModal({ saleId, onClose }) {
       continue
     }
     const mb = t.match(/^\{\{(\w+)\}\}$/)
-    if (mb && BLOQ[mb[1]]) { cuerpo.push(<div key={i}>{BLOQ[mb[1]]}</div>); continue }
+    if (mb && mb[1] in BLOQ) { if (BLOQ[mb[1]]) cuerpo.push(<div key={i}>{BLOQ[mb[1]]}</div>); continue }
     if (primera) { primera = false; cuerpo.push(<h2 className="u-ta-c" key={i}>{conNegritas(fill(t))}</h2>); continue }
     if (/^(CLAUSULA|CLÁUSULA|ANEXO)/i.test(t)) { cuerpo.push(<h3 key={i}>{conNegritas(fill(t))}</h3>); continue }
     cuerpo.push(<p key={i}>{conNegritas(fill(t))}</p>)
