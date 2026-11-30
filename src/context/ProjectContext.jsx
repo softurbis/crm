@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
+import { esConsorcio, EMPRESA_CONSORCIO, RUTA_GASTOS_CONSORCIO } from '../lib/consorcio'
 import '../styles/empresas.css'
 
 const Ctx = createContext(null)
@@ -58,32 +59,40 @@ export function gruposPorEmpresa(projects) {
 export function ProjectProvider({ children }) {
   const { profile, role, esJefe } = useAuth()
   const [projects, setProjects] = useState([])
+  // el CONSORCIO GENERAL va aparte, nunca dentro de projects (lib/consorcio): undefined =
+  // todavía cargando · null = este usuario no lo ve · { id, name } = lo ve en Gastos
+  const [consorcio, setConsorcio] = useState(undefined)
   const [vuelta, setVuelta] = useState(0)   // se sube para volver a leer los proyectos
   const [pid, setPid] = useState(localStorage.getItem('urbis.pid') || 'general')
 
   useEffect(() => {
     if (!profile) return
     // facturación no lee tablas (sql/134): sus proyectos vienen en su propia pantalla
-    if (role === 'facturacion') { setProjects([]); return }
+    if (role === 'facturacion') { setProjects([]); setConsorcio(null); return }
     async function load() {
-      let lista = []
+      let lista = [], cons = null
       // administrador, superusuario y operador ven todos los proyectos
       if (esJefe) {
-        const { data } = await supabase.from('projects').select('id, name, color').order('created_at')
-        lista = data || []
+        const { data } = await supabase.from('projects').select('id, name, color, empresa').order('created_at')
+        cons = (data || []).find(esConsorcio) || null
+        lista = (data || []).filter(p => !esConsorcio(p))
       } else {
         const { data } = await supabase.from('project_assignments')
-          .select('project:projects(id, name, color)').eq('user_id', profile.id)
-        let list = (data || []).map(x => x.project).filter(Boolean)
+          .select('project:projects(id, name, color, empresa)').eq('user_id', profile.id)
+        const mios = (data || []).map(x => x.project).filter(Boolean)
+        // el consorcio, solo a quien lo tiene asignado (la socia)
+        cons = mios.find(esConsorcio) || null
+        let list = mios.filter(p => !esConsorcio(p))
         // sin asignaciones: ve todos (compatibilidad con el equipo de siempre)...
         // salvo el SOCIO: un socio sin proyectos asignados no ve NADA. Si heredara
         // "todos", un socio de un consorcio veria las cuentas de otro (sql/73).
         if (!list.length && role !== 'socio') {
-          const { data: all } = await supabase.from('projects').select('id, name, color').order('created_at')
+          const { data: all } = await supabase.from('projects').select('id, name, color, empresa').neq('empresa', EMPRESA_CONSORCIO).order('created_at')
           list = all || []
         }
         lista = list
       }
+      setConsorcio(cons)
       setProjects(lista)
       const marca = await marcaDe(lista.map(p => p.id))
       setProjects(lista.map(p => ({ ...p, ...marca[p.id] })))
@@ -106,7 +115,16 @@ export function ProjectProvider({ children }) {
     else if (empresaSel && !idsSel.length) select('general')
   }, [projects]) // eslint-disable-line
 
-  function select(v) { setPid(v); localStorage.setItem('urbis.pid', v) }
+  // el consorcio no se elige como proyecto: se entra a él por Gastos (RUTA_GASTOS_CONSORCIO)
+  function select(v) {
+    if (consorcio && v === consorcio.id) return
+    setPid(v); localStorage.setItem('urbis.pid', v)
+  }
+  // a dónde ir para ver los gastos de `id`: { a, proyecto }. Los del consorcio llevan su propia
+  // dirección y no cambian el proyecto elegido.
+  const irAGastos = (id, gastoId) => consorcio && id === consorcio.id
+    ? { a: RUTA_GASTOS_CONSORCIO + (gastoId ? '&gasto=' + gastoId : '') }
+    : { a: '/gastos' + (gastoId ? '?gasto=' + gastoId : ''), proyecto: id }
   const current = projects.find(p => p.id === pid) || null
   // proyecto efectivo para paginas operativas (nunca un total): con "Todo Century", el
   // primero de Century
@@ -119,7 +137,7 @@ export function ProjectProvider({ children }) {
 
   const recargarProyectos = () => setVuelta(v => v + 1)
 
-  return <Ctx.Provider value={{ projects, pid, pidOp, select, current, colorDe, recargarProyectos, esTotal, idsSel, empresaSel }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ projects, pid, pidOp, select, current, colorDe, recargarProyectos, esTotal, idsSel, empresaSel, consorcio, irAGastos }}>{children}</Ctx.Provider>
 }
 
 export const useProject = () => useContext(Ctx)

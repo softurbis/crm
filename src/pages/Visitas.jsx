@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { useMsg, savedFx } from '../lib/saveFx'
 import { avisar, confirmar, pedir } from '../lib/dialogos'
@@ -83,7 +84,7 @@ export default function Visitas() {
     const d2 = [addDias(mes + '-' + String(md).padStart(2, '0'), 10), addDias(semana, 17)].sort().reverse()[0]
     const [v, p, s] = await Promise.all([
       supabase.from('visits').select('*, project:projects(name)').gte('date', d1).lte('date', d2).order('date').order('time'),
-      supabase.from('projects').select('id, name').order('name'),
+      supabase.from('projects').select('id, name').neq('empresa', EMPRESA_CONSORCIO).order('name'),
       supabase.from('secretaries').select('id, full_name, phone').eq('active', true),
     ])
     setVisitas(v.data || []); setProys(p.data || []); setEquipo(s.data || [])

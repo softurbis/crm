@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { aplicarDni } from '../lib/leerDni'
 import { buscarPorDocumento, subirDniCliente } from '../lib/cobros'
@@ -56,7 +57,7 @@ export default function Clients() {
       supabase.from('clients')
         .select('*, sales!sales_client_id_fkey(id, status, lot:lots(id, mz, lt, project_id)), co_sales:sales!sales_co_client_id_fkey(id, status, lot:lots(id, mz, lt, project_id)), separations(id, status, lot:lots(id, mz, lt, project_id))')
         .order('full_name'),
-      supabase.from('projects').select('id, name').order('created_at'),
+      supabase.from('projects').select('id, name').neq('empresa', EMPRESA_CONSORCIO).order('created_at'),
     ])
     if (error) setMsg({ ok: false, t: 'Error al listar: ' + error.message })
     setList(data || [])

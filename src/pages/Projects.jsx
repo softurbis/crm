@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { upload } from '../lib/archivos'
 import { useMsg } from '../lib/saveFx'
@@ -75,7 +76,7 @@ export default function Projects() {
 
   async function load() {
     const [p, l, i, g, a] = await Promise.all([
-      supabase.from('projects').select('*').order('created_at'),
+      supabase.from('projects').select('*').neq('empresa', EMPRESA_CONSORCIO).order('created_at'),
       supabase.from('lots').select('project_id, status').neq('status', 'eliminado'),   // eliminado = ya no existe, no cuenta
       supabase.from('daily_income').select('project_id, amount'),
       supabase.from('expenses').select('project_id, amount'),

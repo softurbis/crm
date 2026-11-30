@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { avisar, confirmar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
@@ -45,7 +46,7 @@ export default function TestBot() {
   useEffect(() => { phoneRef.current = activePhone }, [activePhone])
 
   useEffect(() => {
-    supabase.from('projects').select('id, name').order('name').then(({ data }) => { setProjects(data || []); if (data?.length) setProjectId(p => p || data[0].id) })
+    supabase.from('projects').select('id, name').neq('empresa', EMPRESA_CONSORCIO).order('name').then(({ data }) => { setProjects(data || []); if (data?.length) setProjectId(p => p || data[0].id) })
     supabase.from('clients').select('id, full_name, phone').order('full_name').then(({ data }) => setClientes((data || []).filter(c => (c.phone || '').replace(/\D/g, '').length >= 9)))
     supabase.from('secretaries').select('id, full_name, phone').eq('active', true).order('full_name').then(({ data }) => setSecs((data || []).filter(s => (s.phone || '').replace(/\D/g, '').length >= 9)))
   }, [])

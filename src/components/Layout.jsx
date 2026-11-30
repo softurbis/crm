@@ -178,7 +178,7 @@ export const PANELS = MENU.filter(m => !m.admin && !m.corrige && !m.cobranza && 
 
 export default function Layout() {
   const { profile, role, esSuper, puedeCorregir, esJefe, logout } = useAuth()
-  const { projects, pid, pidOp, select, esTotal, empresaSel } = useProject()
+  const { projects, pid, pidOp, select, esTotal, empresaSel, consorcio, irAGastos } = useProject()
   const [open, setOpen] = useState(false)
   const [eligiendoProy, setEligiendoProy] = useState(false)   // la lista de proyectos, desplegada
   const [verConectados, setVerConectados] = useState(false)   // la lista de conectados, desplegada
@@ -191,6 +191,8 @@ export default function Layout() {
   //   · socio → además, los pagos aprobados que esperan su comprobante (sql/101)
   const [porPagar, setPorPagar] = useState([])
   const irA = usarNavegacion()
+  // a los gastos de un proyecto (ya elegido) o a los del consorcio general
+  const verGastosDe = id => { const d = irAGastos(id); if (d.proyecto) select(d.proyecto); irA(d.a) }
   useEffect(() => {
     // facturación no lee la tabla (el candado de sql/134): cuenta lo suyo por su función
     if (!profile?.id || role === 'facturacion') return
@@ -333,6 +335,7 @@ export default function Layout() {
 
   const _loc = useLocation()
   const pathname = _loc.pathname
+  const enConsorcio = !!consorcio && pathname === '/gastos' && new URLSearchParams(_loc.search).get('consorcio') === '1'
   // cada tabla, del alto que queda en la pantalla: su barra de costado siempre a la vista (14 oct)
   useTablasAlAlto(pathname)
   const accentMod = MENU.find(m => m.to === '/' ? pathname === '/' : (pathname.startsWith(m.to) || (m.tambien || []).some(t => pathname.startsWith(t))))?.color
@@ -408,9 +411,9 @@ export default function Layout() {
     const cuantas = (n, una, varias) => n + ' ' + (n === 1 ? una : varias)
     porFirmar.forEach(p => lista.push({ clave: 'firma:' + p.id, n: p.n,
       titulo: role === 'socio' ? '✍ Gastos por aprobar' : '✍ Gastos por firmar',
-      texto: `${p.name}: ${cuantas(p.n, 'solicitud', 'solicitudes')} por firmar · ${solesMenu(p.total)}`, ir: { a: '/gastos', proyecto: p.id } }))
+      texto: `${p.name}: ${cuantas(p.n, 'solicitud', 'solicitudes')} por firmar · ${solesMenu(p.total)}`, ir: irAGastos(p.id) }))
     porPagar.forEach(p => lista.push({ clave: 'pago:' + p.id, n: p.n, titulo: '💸 Gastos por pagar',
-      texto: `${p.name}: ${cuantas(p.n, 'gasto aprobado', 'gastos aprobados')} esperan el voucher · ${solesMenu(p.total)}`, ir: { a: '/gastos', proyecto: p.id } }))
+      texto: `${p.name}: ${cuantas(p.n, 'gasto aprobado', 'gastos aprobados')} esperan el voucher · ${solesMenu(p.total)}`, ir: irAGastos(p.id) }))
     if (pendCartas > 0) lista.push({ clave: 'cartas', n: pendCartas, titulo: '📨 Cartas de cobranza',
       texto: cuantas(pendCartas, 'carta pendiente', 'cartas pendientes'), ir: { a: esFacturacion ? '/facturacion/cartas' : '/cartas' } })
     if (pendReclamos > 0) lista.push({ clave: 'reclamos', n: pendReclamos, titulo: '📕 Libro de reclamaciones',
@@ -623,7 +626,14 @@ export default function Layout() {
       }}>
         {/* LA FRANJA DEL PROYECTO (26 nov): en las pantallas de un proyecto (mapa, ficha del
             lote, ventas, pagos, gastos…) queda claro DENTRO de cuál se está trabajando */}
-        {pantallaDeProyecto && proyOp && !enTotal && (
+        {/* en los gastos del consorcio general (sql/257) la franja lo dice: no es el proyecto del menú */}
+        {enConsorcio && (
+          <div className="proy-banda" style={{ '--pc': consorcio.color || '#c9a24a' }}>
+            <span className="proy-banda-logo"><span>🏛</span></span>
+            <span className="proy-banda-txt"><small>Gastos de todos los proyectos</small><b>{consorcio.name}</b></span>
+          </div>
+        )}
+        {pantallaDeProyecto && proyOp && !enTotal && !enConsorcio && (
           <div className="proy-banda" style={{ '--pc': colorProyecto(proyOp, iOp) }}>
             <span className="proy-banda-logo">
               {logoProyecto(proyOp) ? <img src={logoProyecto(proyOp)} alt="" /> : <span>{inicialProy(proyOp.name)}</span>}
@@ -644,14 +654,14 @@ export default function Layout() {
         {(porFirmar.length > 0 || porPagar.length > 0) && !pathname.startsWith('/gastos') && (
           ['/', '/hoy', '/dashboard'].includes(pathname)
             ? <TarjetasPendientes porFirmar={porFirmar} porPagar={porPagar} esSocia={role === 'socio'}
-                onIr={pidIr => { select(pidIr); irA('/gastos') }} />
+                onIr={verGastosDe} />
             : <>
                 {porFirmar.length > 0 && (
                   <div className="glass" style={{ padding: '10px 14px', marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', borderLeft: '4px solid #e8b04f' }}>
                     <b>✍ Esperan tu firma:</b>
                     {porFirmar.map(p => (
                       <button key={p.id} className="btn-primary u-fs-12"
-                        onClick={() => { select(p.id); irA('/gastos') }}>{p.name} · {p.n} · {solesMenu(p.total)}</button>
+                        onClick={() => verGastosDe(p.id)}>{p.name} · {p.n} · {solesMenu(p.total)}</button>
                     ))}
                   </div>
                 )}
@@ -660,7 +670,7 @@ export default function Layout() {
                     <b>💸 Por pagar · sube el voucher:</b>
                     {porPagar.map(p => (
                       <button key={p.id} className="btn-primary u-fs-12"
-                        onClick={() => { select(p.id); irA('/gastos') }}>{p.name} · {p.n} · {solesMenu(p.total)}</button>
+                        onClick={() => verGastosDe(p.id)}>{p.name} · {p.n} · {solesMenu(p.total)}</button>
                     ))}
                   </div>
                 )}

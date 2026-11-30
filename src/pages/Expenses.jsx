@@ -13,6 +13,7 @@ import FichaGasto from '../components/FichaGasto'
 import Paginador, { usePaginacion } from '../components/Paginador'
 import { useAuth } from '../context/AuthContext'
 import { useProject, ProjectPicker } from '../context/ProjectContext'
+import { RUTA_GASTOS_CONSORCIO } from '../lib/consorcio'
 import VisorDoc from '../components/VisorDoc'
 import FirmaPad from '../components/FirmaPad'
 import AprobarGasto from '../components/AprobarGasto'
@@ -68,7 +69,28 @@ export default function Expenses() {
   // puedeCorregir = superusuario u operador (corregir, reemplazar, plantilla);
   // esJefe suma al administrador; esSuper queda para lo que es solo del dueño
   const { profile, role, esSuper, puedeCorregir, esJefe } = useAuth()
-  const { pidOp } = useProject()
+  // CONSORCIO GENERAL (30 nov 2026): /gastos?consorcio=1 muestra los gastos del consorcio de todos
+  // los proyectos en vez de los del proyecto elegido. Es la MISMA pantalla sobre otra fila de
+  // projects (lib/consorcio); mientras no se sabe si este usuario lo ve, no se carga nada.
+  const { pidOp: pidProy, current, consorcio } = useProject()
+  const [params, setParams] = useSearchParams()
+  const pideConsorcio = params.get('consorcio') === '1'
+  const enConsorcio = pideConsorcio && !!consorcio
+  const pidOp = enConsorcio ? consorcio.id : (pideConsorcio && consorcio === undefined) ? null : pidProy
+  const verConsorcio = on => { setShow(false); setEditId(null); setF({}); setMsg(null); setParams(p => { on ? p.set('consorcio', '1') : p.delete('consorcio'); p.delete('gasto'); return p }) }
+  // elegir otro proyecto (menú de la izquierda) saca del consorcio
+  const proyAntes = useRef(null)
+  useEffect(() => {
+    if (proyAntes.current && pidProy && proyAntes.current !== pidProy && pideConsorcio) setParams(p => { p.delete('consorcio'); return p }, { replace: true })
+    if (pidProy) proyAntes.current = pidProy
+  }, [pidProy])   // eslint-disable-line
+  // cuántos del consorcio esperan algo: se ve en el botón aunque se esté en un proyecto
+  const [pendConsorcio, setPendConsorcio] = useState(0)
+  useEffect(() => {
+    if (!consorcio) return
+    supabase.from('expenses').select('id', { count: 'exact', head: true }).eq('project_id', consorcio.id).eq('status', 'solicitado').is('rejected_at', null)
+      .then(({ count, error }) => { if (!error) setPendConsorcio(count || 0) }, () => {})
+  }, [consorcio, enConsorcio])
   const readOnly = ['manager', 'socio'].includes(role)
   const esSocio = role === 'socio'
   // la APROBACIÓN FIRMADA es SOLO de la socia del proyecto (sql/136, 10 oct): ni el
@@ -178,7 +200,8 @@ export default function Expenses() {
     return () => clearInterval(t)
   }, [facturaEnCamino, idsFactura])   // eslint-disable-line
   const facturaViva = g => { const c = g.comprobante_id && facturas[g.comprobante_id]; return estaVivo(c) ? c : null }
-  const puedeFacturar = esJefe && !!emisores?.some(e => e.activo)
+  // el consorcio no tiene dueño con RUC a quien facturarle
+  const puedeFacturar = esJefe && !enConsorcio && !!emisores?.some(e => e.activo)
   // a quien se le puede pedir la firma de solicitante en este proyecto (sql/74).
   // Va por RPC y no por consulta a profiles: la secretaria no puede leer la
   // tabla de usuarios entera, y para elegir solo necesita los nombres.
@@ -884,7 +907,6 @@ export default function Expenses() {
   )
   // ?gasto=<id> abre la ficha de ese gasto (se llega así desde el buscador, Ctrl+K). El
   // buscador ya eligió su proyecto: se espera a que cargue la lista de ESE proyecto.
-  const [params, setParams] = useSearchParams()
   useEffect(() => {
     const gid = params.get('gasto')
     if (!gid || !proyectoListo || !list.length) return
@@ -1115,7 +1137,15 @@ export default function Expenses() {
     <>
       <div className="toolbar">
         <h1 className="u-m0 u-f1">Gastos</h1>
-        <ProjectPicker />
+        {!enConsorcio && <ProjectPicker />}
+        {consorcio && (
+          <button type="button" className={enConsorcio ? 'btn-primary' : 'btn-ghost'} aria-pressed={enConsorcio}
+            title={enConsorcio ? 'Volver a los gastos del proyecto' : 'Gastos que no son de un proyecto: los del consorcio de todos'}
+            onClick={() => verConsorcio(!enConsorcio)}>
+            🏛 {consorcio.name}{!enConsorcio && pendConsorcio > 0 && <span className="nav-badge">{pendConsorcio}</span>}
+          </button>
+        )}
+        {enConsorcio && <button type="button" className="btn-ghost" onClick={() => verConsorcio(false)}>← Gastos de {current?.name || 'un proyecto'}</button>}
         {/* las facturas que Victor y Alex emitieron por gastos, de todos los proyectos (sql/233) */}
         {esJefe && emisores !== null && <Link className="btn-ghost btn-link" to="/facturas-gastos">🧾 Facturas de gastos</Link>}
         {/* B6 (28 nov 2026): baja a Excel lo que está viendo (el mismo libro que el de la secretaria socia, sin links) */}
@@ -1175,6 +1205,11 @@ export default function Expenses() {
           ? esOficina && <button className="btn-primary" onClick={() => { setShow(false); setMsg(null); setDirectoOpen(true) }}>+ Registrar gasto con voucher</button>
           : !readOnly && <button className="btn-primary" onClick={() => show ? setShow(false) : abrirNueva()}>{show ? 'Cerrar' : '+ Solicitar gasto'}</button>}
       </div>
+      {enConsorcio && (
+        <p className="hint u-tt-n">
+          🏛 Estás en los gastos del <b>consorcio general</b>: no se cargan a ningún proyecto ni entran en sus totales.
+        </p>
+      )}
       <BuscadorGastos base={porEstado} f={fb} setF={setFb} />
 
       <p className="hint">
@@ -1218,14 +1253,14 @@ export default function Expenses() {
           <button type="button" className="link-btn" onClick={() => setFGrupo(null)}>ver todos ✕</button>
         </p>
       )}
-      {esSuper && proyecto && 'gasto_directo' in proyecto && (
+      {esSuper && !enConsorcio && proyecto && 'gasto_directo' in proyecto && (
         <label className="inline-check u-d-b u-m-006">
           <input type="checkbox" checked={!!proyecto.gasto_directo} onChange={e => toggleDirecto(e.target.checked)} />
           {' '}Este proyecto registra los gastos <b>directo con el voucher</b> (sin solicitud ni firmas)
         </label>
       )}
       {/* exigir o no la firma del socio es una regla del proyecto: la decide solo el superusuario */}
-      {esSuper && proyecto && 'expense_approval' in proyecto && !proyecto.gasto_directo && (
+      {esSuper && !enConsorcio && proyecto && 'expense_approval' in proyecto && !proyecto.gasto_directo && (
         <label className="inline-check u-d-b u-m-0010">
           <input type="checkbox" checked={!!proyecto.expense_approval} onChange={e => toggleAprobacion(e.target.checked)} />
           {' '}Este proyecto exige la <b>aprobación firmada de un socio</b> antes de confirmar el pago

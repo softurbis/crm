@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { subirRuta } from '../lib/archivos'
 import { useMsg, savedFx } from '../lib/saveFx'
@@ -520,7 +521,7 @@ export default function Whatsapp() {
   const cargarBrains = async () => {
     const [{ data: b }, { data: p }] = await Promise.all([
       supabase.from('bot_brains').select('*'),
-      supabase.from('projects').select('id, name, bot_knowledge, bot_questions, lead_notify_phone, bot_flow').order('name'),
+      supabase.from('projects').select('id, name, bot_knowledge, bot_questions, lead_notify_phone, bot_flow').neq('empresa', EMPRESA_CONSORCIO).order('name'),
     ])
     setBrains(b || []); setProys(p || [])
     return { b: b || [], p: p || [] }
@@ -742,7 +743,7 @@ export default function Whatsapp() {
   }
   const [proysAll, setProysAll] = useState([])
   const cargarProysAll = async () => {
-    const { data } = await supabase.from('projects').select('id, name, color').order('name')
+    const { data } = await supabase.from('projects').select('id, name, color').neq('empresa', EMPRESA_CONSORCIO).order('name')
     setProysAll(data || [])
   }
   const sesionViva = s => s.latido && (Date.now() - new Date(s.latido).getTime()) < 120000

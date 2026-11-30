@@ -396,6 +396,7 @@ async function responderInternoIA(jid, phone, texto, quien) {
       // los ELIMINADOS ya no existen en el terreno: no entran en el total que el bot informa
       const { data: lots } = await supabase.from('lots').select('status, total_price').eq('project_id', p.id).neq('status', 'eliminado')
       const all = lots || []
+      if (!all.length) continue   // el consorcio general (sql/257) no tiene lotes: solo existe en Gastos
       const by = {}
       for (const l of all) by[l.status] = (by[l.status] || 0) + 1
       const precios = all.map(l => Number(l.total_price)).filter(n => n > 0)
@@ -830,6 +831,7 @@ async function comandoDirecto(texto, opts = {}) {
       let out = '🏘️ *LOTES DISPONIBLES*\n'
       for (const p of (proys || [])) {
         const { data: lots } = await supabase.from('lots').select('status, total_price').eq('project_id', p.id).neq('status', 'eliminado')
+        if (!(lots || []).length) continue   // el consorcio general (sql/257) no tiene lotes
         const disp = (lots || []).filter(l => l.status === 'disponible')
         const precios = disp.map(l => Number(l.total_price)).filter(n => n > 0)
         out += '\n*' + p.name + '*: ' + disp.length + ' de ' + (lots || []).length + ' lotes'

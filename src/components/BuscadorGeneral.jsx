@@ -53,7 +53,7 @@ function leerRecientes() { try { const v = JSON.parse(localStorage.getItem(RECIE
 
 export default function BuscadorGeneral({ pantallas = [] }) {
   const nav = useNavigate()
-  const { projects, select } = useProject()
+  const { projects, select, irAGastos } = useProject()
   const [abierto, setAbierto] = useState(false)
   const [q, setQ] = useState('')
   const [res, setRes] = useState({ lotes: [], clientes: [], gastos: [] })
@@ -229,7 +229,7 @@ export default function BuscadorGeneral({ pantallas = [] }) {
       grupo: 'Gastos', clave: 'g' + g.id, icono: '🧾',
       titulo: (g.request_number ? numeroGasto(g) + ' · ' : '') + (g.recipient || 'Gasto'),
       sub: [soles(g.amount), g.description].filter(Boolean).join(' · '),
-      proyecto: g.project_id, ir: { a: `/gastos?gasto=${g.id}`, proyecto: g.project_id },
+      proyecto: g.project_id, ir: irAGastos(g.project_id, g.id),
     }))
     // pagos (por número de operación): lleva a la ficha de su lote, donde está el pago
     ;(res.pagos || []).forEach(p => out.push({

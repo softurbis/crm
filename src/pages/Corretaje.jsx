@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { subirRuta } from '../lib/archivos'
 import { useMsg } from '../lib/saveFx'
@@ -81,7 +82,7 @@ export default function Corretaje() {
 
   useEffect(() => {
     Promise.all([
-      supabase.from('projects').select('id, name, photo_url, color, logo_url').order('name'),
+      supabase.from('projects').select('id, name, photo_url, color, logo_url').neq('empresa', EMPRESA_CONSORCIO).order('name'),
       supabase.from('corr_proyectos_pub').select('*'),
     ]).then(([pr, cp]) => {
       const m = {}; (cp.data || []).forEach(x => { m[x.project_id] = x })

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { upload } from '../lib/archivos'
 import { useMsg, savedFx } from '../lib/saveFx'
@@ -764,7 +765,7 @@ function VincularChat({ chat, puede, nombre, setMsg, alTerminar }) {
   const vinculado = !!chat.telefono_vinculado
   const esLead = !!chat.es_lead
   useEffect(() => {
-    supabase.from('projects').select('id, name').order('name').then(({ data }) => {
+    supabase.from('projects').select('id, name').neq('empresa', EMPRESA_CONSORCIO).order('name').then(({ data }) => {
       setProys(data || [])
       // el 960 es de Praderas: se propone ese proyecto
       const pr = (data || []).find(x => /praderas/i.test(x.name || ''))

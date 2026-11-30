@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useMsg } from '../lib/saveFx'
@@ -36,7 +37,7 @@ export default function EquipoVentas() {
     const [a, p, pr, pa] = await Promise.all([
       supabase.from('advisors').select('*').order('full_name'),
       supabase.from('profiles').select('id, full_name, email, phone, active, role'),
-      supabase.from('projects').select('id, name').order('created_at'),
+      supabase.from('projects').select('id, name').neq('empresa', EMPRESA_CONSORCIO).order('created_at'),
       supabase.from('project_assignments').select('user_id, project_id'),
     ])
     setFichas(a.data || [])

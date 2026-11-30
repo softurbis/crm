@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { useMsg } from '../lib/saveFx'
 import { confirmar } from '../lib/dialogos'
@@ -243,7 +244,7 @@ function Proyectos({ puede, profile, setMsg }) {
 
   async function cargar() {
     const [p, c, m] = await Promise.all([
-      supabase.from('projects').select('id, name, bot_enabled, lead_notify_phone').order('name'),
+      supabase.from('projects').select('id, name, bot_enabled, lead_notify_phone').neq('empresa', EMPRESA_CONSORCIO).order('name'),
       supabase.from('ventas_ia_proyectos').select('*'),
       supabase.from('ventas_ia_manuales').select('id, titulo, proyectos'),
     ])
@@ -458,7 +459,7 @@ function Manual({ cfg, puede, profile, setMsg }) {
   async function cargar() {
     const [m, p] = await Promise.all([
       supabase.from('ventas_ia_manuales').select('id, titulo, proyectos, texto, updated_at').order('titulo'),
-      supabase.from('projects').select('id, name, bot_enabled').order('name'),
+      supabase.from('projects').select('id, name, bot_enabled').neq('empresa', EMPRESA_CONSORCIO).order('name'),
     ])
     if (m.error) { setFalta(/ventas_ia_manuales/.test(m.error.message) ? FALTA_94 : 'ERROR: ' + m.error.message); return }
     setFalta('')
