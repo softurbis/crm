@@ -26,7 +26,9 @@ function armar(r, panel) {
     + 'Responde aquí: ' + panel
 }
 
-function crearAvisosReclamos({ supabase, enviar, admin, log = () => {}, panel }) {
+// alGrupo (28 nov 2026): publica en el grupo GERENCIA de Telegram si está puesto →
+// { ok, cubreAdmin }. Si el dueño está en el grupo, ya no se le manda por privado.
+function crearAvisosReclamos({ supabase, enviar, admin, log = () => {}, panel, alGrupo = null }) {
   const PANEL = panel || ((process.env.PANEL_URL || 'https://panel.urbisgroupinmobiliaria.com') + '/reclamos')
   const intentos = new Map()
   let falta = false
@@ -39,11 +41,12 @@ function crearAvisosReclamos({ supabase, enviar, admin, log = () => {}, panel })
     falta = false
     const tel = String((typeof admin === 'function' ? admin() : admin) || '').replace(/\D/g, '')
     for (const r of data || []) {
-      let ok = false
-      if (tel) ok = await enviar(tel, armar(r, PANEL), { tipo: 'aviso_admin', soloTelegram: true }).catch(() => false)
+      let ok = false, cubre = false
+      if (alGrupo) { const g = await alGrupo(armar(r, PANEL)).catch(() => null); ok = !!(g && g.ok); cubre = !!(g && g.cubreAdmin) }
+      if (tel && !cubre) ok = (await enviar(tel, armar(r, PANEL), { tipo: 'aviso_admin', soloTelegram: true }).catch(() => false)) || ok
       const n = (intentos.get(r.id) || 0) + 1
       intentos.set(r.id, n)
-      log('AVISO LIBRO DE RECLAMACIONES N°', r.numero, ok ? '✔ Telegram' : '✗ (intento ' + n + (tel ? '' : ', sin ADMIN') + ')')
+      log('AVISO LIBRO DE RECLAMACIONES N°', r.numero, ok ? '✔ Telegram' + (cubre ? ' (grupo GERENCIA)' : '') : '✗ (intento ' + n + (tel ? '' : ', sin ADMIN') + ')')
       if (ok || n >= MAX_INTENTOS) {
         await supabase.from('libro_reclamaciones').update({ avisado_at: new Date().toISOString() }).eq('id', r.id)
         intentos.delete(r.id)

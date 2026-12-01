@@ -55,7 +55,8 @@ const AVISOS_CARTAS = require('./avisos_cartas').crearAvisosCartas({ supabase, e
 // recordatorios, asignaciones y resumen diario de los vendedores, solo por Telegram (sql/190-191)
 const AVISOS_VENDEDORES = require('./avisos_vendedores').crearAvisosVendedores({ supabase, enviar: (...a) => enviar(...a), log: (...a) => log(...a) })
 // hoja nueva en el libro de reclamaciones de la web: Telegram solo al dueño (sql/230)
-const AVISOS_RECLAMOS = require('./avisos_reclamos').crearAvisosReclamos({ supabase, enviar: (...a) => enviar(...a), admin: () => ADMIN, log: (...a) => log(...a) })
+const AVISOS_RECLAMOS = require('./avisos_reclamos').crearAvisosReclamos({ supabase, enviar: (...a) => enviar(...a), admin: () => ADMIN, log: (...a) => log(...a),
+  alGrupo: async texto => { const g = await aGrupo('gerencia', texto); return { ok: !!g, cubreAdmin: !!(g && await estaEnGrupo(g, ADMIN)) } } })
 // trae el nombre de un DNI o la razón social de un RUC al emitir un comprobante (sql/119)
 const CONSULTA_DOC = require('./consulta_doc')({ supabase, log: (...a) => log(...a) })
 // emite las boletas y facturas que pide el panel, con el RUC de cada proyecto (sql/113)
@@ -1610,6 +1611,41 @@ function puedeVerTarea(t, v) {
   return vis === 'gerencia' && v.gerencia
 }
 
+// ---- GRUPOS DE TELEGRAM (28 nov 2026, pedido del dueño): GERENCIA y ADMINISTRACIÓN ----
+// Los crea el dueño en la app (un bot no puede crear grupos) y agrega a @UrbisAgenteBot.
+// Un superusuario escribe en el grupo "/grupo gerencia" o "/grupo administracion" y el id
+// queda en bot_settings: tg_grupo_gerencia / tg_grupo_administracion.
+//  · GERENCIA (José, Alex, Víctor, César): el día del equipo 7:30, el cierre 18:00 con lo
+//    comercial, el resumen 23:30, el reporte semanal del domingo, las subidas de precio y los
+//    reclamos nuevos — EN LUGAR del privado a quien ya está en el grupo.
+//  · ADMINISTRACIÓN (gerencia + el equipo): la agenda del equipo a las 7:30.
+// Sin grupo puesto, o si Telegram no lo entrega, todo sigue por privado como antes.
+// PRIVACIDAD: en los dos grupos hay quien no es superusuario → solo tareas 'equipo'.
+const GRUPOS_TG = { gerencia: 'GERENCIA', administracion: 'ADMINISTRACIÓN' }
+const QUE_RECIBE = {
+  gerencia: 'el día del equipo (7:30), el cierre de las 18:00 con lo comercial, el resumen del día (23:30), el reporte semanal (domingo 20:00), las subidas de precio aplicadas y cada reclamo nuevo del Libro de Reclamaciones.',
+  administracion: 'la agenda del equipo a las 7:30: tareas, visitas y llamadas del día.',
+}
+const VISOR_GRUPO = { superuser: false, secId: null, gerencia: false }
+const notaPrivadas = n => n ? '\n🔒 ' + n + ' tarea(s) con privacidad no salen en el grupo (están en el panel).\n' : ''
+async function grupoTg(cual) { const v = String(await ajuste('tg_grupo_' + cual, '') || '').trim(); return /^-\d+$/.test(v) ? v : null }
+// publica en el grupo; devuelve el id del grupo si salió (null si no hay grupo o falló)
+async function aGrupo(cual, texto) {
+  if (!TG.activo() || !texto) return null
+  const chat = await grupoTg(cual)
+  if (!chat) return null
+  const r = await TG.tgEnviarGrupo(chat, texto)
+  if (r.chatId && String(r.chatId) !== chat) { await setAjuste('tg_grupo_' + cual, String(r.chatId)); log('GRUPO ' + GRUPOS_TG[cual] + ': ahora es supergrupo, id nuevo ' + r.chatId) }
+  log((r.ok ? 'TELEGRAM ✔ al grupo ' : 'TELEGRAM ✗ al grupo ') + GRUPOS_TG[cual] + (r.ok ? '' : ' — ' + (r.error || '?') + ' (sigue por privado)'))
+  return r.ok ? String(r.chatId || chat) : null
+}
+// ¿esa persona ya lo vio en el grupo? (su chat privado con el bot = el id de su cuenta)
+async function estaEnGrupo(grupo, phone) {
+  if (!grupo || !TGREG || !phone) return false
+  const uid = await TGREG.chatDe(soloDig(phone)).catch(() => null)
+  return uid ? await TG.tgEsMiembro(grupo, uid) : false
+}
+
 // A6: el responsable recibe la tarea que le asignaron, con botones para confirmar y decir cuándo la entrega
 function botonesAcuse(t) {
   const hoy = secHoy(), base = t.date && t.date >= hoy ? t.date : hoy
@@ -1783,11 +1819,10 @@ async function resumenManana(secs, hoy, md) {
   try { const d = JSON.parse(await ajuste('sec_resumen_destinos', '[]')); if (Array.isArray(d)) destinos = d.map(x => soloDig(x)).filter(x => x.length >= 9) } catch {}
   if (!destinos.length && ADMIN) destinos = [ADMIN]
   const nom = id => (secs.find(s => s.id === id)?.full_name || '').split(' ')[0]
-  for (const dest of new Set(destinos)) {
-    const v = await visorDe(dest)
-    const ve = t => puedeVerTarea(t, v)
+  // el mismo mensaje, armado con lo que puede ver quien lo recibe ('' = nada que contar)
+  const diaEquipo = ve => {
     const hoyV = (deHoy || []).filter(ve)
-    if (!hoyV.length && !(sinAcuse || []).some(ve)) continue
+    if (!hoyV.length && !(sinAcuse || []).some(ve)) return ''
     let m = '☀️ *EL DÍA DEL EQUIPO — ' + diaCorto(hoy).toUpperCase() + '*\n'
     for (const sec of secs) {
       const ts = hoyV.filter(t => t.secretary_id === sec.id)
@@ -1802,8 +1837,61 @@ async function resumenManana(secs, hoy, md) {
     const pv = (prox || []).filter(ve)
     if (pv.length) { const c = {}; for (const t of pv) c[t.date] = (c[t.date] || 0) + 1; m += '\n\n📅 *PRÓXIMOS 3 DÍAS:* ' + [1, 2, 3].map(n => diaCorto(masDias(hoy, n)) + ': ' + (c[masDias(hoy, n)] || 0)).join(' · ') }
     if ((visitas || []).length) m += '\n\n🚗 *VISITAS DE HOY (' + visitas.length + ')*\n' + visitas.slice(0, 10).map(x => '• ' + String(x.time).slice(0, 5) + ' ' + x.client_name + ' — ' + (x.project?.name || '') + (x.encargado_name ? ' (' + x.encargado_name.split(' ')[0] + ')' : '')).join('\n')
-    await enviar(dest, m, { tipo: 'secretaria', interno: true })
+    return m
   }
+  // 28 nov 2026: al grupo GERENCIA (si está puesto) y por privado solo a quien no está en él
+  const paraGrupo = diaEquipo(t => puedeVerTarea(t, VISOR_GRUPO))
+  const enGrupo = paraGrupo ? await aGrupo('gerencia', paraGrupo + notaPrivadas((deHoy || []).filter(t => !puedeVerTarea(t, VISOR_GRUPO)).length)) : null
+  for (const dest of new Set(destinos)) {
+    if (enGrupo && await estaEnGrupo(enGrupo, dest)) continue
+    const v = await visorDe(dest)
+    const m = diaEquipo(t => puedeVerTarea(t, v))
+    if (m) await enviar(dest, m, { tipo: 'secretaria', interno: true })
+  }
+  // y al grupo ADMINISTRACIÓN, la agenda del equipo
+  await agendaAdministracion(hoy, secs, deHoy, visitas).catch(e => log('AGENDA ADMINISTRACIÓN:', String(e.message || e)))
+}
+
+// 28 nov 2026: la agenda del equipo para el grupo ADMINISTRACIÓN, a las 7:30. Solo lo que
+// todo el equipo puede ver: tareas 'equipo', visitas y llamadas de hoy. Sin montos.
+async function agendaAdministracion(hoy, secs, deHoy, visitas) {
+  if (!(await grupoTg('administracion'))) return
+  const tareas = (deHoy || []).filter(t => puedeVerTarea(t, VISOR_GRUPO))
+  const privadas = (deHoy || []).length - tareas.length
+  const [{ data: ls }, { data: rc }, { data: perf }, { data: proys }] = await Promise.all([
+    supabase.from('leads').select('full_name, project_id, next_action_date, next_action_time, next_action_tipo, assigned_to')
+      .in('status', ABIERTOS_L).lte('next_action_date', hoy).or('is_test.is.null,is_test.eq.false').order('next_action_time', { nullsFirst: true }).limit(500),
+    supabase.from('visits').select('client_name, date, encargado_name, project:projects(name)').eq('tipo', 'recontacto').eq('status', 'programada').lte('date', hoy).order('date').limit(100),
+    supabase.from('profiles').select('id, full_name'),
+    supabase.from('projects').select('id, name'),
+  ])
+  const llamHoy = (ls || []).filter(l => l.next_action_date === hoy), llamAtras = (ls || []).length - llamHoy.length
+  const rcHoy = (rc || []).filter(r => r.date === hoy), rcAtras = (rc || []).length - rcHoy.length
+  if (!tareas.length && !(visitas || []).length && !(ls || []).length && !(rc || []).length) return
+  const primer = s => String(s || '').split(' ')[0]
+  const quien = id => primer((perf || []).find(p => p.id === id)?.full_name)
+  const proy = id => (proys || []).find(p => p.id === id)?.name || 'sin proyecto'
+  const orden = (a, b) => String(a.time || (a.slot === 'tarde' ? '13:00~' : '12:00~')).localeCompare(String(b.time || (b.slot === 'tarde' ? '13:00~' : '12:00~')))
+  let m = '📋 *AGENDA DEL EQUIPO — ' + diaCorto(hoy).toUpperCase() + '*\n'
+  if (tareas.length) {
+    m += '\n✅ *TAREAS (' + tareas.length + ')*\n'
+    for (const sec of secs) {
+      const ts = tareas.filter(t => t.secretary_id === sec.id).sort(orden)
+      if (!ts.length) continue
+      m += '\n*' + primer(sec.full_name) + '* (' + ts.length + ')\n' + ts.slice(0, 12).map(t => '• ' + (t.time ? String(t.time).slice(0, 5) + ' — ' : '') + t.title + (resaltada(t, hoy) ? ' 🔥' : '')).join('\n')
+        + (ts.length > 12 ? '\n• … y ' + (ts.length - 12) + ' más' : '') + '\n'
+    }
+  }
+  if ((visitas || []).length) m += '\n🚗 *VISITAS DE HOY (' + visitas.length + ')*\n' + visitas.slice(0, 15).map(x => '• ' + String(x.time).slice(0, 5) + ' ' + x.client_name + ' — ' + (x.project?.name || '') + (x.encargado_name ? ' (' + primer(x.encargado_name) + ')' : '')).join('\n') + '\n'
+  if ((ls || []).length) {
+    const ICP = { llamada: '📞', videollamada: '🎥', whatsapp: '💬', visita: '🚗' }
+    m += '\n📞 *LLAMADAS DE HOY (' + llamHoy.length + ')*\n' + (llamHoy.length ? llamHoy.slice(0, 15).map(l => '• ' + (l.next_action_time ? String(l.next_action_time).slice(0, 5) + ' ' : '') + (ICP[l.next_action_tipo] ? ICP[l.next_action_tipo] + ' ' : '') + (l.full_name || 'SIN NOMBRE') + ' — ' + proy(l.project_id) + (l.assigned_to ? ' (' + quien(l.assigned_to) + ')' : ' (sin vendedor)')).join('\n') + (llamHoy.length > 15 ? '\n• … y ' + (llamHoy.length - 15) + ' más' : '') : '• Ninguna para hoy.') + '\n'
+    if (llamAtras) m += '⚠️ Además ' + llamAtras + ' atrasada(s) de días anteriores.\n'
+  }
+  if ((rc || []).length) m += '\n🔁 *RECONTACTOS DE VISITAS:* ' + rcHoy.length + ' para hoy' + (rcAtras ? ' · ⚠️ ' + rcAtras + ' atrasado(s)' : '') + '\n'
+  m += notaPrivadas(privadas)
+  if ((ls || []).length || (rc || []).length) m += '\nLos teléfonos: escríbele *llamadas* al bot por privado.'
+  await aGrupo('administracion', m)
 }
 
 // C5 (2.2, sql/251): las reservas VERBALES vencen solas (00:05) y se avisa el día antes (7:30)
@@ -1839,7 +1927,9 @@ async function subidasDelDia(hoy) {
     const a = await quienReservo({ created_by: s.created_by })
     if (error) { log('SUBIDA ' + s.nombre + ':', error.message); if (a) await enviar(a, '⚠️ No se pudo aplicar la subida de precios *' + s.nombre + '* (' + (s.project?.name || '') + '): ' + error.message, { tipo: 'secretaria', interno: true }); continue }
     log('SUBIDA DE PRECIOS aplicada: ' + s.nombre + ' · ' + (r?.lotes ?? 0) + ' lotes')
-    if (a) await enviar(a, '📈 *Subida de precios aplicada*: ' + s.nombre + ' (' + (s.project?.name || '') + ') · ' + (r?.lotes ?? 0) + ' lote(s) con el precio nuevo. El detalle y el historial: panel → Ventas → Precios y bonos.', { tipo: 'secretaria', interno: true })
+    const txt = '📈 *Subida de precios aplicada*: ' + s.nombre + ' (' + (s.project?.name || '') + ') · ' + (r?.lotes ?? 0) + ' lote(s) con el precio nuevo. El detalle y el historial: panel → Ventas → Precios y bonos.'
+    const enGrupo = await aGrupo('gerencia', txt)   // 1 dic 2026: también al grupo GERENCIA
+    if (a && !(enGrupo && await estaEnGrupo(enGrupo, a))) await enviar(a, txt, { tipo: 'secretaria', interno: true })
   }
 }
 // C6: ventas que llevan más de venta_alerta_dias sin avanzar (misma regla que el panel, AvanceVenta.jsx)
@@ -1897,13 +1987,16 @@ async function enviarSemanal(hoy) {
   if (!destinos.length && ADMIN) destinos = [ADMIN]
   const desde = masDias(hoy, -6)
   let n = 0
+  // 1 dic 2026: al grupo GERENCIA (si está puesto, solo tareas 'equipo') y por privado a quien no está en él
+  const enGrupo = await aGrupo('gerencia', (await armarSemanal(desde, hoy, VISOR_GRUPO)).join('\n\n'))
   for (const dest of new Set(destinos)) {
+    if (enGrupo && await estaEnGrupo(enGrupo, dest)) continue
     const v = await visorDe(dest)
     if (!v.superuser && !v.gerencia) continue   // lleva montos: solo gerencia y superusuario
     for (const parte of await armarSemanal(desde, hoy, v)) await enviar(dest, parte, { tipo: 'secretaria', interno: true })
     n++
   }
-  log('SEMANAL: reporte ' + desde + ' al ' + hoy + ' enviado a ' + n + ' persona(s)')
+  log('SEMANAL: reporte ' + desde + ' al ' + hoy + (enGrupo ? ' al grupo GERENCIA y' : '') + ' enviado a ' + n + ' persona(s)')
 }
 
 // B2: lo comercial del día para el cierre de las 18:00 (solo gerencia y superusuario)
@@ -2176,13 +2269,19 @@ async function secretariaTick() {
         if (!destinos.length && ADMIN) destinos = [ADMIN]
         // B2 (1.3): lo comercial del día, solo para gerencia y superusuario (lleva montos)
         const comercial = await comercialDelDia(hoy).catch(e => { log('COMERCIAL DEL DÍA:', String(e.message || e)); return '' })
+        const bloqueAcuse = sa => sa.length ? '\n📭 *ASIGNADAS SIN ACUSE* (hace más de un día nadie confirmó que las recibió):\n'
+          + sa.map(tk => '  • ' + nomSec(tk.secretary_id) + ': ' + tk.title + (tk.creada_por_nombre ? ' (de ' + tk.creada_por_nombre.split(' ')[0] + ')' : '')).join('\n') + '\n' : ''
+        const resumenTxt = detalle => secTpl(md, 'RESUMEN', { detalle }, '📋 *RESUMEN DEL DÍA — SECRETARIAS*\n{detalle}')
+        // 28 nov 2026: al grupo GERENCIA (con lo comercial) y por privado solo a quien no está en él
+        const veG = tk => puedeVerTarea(tk, VISOR_GRUPO)
+        const detG = armarDetalle(todas.filter(veG)) + comercial + bloqueAcuse((sinAcuse || []).filter(veG)) + notaPrivadas(todas.filter(tk => !veG(tk)).length)
+        const enGrupo = await aGrupo('gerencia', resumenTxt(detG))
         for (const dest of new Set(destinos)) {
+          if (enGrupo && await estaEnGrupo(enGrupo, dest)) continue
           const v = await visorDe(dest)
-          let detalle = armarDetalle(todas.filter(tk => puedeVerTarea(tk, v))) + ((v.superuser || v.gerencia) ? comercial : '')
-          const sa = (sinAcuse || []).filter(tk => puedeVerTarea(tk, v))
-          if (sa.length) detalle += '\n📭 *ASIGNADAS SIN ACUSE* (hace más de un día nadie confirmó que las recibió):\n'
-            + sa.map(tk => '  • ' + nomSec(tk.secretary_id) + ': ' + tk.title + (tk.creada_por_nombre ? ' (de ' + tk.creada_por_nombre.split(' ')[0] + ')' : '')).join('\n') + '\n'
-          if (detalle) await enviar(dest, secTpl(md, 'RESUMEN', { detalle }, '📋 *RESUMEN DEL DÍA — SECRETARIAS*\n{detalle}'), { tipo: 'secretaria', interno: true })
+          const detalle = armarDetalle(todas.filter(tk => puedeVerTarea(tk, v))) + ((v.superuser || v.gerencia) ? comercial : '')
+            + bloqueAcuse((sinAcuse || []).filter(tk => puedeVerTarea(tk, v)))
+          if (detalle) await enviar(dest, resumenTxt(detalle), { tipo: 'secretaria', interno: true })
         }
       }
     }
@@ -5144,6 +5243,66 @@ async function manejarTelegram(chatId, texto, info) {
   await manejarSecretaria(phone, phone, t).catch(e => log('TG sec:', String(e.message || e)))
 }
 
+// GRUPOS (28 nov 2026): en un grupo el bot solo atiende /grupo y los avisos de servicio.
+//   /grupo                  → qué recibe este grupo
+//   /grupo gerencia         → este grupo recibe lo de gerencia (solo un superusuario)
+//   /grupo administracion   → este grupo recibe la agenda del equipo
+//   /grupo quitar           → deja de recibir; vuelve todo por privado
+async function grupoDeChat(chatId) {
+  for (const cual of Object.keys(GRUPOS_TG)) if ((await grupoTg(cual)) === String(chatId)) return cual
+  return null
+}
+async function manejarGrupoTg(g) {
+  const chat = String(g.chatId)
+  if (g.migrateTo) {
+    const cual = await grupoDeChat(chat)
+    if (cual) { await setAjuste('tg_grupo_' + cual, String(g.migrateTo)); log('GRUPO ' + GRUPOS_TG[cual] + ': pasó a supergrupo, id nuevo ' + g.migrateTo) }
+    return
+  }
+  if (g.botSalio) {
+    const cual = await grupoDeChat(chat)
+    if (cual) { await setAjuste('tg_grupo_' + cual, ''); log('GRUPO ' + GRUPOS_TG[cual] + ': me sacaron de «' + g.titulo + '»; sus reportes vuelven por privado') }
+    return
+  }
+  const AYUDA = 'Un superusuario con su Telegram vinculado al bot escribe aquí:\n'
+    + '• */grupo gerencia* — ' + QUE_RECIBE.gerencia + '\n'
+    + '• */grupo administracion* — ' + QUE_RECIBE.administracion
+  if (g.botAgregado) { await TG.tgEnviar(chat, '👋 Hola, soy el asistente interno de *URBIS GROUP*.\n\nPara que publique aquí los reportes:\n' + AYUDA); return }
+  const m = String(g.texto || '').match(/^\/grupo(?:@\w+)?(?:\s+(.+))?$/i)
+  if (!m) return   // otros comandos en el grupo: no son para mí
+  const arg = String(m[1] || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+  const actual = await grupoDeChat(chat)
+  if (!arg) {
+    await TG.tgEnviar(chat, actual ? '📣 Este grupo es *' + GRUPOS_TG[actual] + '*. Aquí publico ' + QUE_RECIBE[actual] : '📣 Este grupo todavía no recibe reportes.\n\n' + AYUDA)
+    return
+  }
+  // elegir qué recibe el grupo: solo un superusuario (o el admin) con su Telegram vinculado
+  const phone = (TGREG && g.from_id) ? await TGREG.telDe(g.from_id).catch(() => null) : null
+  const esAdmin = !!(phone && ADMIN && soloDig(phone).slice(-9) === ADMIN.slice(-9))
+  const v = phone ? await visorDe(phone) : null
+  if (!esAdmin && !v?.superuser) {
+    log('GRUPO: /grupo ' + arg + ' rechazado en ' + chat + ' (' + (g.nombre || '?') + (phone ? ', +' + phone + ' no es superusuario' : ', sin vincular') + ')')
+    await TG.tgEnviar(chat, '🔒 Solo un superusuario con su Telegram vinculado al bot puede elegir qué recibe este grupo.')
+    return
+  }
+  const cual = /^ger/.test(arg) ? 'gerencia' : /^adm/.test(arg) ? 'administracion' : /^(quitar|ninguno|nada|apagar|off)/.test(arg) ? 'quitar' : null
+  if (!cual) { await TG.tgEnviar(chat, 'Escribe */grupo gerencia*, */grupo administracion* o */grupo quitar*.'); return }
+  if (cual === 'quitar') {
+    if (actual) await setAjuste('tg_grupo_' + actual, '')
+    log('GRUPO: «' + g.titulo + '» (' + chat + ') deja de recibir' + (actual ? ' lo de ' + GRUPOS_TG[actual] : '') + ', por +' + phone)
+    await TG.tgEnviar(chat, actual ? '🔕 Listo: este grupo ya no recibe lo de *' + GRUPOS_TG[actual] + '*. Vuelve a llegar por privado.' : 'Este grupo no recibía reportes.')
+    return
+  }
+  if (actual && actual !== cual) await setAjuste('tg_grupo_' + actual, '')   // un grupo, un papel
+  const antes = await grupoTg(cual)
+  await setAjuste('tg_grupo_' + cual, chat)
+  log('GRUPO ' + GRUPOS_TG[cual] + ' = «' + g.titulo + '» (' + chat + '), puesto por +' + phone + (antes && antes !== chat ? ' (antes era ' + antes + ')' : ''))
+  await TG.tgEnviar(chat, '✅ Listo: este grupo queda como *' + GRUPOS_TG[cual] + '*.\n\nAquí publico ' + QUE_RECIBE[cual]
+    + (cual === 'gerencia' ? '\n\nQuien está en el grupo ya no lo recibe por privado.' : '')
+    + (antes && antes !== chat ? '\n\n(Antes iba a otro grupo; ese dejó de recibirlo.)' : '')
+    + '\n\nSi algún día no puedo publicar aquí, llega por privado como antes.')
+}
+
 function arrancarTelegram() {
   if (!TG.activo()) { log('TELEGRAM: sin TELEGRAM_BOT_TOKEN — el seguimiento sigue por WhatsApp'); return }
   // La carga de vinculos NO puede condicionar la escucha: antes iba dentro de un
@@ -5153,7 +5312,8 @@ function arrancarTelegram() {
   const escuchando = () => TG.escuchar(
     (chatId, texto, info) => manejarTelegram(chatId, texto, info).catch(e => log('TG:', String(e.message || e))),
     (...a) => log(...a),
-    (chatId, dato, msgId) => manejarBotonTg(chatId, dato, msgId).catch(e => log('TG boton:', String(e.message || e))))
+    (chatId, dato, msgId) => manejarBotonTg(chatId, dato, msgId).catch(e => log('TG boton:', String(e.message || e))),
+    g => manejarGrupoTg(g).catch(e => log('TG grupo:', String(e.message || e))))
   escuchando()
   TGREG.cargar().catch(e => log('TG links (reintenta solo):', String(e.message || e)))
   // vigilante: si el bucle de escucha se murio, se vuelve a levantar
@@ -5333,8 +5493,13 @@ async function arrancar() {
     } catch (e) { log('aviso de arranque:', String(e.message || e)) }
   }, 25000)
   // RESUMEN DEL DÍA a las 23:30, solo al admin (pedido del dueño, 29 oct 2026)
+  // 28 nov 2026: va al grupo GERENCIA si está puesto; al admin por privado solo si no está en él
   cron.schedule('30 23 * * *', async () => {
-    try { if (ADMIN) await enviar(ADMIN, await resumenDelDia(), { tipo: 'reporte' }) }
+    try {
+      const txt = await resumenDelDia()
+      const enGrupo = await aGrupo('gerencia', txt)
+      if (ADMIN && !(enGrupo && await estaEnGrupo(enGrupo, ADMIN))) await enviar(ADMIN, txt, { tipo: 'reporte' })
+    }
     catch (e) { log('resumen del dia:', String(e.message || e)) }
   }, { timezone: 'America/Lima' })
   // vigilancia del sintoma: cada minuto revisa si alguien quedo sin respuesta

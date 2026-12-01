@@ -35,7 +35,8 @@ async function tgApi(metodo, body, ms = 30000) {
       signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined,
     })
     const j = await r.json()
-    if (!j.ok) return { error: j.description || ('error ' + r.status + ' de Telegram') }
+    // migrate_to: el grupo se volvió supergrupo y cambió de id (Telegram dice el nuevo)
+    if (!j.ok) return { error: j.description || ('error ' + r.status + ' de Telegram'), migrate_to: j.parameters?.migrate_to_chat_id || null }
     return j.result
   } catch (e) { return { error: String(e.message || e) } }
 }
@@ -59,6 +60,44 @@ async function tgEnviar(chatId, texto, teclado) {
     }
   }
   return !!(r && !r.error)
+}
+
+// ---- GRUPOS (28 nov 2026): Gerencia y Administración ----
+// Telegram corta en 4096 caracteres y un reporte del equipo entero puede pasarse: se
+// parte por líneas. Si el grupo se volvió supergrupo, el id cambia; se reintenta con el
+// nuevo y se devuelve para que quien llama lo guarde.
+// Se mide ya convertido a HTML (<b>, &amp; agrandan el texto) y con margen bajo 4096.
+function partir(texto, max = 3900) {
+  const partes = []; let act = '', largo = 0
+  for (const ln0 of String(texto || '').split('\n')) {
+    const ln = ln0.length > 3000 ? ln0.slice(0, 3000) + '…' : ln0
+    const l = aHtml(ln).length + 1
+    if (act && largo + l > max) { partes.push(act); act = ''; largo = 0 }
+    act = act ? act + '\n' + ln : ln
+    largo += l
+  }
+  if (act) partes.push(act)
+  return partes
+}
+async function tgEnviarGrupo(chatId, texto) {
+  let chat = chatId, error = ''
+  for (const parte of partir(texto)) {
+    let r = null
+    for (let intento = 0; intento < 2; intento++) {
+      r = await tgApi('sendMessage', { chat_id: chat, text: aHtml(parte), parse_mode: 'HTML', disable_web_page_preview: true })
+      if (r && r.error && r.migrate_to) { _log('TELEGRAM: el grupo ' + chat + ' ahora es supergrupo ' + r.migrate_to); chat = r.migrate_to; continue }
+      if (r && r.error && /parse|entit|tag|markup/i.test(r.error)) r = await tgApi('sendMessage', { chat_id: chat, text: parte, disable_web_page_preview: true })
+      break
+    }
+    if (!r || r.error) { error = (r && r.error) || 'sin respuesta de Telegram'; _log('TELEGRAM: al grupo ' + chat + ' fallo — ' + error); return { ok: false, chatId: chat, error } }
+  }
+  return { ok: true, chatId: chat }
+}
+// ¿esa cuenta está en el grupo? (en un chat privado, chat_id = id de la cuenta)
+async function tgEsMiembro(chatId, userId) {
+  const r = await tgApi('getChatMember', { chat_id: chatId, user_id: Number(userId) })
+  if (!r || r.error) return false
+  return ['creator', 'administrator', 'member'].includes(r.status) || (r.status === 'restricted' && r.is_member === true)
 }
 
 // ---- VINCULARSE: el número lo confirma Telegram, no se escribe a mano ----
@@ -162,7 +201,9 @@ function estadoEscucha() { return { ...escucha } }
 
 // onMensaje(chatId, texto, { nombre, usuario })
 // onBoton(chatId, dato, messageId, { nombre })  ← pulsaron un boton inline
-function escuchar(onMensaje, log = () => {}, onBoton = null) {
+// onGrupo({ chatId, titulo, texto, from_id, nombre, migrateTo, botAgregado, botSalio })
+//   ← en un grupo solo llegan los comandos (/grupo ...) y los avisos de servicio
+function escuchar(onMensaje, log = () => {}, onBoton = null, onGrupo = null) {
   if (!activo()) { log('TELEGRAM: sin TELEGRAM_BOT_TOKEN, canal interno desactivado'); return }
   if (escucha.arrancada) { log('TELEGRAM: ya habia una escucha corriendo, no arranco otra'); return }
   setLog(log)
@@ -180,6 +221,9 @@ function escuchar(onMensaje, log = () => {}, onBoton = null) {
     // descartar la cola vieja para no reprocesar mensajes de cuando estaba caido
     const previos = await tgApi('getUpdates', { offset: -1, timeout: 0 })
     if (Array.isArray(previos) && previos.length) offset = previos[previos.length - 1].update_id + 1
+    // el id del propio bot: para saber cuándo lo agregan a un grupo o lo sacan
+    const yo = await tgApi('getMe')
+    const botId = yo && !yo.error ? yo.id : null
     log('TELEGRAM: canal interno escuchando')
     escucha.ultimoOk = Date.now()
     while (vivo) {
@@ -206,6 +250,8 @@ function escuchar(onMensaje, log = () => {}, onBoton = null) {
         if (u.callback_query) {
           const q = u.callback_query
           tgApi('answerCallbackQuery', { callback_query_id: q.id }).catch(() => {})
+          // los reportes de los grupos no llevan botones: uno pulsado ahí no es de nadie
+          if (q.message?.chat?.type && q.message.chat.type !== 'private') { log('TELEGRAM <- boton en el grupo ' + q.message.chat.id + ', descartado'); continue }
           if (!onBoton) { log('TELEGRAM <- boton "' + (q.data || '') + '" pero no hay manejador'); continue }
           const nombre = [q.from?.first_name, q.from?.last_name].filter(Boolean).join(' ')
           log('TELEGRAM <- boton de ' + (q.message?.chat?.id || '?') + ': ' + (q.data || ''))
@@ -219,7 +265,22 @@ function escuchar(onMensaje, log = () => {}, onBoton = null) {
         // rastro en ningun lado.
         if (!m) { log('TELEGRAM <- update sin message (' + Object.keys(u).filter(k => k !== 'update_id').join(',') + '), descartado'); continue }
         if (!m.chat) { log('TELEGRAM <- message sin chat, descartado'); continue }
-        if (m.chat.type !== 'private') { log('TELEGRAM <- chat ' + m.chat.id + ' es de tipo "' + m.chat.type + '", descartado'); continue }
+        if (m.chat.type !== 'private') {
+          // GRUPOS (28 nov 2026): solo /grupo y los avisos de servicio (me agregaron, me
+          // sacaron, pasó a supergrupo). La charla del grupo no es para el bot.
+          const textoG = String(m.text || '').trim()
+          const g = {
+            chatId: m.chat.id, titulo: m.chat.title || '', texto: textoG, from_id: m.from?.id || null,
+            nombre: [m.from?.first_name, m.from?.last_name].filter(Boolean).join(' '),
+            migrateTo: m.migrate_to_chat_id || null,
+            botAgregado: !!(botId && (m.new_chat_members || []).some(x => x.id === botId)) || !!m.group_chat_created || !!m.supergroup_chat_created,
+            botSalio: !!(botId && m.left_chat_member && m.left_chat_member.id === botId),
+          }
+          if (!onGrupo || !(textoG.startsWith('/') || g.migrateTo || g.botAgregado || g.botSalio)) continue
+          log('TELEGRAM <- grupo ' + m.chat.id + ' («' + g.titulo + '»): ' + (g.migrateTo ? '[pasó a supergrupo]' : g.botAgregado ? '[me agregaron]' : g.botSalio ? '[me sacaron]' : textoG.slice(0, 60)))
+          try { await onGrupo(g) } catch (e) { log('TG onGrupo:', String(e.message || e)) }
+          continue
+        }
         const texto = String(m.text || m.caption || '').trim()
         // el botón "📱 Compartir mi número" llega como contacto, sin texto
         const contacto = m.contact ? { phone: String(m.contact.phone_number || ''), user_id: m.contact.user_id || null } : null
@@ -258,4 +319,4 @@ async function tgBajarArchivo(fileId) {
   } catch (e) { return { error: String(e.message || e) } }
 }
 
-module.exports = { activo, tgEnviar, tgEnviarBotones, tgEditar, tgBorrar, escuchar, crearRegistro, aHtml, estadoEscucha, tgApi, setLog, tgBajarArchivo, BOTON_NUMERO, SIN_TECLADO }
+module.exports = { activo, tgEnviar, tgEnviarBotones, tgEditar, tgBorrar, escuchar, crearRegistro, aHtml, estadoEscucha, tgApi, setLog, tgBajarArchivo, tgEnviarGrupo, tgEsMiembro, partir, BOTON_NUMERO, SIN_TECLADO }
