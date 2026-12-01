@@ -1442,6 +1442,35 @@ function leerChecklist(texto, abiertas) {
   return { hechas, faltan, ambiguo: false }
 }
 const AUN_NO = 'AÚN NO'   // así empieza la respuesta de una tarea que contestaron que falta
+// LO QUE EL BOT PIDE, TAL CUAL (1 dic 2026): "LISTO", "todo listo", "1 y 3", "la 2 ya está". Son
+// respuestas cerradas: las lee leerChecklist y no la IA, que con un "LISTO" suelto preguntaba
+// "¿qué tarea terminaste?" y no cerraba nada. Con cualquier otra palabra o un "no" el mensaje
+// sigue yendo a la IA.
+const CK_CORTA = new Set([...CK_SI, ...CK_TODO, ...CK_RELLENO, ...CK_EXC, 'esta', 'estan', 'gracias'])   // "todas menos la 2" también
+function respuestaCorta(texto) {
+  const tk = String(texto || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z]+|\d+/g) || []
+  if (!tk.length || tk.length > 12) return false
+  if (!tk.every(x => /^\d{1,2}$/.test(x) || CK_CORTA.has(x))) return false
+  // "ok", "ya" o "sí" sueltos pueden ser pura cortesía: hace falta un número o una palabra de terminado
+  return tk.some(x => /^\d/.test(x) || /^(list|hech|complet|terminad|realizad|cumplid)/.test(x))
+}
+// tareas de hoy que ya recibieron su aviso de la hora ("cuando esté, respóndeme LISTO") y
+// todavía no entraron a un pase de lista
+async function avisadasDe(secId, hoy) {
+  const { data } = await supabase.from('secretary_tasks').select('*').eq('secretary_id', secId).eq('date', hoy).in('status', ['pendiente', 'en_proceso'])
+    .is('answered_at', null).is('asked_at', null).not('notified_at', 'is', null).neq('cancelada', true).order('time')
+  return data || []
+}
+// lo que ya se le preguntó hoy y no está hecho (aunque ya lo haya contestado)
+async function preguntadasDe(secId, hoy) {
+  const { data } = await supabase.from('secretary_tasks').select('*').eq('secretary_id', secId).eq('date', hoy)
+    .in('status', ['pendiente', 'en_proceso', 'pausada', 'no_hecha', 'sin_respuesta']).not('asked_at', 'is', null).neq('cancelada', true).order('ask_index')
+  return data || []
+}
+async function esperaRespuestaCorta(phone) {
+  const sec = await fichaPorTelefono(phone)
+  return !!(sec && ((await avisadasDe(sec.id, secHoy())).length || (await preguntadasDe(sec.id, secHoy())).length))
+}
 
 
 function secTpl(md, tag, vars, def) {
@@ -1747,7 +1776,7 @@ async function adjuntarDesdeTelegram(chatId, phone, texto, a) {
     if (!error) hechos.push(tk)
   }
   const que = { foto: '📷 Foto', pdf: '📄 PDF', audio: '🎙 Audio', video: '🎬 Video' }[a.tipo] || '📎 Archivo'
-  await TG.tgEnviar(chatId, hechos.length ? que + ' guardado como evidencia de ' + hechos.map(x => 'la ' + x.n + ' (' + x.title.slice(0, 50) + ')').join(' y ') + '.' : '⚠️ No pude guardar el archivo. Súbelo desde el panel.')
+  await TG.tgEnviar(chatId, hechos.length ? que + (a.tipo === 'foto' ? ' guardada' : ' guardado') + ' como evidencia de ' + hechos.map(x => 'la ' + x.n + ' (' + x.title.slice(0, 50) + ')').join(' y ') + '.' : '⚠️ No pude guardar el archivo. Súbelo desde el panel.')
   // si el texto trae palabras ("3 listo"), sigue: también actualiza el estado de la tarea
   return hechos.length > 0 && /[a-záéíóúñ]{2,}/i.test(String(texto || ''))
 }
@@ -2102,6 +2131,7 @@ async function secretariaTick() {
         tareas.sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99')))
         let n = 0
         const lista = tareas.map(tk => { n++; tk.ask_index = n; return '*' + n + '.* ' + tk.title }).join('\n')
+        await supabase.from('secretary_tasks').update({ ask_index: null }).eq('secretary_id', sid).eq('date', hoy)   // lo ya contestado suelta su número
         for (const tk of tareas) await supabase.from('secretary_tasks').update({ ask_index: tk.ask_index, asked_at: new Date().toISOString(), reminded_at: null }).eq('id', tk.id)
         const nombre = (sec.full_name || '').split(' ')[0]
         const msj = secTpl(md, 'PREGUNTA', { nombre, lista, momento }, 'Hola {nombre} 👋 ¿cómo va todo? Pasando lista de tus actividades de {momento}:\n\n{lista}\n\nRespóndeme *LISTO* si ya completaste todo, o los *números* de lo que ya está (ej: 1 y 3). 🙌')
@@ -2297,11 +2327,47 @@ async function manejarSecretaria(jid, phone, texto) {
   const nombre = (sec.full_name || '').split(' ')[0]
   const { data: abiertas } = await supabase.from('secretary_tasks').select('*').eq('secretary_id', sec.id).eq('date', hoy).in('status', ['pendiente', 'en_proceso']).is('answered_at', null).not('asked_at', 'is', null).order('ask_index')
   const conIA = SEG_IA.activa() && (await ajuste('seg_ia', '1')) !== '0'
+  const corta = respuestaCorta(texto)
+  // ¿contesta el aviso de la hora ("⏰ en 30 min… respóndeme LISTO")? Manda lo último que se le dijo
+  const avisadas = await avisadasDe(sec.id, hoy)
+  if (avisadas.length) {
+    const ult = (l, c) => Math.max(0, ...l.map(x => new Date(x[c]).getTime() || 0))
+    const primeroAviso = !abiertas || !abiertas.length || ult(avisadas, 'notified_at') > ult(abiertas, 'asked_at')
+    if (corta && !/\d/.test(texto) && primeroAviso) {
+      if (avisadas.length === 1) {
+        await supabase.from('secretary_tasks').update({ status: 'hecha', answered_at: new Date().toISOString(), answer: String(texto).slice(0, 300) }).eq('id', avisadas[0].id)
+        await enviar(jid, secTpl(md, 'CONFIRMACION', { nombre, resumen: 'marqué: ' + avisadas[0].title }, '✅ ¡Anotado, {nombre}! {resumen}. ¡Gracias! 🙌'), { tipo: 'secretaria', interno: true })
+        return
+      }
+      // le avisé de varias: se numeran y se pregunta cuál
+      let k = Math.max(0, ...(abiertas || []).map(x => x.ask_index || 0))
+      for (const x of avisadas) { x.ask_index = ++k; await supabase.from('secretary_tasks').update({ ask_index: k, asked_at: new Date().toISOString(), reminded_at: new Date().toISOString() }).eq('id', x.id) }
+      await enviar(jid, '🤔 ' + nombre + ', te avisé de varias. ¿Cuál terminaste? Respóndeme con los números:\n\n' + avisadas.map(x => '*' + x.ask_index + '.* ' + x.title).join('\n'), { tipo: 'secretaria', interno: true })
+      return
+    }
+    if (!corta && conIA && (!abiertas || !abiertas.length) && await cierreConIA(jid, sec, texto, nombre, hoy, { sinLista: true })) return
+  }
   // "anota llamar al notario el lunes" sin pase de lista abierto: la IA lo propone igual
   if (conIA && (!abiertas || !abiertas.length) && pideAnotar(texto)) {
     if (await cierreConIA(jid, sec, texto, nombre, hoy, { sinLista: true })) return
   }
   if (!abiertas || !abiertas.length) {
+    // ya contestó su lista y ahora avisa un cambio: "1 listo", "ya terminé los letreros". Antes se
+    // perdía: lo contestado a las 11:00 ya no figuraba como abierto y el mensaje caía en silencio
+    const dichas = await preguntadasDe(sec.id, hoy)
+    if (dichas.length) {
+      const todas = /\btod[oa]s?\b/i.test(texto)
+      if (corta && (/\d/.test(texto) || todas)) {
+        const { hechas } = leerChecklist(texto, todas && !/\d/.test(texto) ? dichas.filter(x => x.status !== 'pausada') : dichas.filter(x => x.ask_index))
+        if (hechas.length) {
+          for (const x of hechas) await supabase.from('secretary_tasks').update({ status: 'hecha', answered_at: new Date().toISOString(), answer: String(texto).slice(0, 300), motivo: null, reanudar_el: null }).eq('id', x.id)
+          await enviar(jid, secTpl(md, 'CONFIRMACION', { nombre, resumen: 'marqué: ' + hechas.map(x => x.title).join(', ') }, '✅ ¡Anotado, {nombre}! {resumen}. ¡Gracias! 🙌'), { tipo: 'secretaria', interno: true })
+          return
+        }
+      } else if (!corta && conIA && !(sec.feedback_asked === hoy && sec.feedback_done !== hoy)) {
+        if (await cierreConIA(jid, sec, texto, nombre, hoy, { sinLista: true })) return
+      }
+    }
     // ¿esta pendiente su feedback del dia?
     if (sec.feedback_asked === hoy && sec.feedback_done !== hoy) {
       // si es una PREGUNTA no la tomes como "extra". Solo gerencia/admin la responden con datos.
@@ -2325,7 +2391,17 @@ async function manejarSecretaria(jid, phone, texto) {
   }
   // CIERRE CON IA (28 nov 2026, A4): entiende la respuesta como la escribe la persona.
   // Si la IA no está, falla o no devuelve nada útil, sigue la lectura por números de abajo.
-  if (conIA && await cierreConIA(jid, sec, texto, nombre, hoy, { abiertas })) return
+  if (conIA && !corta && await cierreConIA(jid, sec, texto, nombre, hoy, { abiertas })) return
+  // "listo" suelto cuando YA contestó parte de esta lista: puede ser un "ok, gracias". No se
+  // cierra el resto por adivinar: se pregunta (con "todo listo" o los números sí se cierra)
+  if (corta && !/\d|\btod[oa]s?\b/i.test(texto)) {
+    const desde = Math.min(...abiertas.map(x => new Date(x.asked_at).getTime() || Date.now()))
+    const { data: yaDijo } = await supabase.from('secretary_tasks').select('answered_at, answer').eq('secretary_id', sec.id).eq('date', hoy).not('asked_at', 'is', null)
+    if ((yaDijo || []).some(x => (x.answered_at && new Date(x.answered_at).getTime() >= desde) || String(x.answer || '').startsWith(AUN_NO))) {
+      await enviar(jid, nombre + ', ¿' + (abiertas.length === 1 ? 'esta también quedó' : 'estas también quedaron') + '?\n\n' + abiertas.map(x => '*' + x.ask_index + '.* ' + x.title).join('\n') + '\n\nRespóndeme *TODO LISTO* o los números.', { tipo: 'secretaria', interno: true })
+      return
+    }
+  }
   const t = (texto || '').toLowerCase()
 
   // reprogramar: "mueve la 2 para mañana", "la 1 para el 15 a las 10", "cambia la 3 al viernes"
@@ -2391,7 +2467,7 @@ async function manejarSecretaria(jid, phone, texto) {
 const pideAnotar = t => /^\s*(anota|an[oó]tame|agenda|ag[eé]ndame|apunta|ap[uú]ntame|recu[eé]rdame|recordarme|hay que|tengo que)\b/i.test(String(t || ''))
 async function cierreConIA(jid, sec, texto, nombre, hoy, { abiertas = [], sinLista = false } = {}) {
   const { data: deHoy } = await supabase.from('secretary_tasks').select('*').eq('secretary_id', sec.id).eq('date', hoy).neq('cancelada', true)
-    .in('status', ['pendiente', 'en_proceso', 'no_hecha', 'sin_respuesta'])
+    .in('status', ['pendiente', 'en_proceso', 'pausada', 'no_hecha', 'sin_respuesta'])
     .order('ask_index', { ascending: true, nullsFirst: false }).order('time', { ascending: true, nullsFirst: false })
   if ((!deHoy || !deHoy.length) && !sinLista) return false
   // la numeración es la del último pase de lista; lo que no se preguntó va después
@@ -5215,7 +5291,7 @@ async function manejarTelegram(chatId, texto, info) {
   // datos sensibles se lo comía y la tarea nunca se marcaba. Solo lo que EMPIEZA con un
   // comando va a los comandos (también para gerencia, que antes no podía usarlos con el
   // checklist abierto).
-  if (!empiezaConComando(t) && (await tieneChecklistAbierto(phone) || await feedbackPendiente(phone) || pideAnotar(t))) {
+  if (!empiezaConComando(t) && (await tieneChecklistAbierto(phone) || await feedbackPendiente(phone) || pideAnotar(t) || (respuestaCorta(t) && await esperaRespuestaCorta(phone)))) {
     log('TG: ' + phone + ' responde su pase de lista (' + (esGerencia ? 'gerencia' : tnum || 'sin tipo') + ')')
     await manejarSecretaria(phone, phone, t).catch(e => log('TG sec:', String(e.message || e)))
     return

@@ -18,7 +18,7 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 const SISTEMA = `Eres el asistente de seguimiento de tareas del equipo de Urbis, una inmobiliaria de lotes en Pucallpa (Perú). Lees lo que una persona del equipo responde sobre SUS tareas de hoy y lo conviertes en acciones exactas. No conversas de otros temas.
 
 REGLAS
-1. Solo actúas sobre las tareas de la lista, por su número (n). Si la persona nombra una tarea por lo que dice ("lo de la imprenta"), usa el n de esa tarea. Si no estás seguro de cuál es, no la toques y pregunta.
+1. Solo actúas sobre las tareas de la lista, por su número (n). Si la persona nombra una tarea por lo que dice ("lo de la imprenta"), usa el n de esa tarea. Si no estás seguro de cuál es, no la toques y pregunta. Lo que dice de "todo", "todas", "el resto" o "ya hice todo" vale SOLO para las tareas que ya se le preguntaron: una que dice "AÚN NO SE LE PREGUNTÓ" no la toques salvo que la nombre por su número o por lo que es.
 2. estado de cada acción:
    - hecha: la terminó.
    - en_proceso: avanzó pero no terminó. Si da cantidades ("se colocaron 4 de 6"), avance_hecho=4 y avance_total=6.
@@ -142,9 +142,11 @@ module.exports = function crearSeguimientoIA({ supabase, log, clave }) {
       const iso = x.toLocaleDateString('en-CA')
       return (i === 0 ? 'HOY' : i === 1 ? 'MAÑANA' : '-') + ': ' + DIAS[x.getDay()] + ' ' + ddmm(iso) + ' = ' + iso
     }).join('\n')
+    const hayPreguntadas = tareas.some(t => t.asked_at)   // lo de la tarde no se cierra con un "todo listo" de la mañana
     const lista = tareas.map(t => `${t.n}. [${t.status}] ${t.title}`
       + (t.time ? ` (${String(t.time).slice(0, 5)})` : t.slot === 'tarde' ? ' (tarde)' : ' (mañana)')
       + (t.status === 'en_proceso' && t.avance_total ? ` · va ${t.avance_hecho ?? 0} de ${t.avance_total}` : '')
+      + (hayPreguntadas && !t.asked_at ? ' · AÚN NO SE LE PREGUNTÓ' : '')
       + (t.note ? ` · última nota: ${String(t.note).slice(0, 120)}` : '')).join('\n')
     const contenido = `HOY: ${DIAS[d.getDay()]} ${ddmm(hoy)}/${hoy.slice(0, 4)} (${hoy}) · HORA: ${hora || '12:00'}\nPERSONA: ${nombre}\nMOTIVOS: ${mot.join('; ')}\n\nCALENDARIO:\n${cal}\n\nTAREAS DE HOY:\n${lista}\n\nMENSAJE DE LA PERSONA:\n"""${String(texto).slice(0, 1500)}"""`
     try {
@@ -181,7 +183,8 @@ module.exports = function crearSeguimientoIA({ supabase, log, clave }) {
       let cambio = null
       if (a.estado === 'hecha') cambio = { status: 'hecha', answered_at: ahora, answer: resp, motivo: null, reanudar_el: null }
       else if (a.estado === 'en_proceso') cambio = { status: 'en_proceso', answered_at: ahora, answer: resp, motivo: null, reanudar_el: null, avance_hecho: a.avance_hecho, avance_total: a.avance_total }
-      else if (a.estado === 'pausada') cambio = { status: 'pausada', answered_at: ahora, answer: resp, motivo: a.motivo, reanudar_el: a.fecha }
+      // si dijo la hora ("pásala al jueves a las 9"), también se guarda: antes se confirmaba y se perdía
+      else if (a.estado === 'pausada') cambio = { status: 'pausada', answered_at: ahora, answer: resp, motivo: a.motivo, reanudar_el: a.fecha, ...(a.fecha && a.hora ? { time: a.hora, slot: slotDeHora(a.hora) } : {}) }
       else if (a.estado === 'no_hecha') cambio = { status: 'no_hecha', answered_at: ahora, answer: resp, motivo: null }
       else if (a.estado === 'aun_no') cambio = { reminded_at: ahora, answer: (AUN_NO + ' · ' + horaAhora + ' · ' + resp).slice(0, 300) }
       else if (a.estado === 'mover') cambio = {
