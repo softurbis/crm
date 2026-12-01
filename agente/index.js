@@ -2465,6 +2465,8 @@ async function manejarSecretaria(jid, phone, texto) {
 // CIERRE DEL DÍA CON IA (28 nov 2026, pedido de gerencia A4) — ver seguimiento_ia.js.
 // Devuelve true si atendió el mensaje; false = que siga la lectura por números.
 const pideAnotar = t => /^\s*(anota|an[oó]tame|agenda|ag[eé]ndame|apunta|ap[uú]ntame|recu[eé]rdame|recordarme|hay que|tengo que)\b/i.test(String(t || ''))
+// "anoté", "agendé", "apunté" (sin \b: en JavaScript la tilde corta la palabra y nunca coincidía)
+const DICE_ANOTE = /(^|[^a-záéíóúñ])(anot|agend|apunt)[eé](?![a-záéíóúñ])/i
 async function cierreConIA(jid, sec, texto, nombre, hoy, { abiertas = [], sinLista = false } = {}) {
   const { data: deHoy } = await supabase.from('secretary_tasks').select('*').eq('secretary_id', sec.id).eq('date', hoy).neq('cancelada', true)
     .in('status', ['pendiente', 'en_proceso', 'pausada', 'no_hecha', 'sin_respuesta'])
@@ -2486,7 +2488,7 @@ async function cierreConIA(jid, sec, texto, nombre, hoy, { abiertas = [], sinLis
   const { hechas, propuestas } = await SEG_IA.aplicar({ sec, porN, r, texto, hoy, horaAhora: secHora(), slotDeHora, AUN_NO })
   // la respuesta de la IA solo si TODO lo que dijo quedó aplicado; si no, la arma el código
   // (y nunca si dice "anoté" habiendo tareas nuevas que todavía esperan el botón)
-  const todoBien = !r.descartadas && hechas.length === r.acciones.length && !(r.nuevas.length && /\banot[eé]\b|\bagend[eé]\b|\bapunt[eé]\b/i.test(r.respuesta || ''))
+  const todoBien = !r.descartadas && hechas.length === r.acciones.length && !(r.nuevas.length && DICE_ANOTE.test(r.respuesta || ''))
   const msj = todoBien && r.respuesta ? r.respuesta : (SEG_IA.resumenCodigo(nombre, hechas) || (propuestas.length ? null : r.respuesta))
   if (msj) await enviar(jid, msj, { tipo: 'secretaria', interno: true })
   if (propuestas.length) await mandarPropuestas(sec, propuestas)

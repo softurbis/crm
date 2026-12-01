@@ -199,7 +199,7 @@ module.exports = function crearSeguimientoIA({ supabase, log, clave }) {
       if (a.estado === 'mover') await nota(t.id, 'sistema', 'Movida al ' + ddmm(a.fecha) + (a.hora ? ' a las ' + a.hora : '') + ' por chat')
       await nota(t.id, 'nota', a.nota)
       await nota(t.id, 'resultado', a.resultado)
-      hechas.push({ ...a, title: t.title })
+      hechas.push({ ...a, title: t.title, conNumero: !!t.ask_index })
     }
     // lo nuevo queda propuesto: se anota recién cuando la persona toca "Anotar"
     const propuestas = []
@@ -218,7 +218,7 @@ module.exports = function crearSeguimientoIA({ supabase, log, clave }) {
   function resumenCodigo(nombre, hechas) {
     const verbo = { hecha: 'cerrada ✅', en_proceso: 'en proceso', pausada: 'pausada', mover: 'movida', aun_no: 'sigue pendiente', no_hecha: 'no hecha', sin_cambio: 'con tu nota' }
     if (!hechas.length) return null
-    return 'Listo, ' + nombre + ': ' + hechas.map(h => h.n + ' ' + verbo[h.estado]
+    return 'Listo, ' + nombre + ': ' + hechas.map(h => (h.conNumero ? h.n : '«' + String(h.title).slice(0, 60) + '»') + ' ' + verbo[h.estado]
       + (h.estado === 'pausada' ? ' (' + h.motivo + (h.fecha ? ', hasta el ' + ddmm(h.fecha) : ', sin fecha') + ')' : '')
       + (h.estado === 'mover' ? ' al ' + ddmm(h.fecha) + (h.hora ? ' ' + h.hora : '') : '')
       + (h.estado === 'en_proceso' && h.avance_total ? ' (' + (h.avance_hecho ?? 0) + ' de ' + h.avance_total + ')' : '')).join(', ') + '.'
