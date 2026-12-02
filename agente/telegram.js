@@ -224,6 +224,17 @@ function escuchar(onMensaje, log = () => {}, onBoton = null, onGrupo = null) {
     // el id del propio bot: para saber cuándo lo agregan a un grupo o lo sacan
     const yo = await tgApi('getMe')
     const botId = yo && !yo.error ? yo.id : null
+    const botUser = yo && !yo.error ? String(yo.username || '') : ''
+    // ¿el mensaje etiqueta al bot? (@UrbisAgenteBot escrito, o mención a la cuenta sin usuario)
+    const meEtiqueta = m => {
+      const txt = String(m.text || m.caption || '')
+      for (const e of (m.entities || m.caption_entities || [])) {
+        if (e.type === 'mention' && botUser && txt.substr(e.offset, e.length).toLowerCase() === '@' + botUser.toLowerCase()) return true
+        if (e.type === 'text_mention' && botId && e.user?.id === botId) return true
+      }
+      return false
+    }
+    const sinEtiqueta = t => botUser ? String(t || '').replace(new RegExp('@' + botUser + '\\b', 'ig'), '').replace(/\s{2,}/g, ' ').trim() : String(t || '').trim()
     log('TELEGRAM: canal interno escuchando')
     escucha.ultimoOk = Date.now()
     while (vivo) {
@@ -266,18 +277,33 @@ function escuchar(onMensaje, log = () => {}, onBoton = null, onGrupo = null) {
         if (!m) { log('TELEGRAM <- update sin message (' + Object.keys(u).filter(k => k !== 'update_id').join(',') + '), descartado'); continue }
         if (!m.chat) { log('TELEGRAM <- message sin chat, descartado'); continue }
         if (m.chat.type !== 'private') {
-          // GRUPOS (28 nov 2026): solo /grupo y los avisos de servicio (me agregaron, me
-          // sacaron, pasó a supergrupo). La charla del grupo no es para el bot.
-          const textoG = String(m.text || '').trim()
+          // GRUPOS (28 nov 2026): /grupo y los avisos de servicio (me agregaron, me
+          // sacaron, pasó a supergrupo).
+          // 1 dic 2026: también la charla con texto, para que el grupo GERENCIA pueda
+          // preguntarle al bot ETIQUETÁNDOLO (o respondiendo a un mensaje suyo). Con la
+          // privacidad del bot prendida, Telegram solo manda comandos, etiquetas y
+          // respuestas al bot; si el bot es ADMINISTRADOR del grupo, manda toda la charla
+          // (así tiene el contexto de lo que se está hablando). index.js decide qué hacer.
+          const textoG = String(m.text || m.caption || '').trim()
           const g = {
             chatId: m.chat.id, titulo: m.chat.title || '', texto: textoG, from_id: m.from?.id || null,
             nombre: [m.from?.first_name, m.from?.last_name].filter(Boolean).join(' '),
+            esBot: !!m.from?.is_bot,
+            messageId: m.message_id || null,
+            etiqueta: meEtiqueta(m),
+            respondeAlBot: !!(botId && m.reply_to_message?.from?.id === botId),
+            citadoId: m.reply_to_message?.message_id || null,
+            citado: m.reply_to_message ? String(m.reply_to_message.text || m.reply_to_message.caption || '').slice(0, 1500) : '',
+            citadoDe: m.reply_to_message ? [m.reply_to_message.from?.first_name, m.reply_to_message.from?.last_name].filter(Boolean).join(' ') : '',
+            pregunta: sinEtiqueta(textoG),
             migrateTo: m.migrate_to_chat_id || null,
             botAgregado: !!(botId && (m.new_chat_members || []).some(x => x.id === botId)) || !!m.group_chat_created || !!m.supergroup_chat_created,
             botSalio: !!(botId && m.left_chat_member && m.left_chat_member.id === botId),
           }
-          if (!onGrupo || !(textoG.startsWith('/') || g.migrateTo || g.botAgregado || g.botSalio)) continue
-          log('TELEGRAM <- grupo ' + m.chat.id + ' («' + g.titulo + '»): ' + (g.migrateTo ? '[pasó a supergrupo]' : g.botAgregado ? '[me agregaron]' : g.botSalio ? '[me sacaron]' : textoG.slice(0, 60)))
+          if (!onGrupo || !(textoG || g.migrateTo || g.botAgregado || g.botSalio)) continue
+          // la charla común no se escribe en el log (solo lo que es para el bot)
+          if (textoG.startsWith('/') || g.etiqueta || g.respondeAlBot || g.migrateTo || g.botAgregado || g.botSalio)
+            log('TELEGRAM <- grupo ' + m.chat.id + ' («' + g.titulo + '»): ' + (g.migrateTo ? '[pasó a supergrupo]' : g.botAgregado ? '[me agregaron]' : g.botSalio ? '[me sacaron]' : (g.etiqueta ? '[me etiquetan] ' : g.respondeAlBot ? '[me responden] ' : '') + textoG.slice(0, 60)))
           try { await onGrupo(g) } catch (e) { log('TG onGrupo:', String(e.message || e)) }
           continue
         }
@@ -319,4 +345,21 @@ async function tgBajarArchivo(fileId) {
   } catch (e) { return { error: String(e.message || e) } }
 }
 
-module.exports = { activo, tgEnviar, tgEnviarBotones, tgEditar, tgBorrar, escuchar, crearRegistro, aHtml, estadoEscucha, tgApi, setLog, tgBajarArchivo, tgEnviarGrupo, tgEsMiembro, partir, BOTON_NUMERO, SIN_TECLADO }
+// 1 dic 2026: respuesta en el grupo COLGADA del mensaje que preguntó (para que se sepa a
+// quién le contesta). Si ese mensaje ya no existe, sale igual, suelta.
+async function tgResponder(chatId, texto, aMensaje) {
+  const rep = aMensaje ? { reply_parameters: { message_id: aMensaje, allow_sending_without_reply: true } } : {}
+  let primero = null   // message_id de la primera parte (o null si no salió)
+  for (const [i, parte] of partir(texto).entries()) {
+    const extra = i === 0 ? rep : {}
+    let r = await tgApi('sendMessage', { chat_id: chatId, text: aHtml(parte), parse_mode: 'HTML', disable_web_page_preview: true, ...extra })
+    if (r && r.error && /parse|entit|tag|markup/i.test(r.error)) r = await tgApi('sendMessage', { chat_id: chatId, text: parte, disable_web_page_preview: true, ...extra })
+    if (!r || r.error) { _log('TELEGRAM: respuesta al grupo ' + chatId + ' fallo — ' + ((r && r.error) || 'sin respuesta')); break }
+    if (i === 0) primero = r.message_id || null
+  }
+  return primero
+}
+// "escribiendo…" mientras la IA piensa (Telegram lo muestra ~5 s)
+function tgEscribiendo(chatId) { return tgApi('sendChatAction', { chat_id: chatId, action: 'typing' }, 10000).catch(() => null) }
+
+module.exports = { activo, tgEnviar, tgEnviarBotones, tgEditar, tgBorrar, escuchar, crearRegistro, aHtml, estadoEscucha, tgApi, setLog, tgBajarArchivo, tgEnviarGrupo, tgEsMiembro, tgResponder, tgEscribiendo, partir, BOTON_NUMERO, SIN_TECLADO }

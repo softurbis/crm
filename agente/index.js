@@ -387,6 +387,36 @@ async function responderInternoIA(jid, phone, texto, quien) {
   try {
     if (!IA_KEY) { log('INTERNO IA: sin ANTHROPIC_API_KEY'); return false }
     log('INTERNO IA: consultando para', quien, phone)
+    const { hoy, ctx } = await contextoInterno()
+    const conf = ((await brain('gerencia')) || '').trim()
+    let system = 'Eres el asistente INTERNO de Urbis Group para el equipo (asesores y gerencia). A diferencia del bot de ventas al publico, con el equipo SI das informacion confidencial y detallada: comisiones por cobrar, gastos por proyecto/mes, visitas pendientes, cobranza, disponibilidad y precios de lotes. Responde claro, directo y en espanol, formato WhatsApp corto, con cifras exactas de los DATOS de abajo. NO inventes: si el dato no esta, dilo. Quien pregunta: ' + quien + '.'
+    if (conf) system += ' NOTAS INTERNAS DE GERENCIA (extra, si aplica): ' + conf.replace(/\s+/g, ' ') + '.'
+    const cuerpo = { model: IA_MODEL, max_tokens: 450,
+      system: [
+        { type: 'text', text: system },
+        { type: 'text', text: 'DATOS INTERNOS EN VIVO (' + hoy + '):\n' + ctx, cache_control: { type: 'ephemeral' } },
+      ],
+      messages: [{ role: 'user', content: String(texto).slice(0, 600) }] }
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000)
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': IA_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(cuerpo),
+    })
+    clearTimeout(to)
+    const j = await r.json()
+    require('./uso_ia').registrar({ supabase, log }, { origen: 'interno', modelo: j?.model || IA_MODEL, usage: j?.usage, error: j?.error ? (j.error.message || j.error.type) : null, ref: phone })
+    const out = (j?.content || []).map(c => c.text || '').join('').trim()
+    if (!out) { log('INTERNO IA sin texto:', JSON.stringify(j).slice(0, 200)); return false }
+    await enviar(jid, out.slice(0, 1200), { tipo: 'interno' })
+    log('INTERNO IA respondio a', quien, phone)
+    return true
+  } catch (e) { log('INTERNO IA ERROR:', String(e.message || e)); return false }
+}
+
+// Los datos en vivo que lee la IA interna (por privado y en el grupo GERENCIA): lotes y
+// precios por proyecto, comisiones por cobrar, gastos del año, visitas y cuotas vencidas.
+async function contextoInterno() {
     const hoy = new Date().toISOString().slice(0, 10)
     const anio = hoy.slice(0, 4)
     const { data: proys } = await supabase.from('projects').select('id, name, description, bot_knowledge').order('name')
@@ -435,30 +465,7 @@ async function responderInternoIA(jid, phone, texto, quien) {
       const ks = Object.keys(agg)
       if (ks.length) ctx += '\n=== COBRANZA: CUOTAS VENCIDAS ===\n' + ks.map(pid => '- ' + nombreProy(pid) + ': ' + agg[pid].n + ' cuotas, S/ ' + agg[pid].s.toLocaleString('es-PE')).join('\n') + '\n'
     }
-    const conf = ((await brain('gerencia')) || '').trim()
-    let system = 'Eres el asistente INTERNO de Urbis Group para el equipo (asesores y gerencia). A diferencia del bot de ventas al publico, con el equipo SI das informacion confidencial y detallada: comisiones por cobrar, gastos por proyecto/mes, visitas pendientes, cobranza, disponibilidad y precios de lotes. Responde claro, directo y en espanol, formato WhatsApp corto, con cifras exactas de los DATOS de abajo. NO inventes: si el dato no esta, dilo. Quien pregunta: ' + quien + '.'
-    if (conf) system += ' NOTAS INTERNAS DE GERENCIA (extra, si aplica): ' + conf.replace(/\s+/g, ' ') + '.'
-    const cuerpo = { model: IA_MODEL, max_tokens: 450,
-      system: [
-        { type: 'text', text: system },
-        { type: 'text', text: 'DATOS INTERNOS EN VIVO (' + hoy + '):\n' + ctx, cache_control: { type: 'ephemeral' } },
-      ],
-      messages: [{ role: 'user', content: String(texto).slice(0, 600) }] }
-    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000)
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', signal: ctl.signal,
-      headers: { 'content-type': 'application/json', 'x-api-key': IA_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify(cuerpo),
-    })
-    clearTimeout(to)
-    const j = await r.json()
-    require('./uso_ia').registrar({ supabase, log }, { origen: 'interno', modelo: j?.model || IA_MODEL, usage: j?.usage, error: j?.error ? (j.error.message || j.error.type) : null, ref: phone })
-    const out = (j?.content || []).map(c => c.text || '').join('').trim()
-    if (!out) { log('INTERNO IA sin texto:', JSON.stringify(j).slice(0, 200)); return false }
-    await enviar(jid, out.slice(0, 1200), { tipo: 'interno' })
-    log('INTERNO IA respondio a', quien, phone)
-    return true
-  } catch (e) { log('INTERNO IA ERROR:', String(e.message || e)); return false }
+    return { hoy, ctx, nombreProy }
 }
 
 // Recordatorio que va al pie de los comandos gratis.
@@ -1666,7 +1673,109 @@ async function aGrupo(cual, texto) {
   const r = await TG.tgEnviarGrupo(chat, texto)
   if (r.chatId && String(r.chatId) !== chat) { await setAjuste('tg_grupo_' + cual, String(r.chatId)); log('GRUPO ' + GRUPOS_TG[cual] + ': ahora es supergrupo, id nuevo ' + r.chatId) }
   log((r.ok ? 'TELEGRAM ✔ al grupo ' : 'TELEGRAM ✗ al grupo ') + GRUPOS_TG[cual] + (r.ok ? '' : ' — ' + (r.error || '?') + ' (sigue por privado)'))
+  // lo que el bot publica en GERENCIA también es parte de la charla ("¿qué opinas del cierre?")
+  if (r.ok && cual === 'gerencia') anotarCharla('BOT (reporte publicado)', texto, true)
   return r.ok ? String(r.chatId || chat) : null
+}
+
+// ---- PREGUNTAS AL BOT EN EL GRUPO GERENCIA (1 dic 2026, pedido del dueño) ----
+// Solo en GERENCIA y solo si lo ETIQUETAN (@UrbisAgenteBot …) o le responden a una
+// respuesta suya. Contesta con los datos en vivo + la charla reciente del grupo, y puede
+// OPINAR. Solo consulta: no cierra tareas, no aprueba, no cobra.
+// La charla vive en memoria (al reiniciar el agente se pierde). Para que el bot vea toda
+// la charla y no solo lo que lo etiqueta, tiene que ser ADMINISTRADOR del grupo GERENCIA.
+const CHARLA_GER = []                       // { ts, quien, texto, bot }
+const CHARLA_MAX = 60, CHARLA_MS = 24 * 3600e3
+const RESPUESTAS_GER = new Set()            // message_id de las respuestas del bot (para seguir el hilo)
+const TOPE_DIA_GER = Number(process.env.TOPE_PREGUNTAS_GRUPO || 80)
+const usoGer = { dia: '', n: 0, ocupado: false }
+function anotarCharla(quien, texto, bot = false) {
+  const t = String(texto || '').trim()
+  if (!t) return
+  CHARLA_GER.push({ ts: Date.now(), quien: String(quien || 'Alguien'), texto: t.length > (bot ? 2500 : 800) ? t.slice(0, bot ? 2500 : 800) + '…' : t, bot })
+  const corte = Date.now() - CHARLA_MS
+  while (CHARLA_GER.length && (CHARLA_GER.length > CHARLA_MAX || CHARLA_GER[0].ts < corte)) CHARLA_GER.shift()
+}
+function charlaTexto() {
+  const hh = ts => new Date(ts).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false })
+  return CHARLA_GER.map(c => '[' + hh(c.ts) + '] ' + c.quien + ': ' + c.texto).join('\n')
+}
+// lo del día que no está en contextoInterno(): cobros y tareas del equipo (solo las 'equipo')
+async function contextoDelDia() {
+  const hoyL = secHoy(), mes = hoyL.slice(0, 7)
+  const soles = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE')
+  let ctx = ''
+  const [{ data: ing }, { data: tk }] = await Promise.all([
+    supabase.from('daily_income').select('amount, date').gte('date', mes + '-01'),
+    supabase.from('secretary_tasks').select('title, time, status, secretary_id, creada_por_sec, visibilidad, visible_para, secretary:secretaries!secretary_tasks_secretary_id_fkey(full_name)').eq('date', hoyL).neq('cancelada', true).order('time').limit(300),
+  ])
+  const hoyI = (ing || []).filter(x => x.date === hoyL)
+  ctx += '\n=== COBROS (daily_income) ===\nHoy ' + hoyL + ': ' + hoyI.length + ' pagos · ' + soles(hoyI.reduce((s, x) => s + Number(x.amount || 0), 0))
+    + '\nEn el mes ' + mes + ': ' + (ing || []).length + ' pagos · ' + soles((ing || []).reduce((s, x) => s + Number(x.amount || 0), 0)) + '\n'
+  const vis = (tk || []).filter(x => puedeVerTarea(x, VISOR_GRUPO))
+  const ocultas = (tk || []).length - vis.length
+  if (vis.length) {
+    const por = {}
+    for (const x of vis) (por[x.secretary?.full_name || '—'] ||= []).push(x)
+    ctx += '\n=== TAREAS DEL EQUIPO HOY (' + hoyL + ') ===\n' + Object.entries(por).map(([k, xs]) =>
+      k + ' (' + xs.filter(x => x.status === 'hecha').length + '/' + xs.length + ' hechas):\n' + xs.map(x => '  - ' + String(x.time || '').slice(0, 5) + ' ' + x.title + ' [' + x.status + ']').join('\n')).join('\n') + '\n'
+  } else ctx += '\n=== TAREAS DEL EQUIPO HOY ===\nNo hay tareas de equipo para hoy.\n'
+  if (ocultas) ctx += '(' + ocultas + ' tarea(s) con privacidad: NO las menciones ni las cuentes en el grupo)\n'
+  return ctx
+}
+async function responderGrupoGerencia(chat, g, charlaPrevia) {
+  const dia = secHoy()
+  if (usoGer.dia !== dia) { usoGer.dia = dia; usoGer.n = 0 }
+  if (!IA_KEY) { await TG.tgResponder(chat, 'Ahora no tengo la IA disponible; pregúntame por privado con las palabras de siempre (*resumen*, *vencidas*, *lotes*…).', g.messageId); return }
+  if (usoGer.n >= TOPE_DIA_GER) { log('GRUPO GERENCIA: tope de ' + TOPE_DIA_GER + ' preguntas del día'); await TG.tgResponder(chat, '⏸️ Llegamos al tope de preguntas de hoy en el grupo. Mañana sigo; por privado sí te respondo.', g.messageId); return }
+  if (usoGer.ocupado) { await TG.tgResponder(chat, '⏳ Estoy terminando otra respuesta; vuelve a etiquetarme en un momento.', g.messageId); return }
+  const pregunta = String(g.pregunta || '').trim()
+  if (!pregunta && !g.citado) { await TG.tgResponder(chat, '👋 Aquí estoy. Etiquétame con la pregunta, por ejemplo: _@UrbisAgenteBot ¿cómo vamos con la cobranza este mes?_', g.messageId); return }
+  usoGer.ocupado = true; usoGer.n++
+  const escribe = setInterval(() => TG.tgEscribiendo(chat), 4500)
+  TG.tgEscribiendo(chat)
+  try {
+    const [{ hoy, ctx }, delDia, conf] = await Promise.all([contextoInterno(), contextoDelDia(), brain('gerencia').catch(() => '')])
+    const quien = g.nombre || 'alguien del grupo'
+    let system = 'Eres el asistente interno de URBIS GROUP dentro del grupo de Telegram GERENCIA (los dueños y gerentes de la empresa). '
+      + 'Alguien del grupo te etiquetó para preguntarte algo: responde ESA pregunta. '
+      + 'Puedes dar tu OPINIÓN y recomendaciones cuando te la piden o cuando ayuda a decidir: sé franco, concreto y práctico, apóyate en los DATOS y en lo que se viene hablando en el grupo, y deja claro qué es dato y qué es tu opinión. '
+      + 'NO inventes cifras ni hechos: si un dato no está abajo, dilo. '
+      + 'Solo consultas y opinas: no cierras tareas, no apruebas gastos ni cobras; si te piden una acción, di que se hace en el panel o por privado. '
+      + 'Las tareas con privacidad no existen para el grupo: no las menciones. '
+      + 'Formato Telegram: en español, corto (máximo ~12 líneas salvo que pidan detalle), *negrita* con un asterisco, viñetas con •, sin tablas ni títulos con #. Háblales de tú. '
+      + 'Quien pregunta: ' + quien + '.'
+    if (String(conf || '').trim()) system += ' NOTAS INTERNAS DE GERENCIA (si aplica): ' + String(conf).replace(/\s+/g, ' ').trim() + '.'
+    let user = ''
+    if (charlaPrevia) user += 'CHARLA RECIENTE DEL GRUPO (de la más vieja a la más nueva):\n' + charlaPrevia + '\n\n'
+    if (g.citado) user += 'Está respondiendo a este mensaje' + (g.citadoDe ? ' de ' + g.citadoDe : '') + ':\n"' + g.citado + '"\n\n'
+    user += 'PREGUNTA de ' + quien + ':\n' + (pregunta || '(sin texto: opina sobre el mensaje citado)')
+    const modelo = process.env.IA_MODEL_GRUPO || IA_MODEL
+    const cuerpo = { model: modelo, max_tokens: 800,
+      system: [
+        { type: 'text', text: system },
+        { type: 'text', text: 'DATOS INTERNOS EN VIVO (' + hoy + '):\n' + ctx + delDia, cache_control: { type: 'ephemeral' } },
+      ],
+      messages: [{ role: 'user', content: user.slice(-12000) }] }
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 45000)
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': IA_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(cuerpo),
+    })
+    clearTimeout(to)
+    const j = await r.json()
+    require('./uso_ia').registrar({ supabase, log }, { origen: 'interno', modelo: j?.model || modelo, usage: j?.usage, error: j?.error ? (j.error.message || j.error.type) : null, ref: 'grupo-gerencia' })
+    const out = (j?.content || []).map(c => c.text || '').join('').trim()
+    if (!out) { log('GRUPO GERENCIA IA sin texto:', JSON.stringify(j).slice(0, 200)); await TG.tgResponder(chat, 'No pude armar la respuesta ahora; vuelve a intentarlo en un rato.', g.messageId); return }
+    const id = await TG.tgResponder(chat, out.slice(0, 3500), g.messageId)
+    if (id) { RESPUESTAS_GER.add(id); if (RESPUESTAS_GER.size > 300) RESPUESTAS_GER.delete(RESPUESTAS_GER.values().next().value) }
+    anotarCharla('BOT (tu respuesta)', out, true)
+    log('GRUPO GERENCIA: respondí a ' + quien + ' (' + usoGer.n + '/' + TOPE_DIA_GER + ' hoy)')
+  } catch (e) {
+    log('GRUPO GERENCIA IA ERROR:', String(e.message || e))
+    await TG.tgResponder(chat, 'No pude responder ahora (' + (/abort/i.test(String(e.message || e)) ? 'la IA tardó demasiado' : 'error') + '); vuelve a intentarlo en un rato.', g.messageId).catch(() => {})
+  } finally { clearInterval(escribe); usoGer.ocupado = false }
 }
 // ¿esa persona ya lo vio en el grupo? (su chat privado con el bot = el id de su cuenta)
 async function estaEnGrupo(grupo, phone) {
@@ -5347,7 +5456,22 @@ async function manejarGrupoTg(g) {
     + '• */grupo administracion* — ' + QUE_RECIBE.administracion
   if (g.botAgregado) { await TG.tgEnviar(chat, '👋 Hola, soy el asistente interno de *URBIS GROUP*.\n\nPara que publique aquí los reportes:\n' + AYUDA); return }
   const m = String(g.texto || '').match(/^\/grupo(?:@\w+)?(?:\s+(.+))?$/i)
-  if (!m) return   // otros comandos en el grupo: no son para mí
+  if (!m) {
+    if (String(g.texto || '').startsWith('/')) return   // otros comandos en el grupo: no son para mí
+    // 1 dic 2026: la charla. Solo en GERENCIA se guarda y se contesta (si me etiquetan o
+    // responden a una respuesta mía). En otro grupo, a una etiqueta le digo dónde preguntar.
+    const cual = await grupoDeChat(chat)
+    const paraMi = g.etiqueta || (g.respondeAlBot && g.citadoId && RESPUESTAS_GER.has(g.citadoId))
+    if (cual === 'gerencia') {
+      const previa = charlaTexto()
+      if (!g.esBot) anotarCharla(g.nombre || 'Alguien', g.texto)
+      // sin await: la IA tarda y la escucha de Telegram no puede quedarse esperando
+      if (paraMi && !g.esBot) responderGrupoGerencia(chat, g, previa).catch(e => log('GRUPO GERENCIA:', String(e.message || e)))
+    } else if (g.etiqueta && !g.esBot) {
+      await TG.tgResponder(chat, 'En este grupo solo publico ' + (cual ? QUE_RECIBE[cual] : 'reportes') + '\n\nPara consultas escríbeme por privado.', g.messageId)
+    }
+    return
+  }
   const arg = String(m[1] || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
   const actual = await grupoDeChat(chat)
   if (!arg) {
