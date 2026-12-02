@@ -90,19 +90,37 @@ export function descripcionJunta(pagos, lote, proyecto) {
 // de separación o inicial de esa venta que todavía no tienen boleta (ni electrónica viva
 // ni subida a mano). De un pago que es solo de cuotas no devuelve nada.
 export const esDeInicial = p => p?.income_type === 'separacion' || p?.income_type === 'inicial'
+// UNA CUOTA PAGADA EN DOS DEPÓSITOS (2 dic 2026): la cuota es de S/ 502, el cliente
+// deposita 500 y luego 2 → son dos pagos de la MISMA cuota y va UNA boleta por 502.
+// "Mismo concepto" = la misma cuota, o la inicial (la separación es parte de ella).
+export const mismoConcepto = (a, b) => esDeInicial(a) ? esDeInicial(b)
+  : !!a?.installment_id && a.installment_id === b?.installment_id
+// Los pagos de OTRO concepto solo se ofrecen si son recientes (y no están en "no aplica"):
+// una venta migrada puede tener decenas de pagos viejos sin boleta subida.
+const DIAS_OTROS = 30
+// Devuelve los otros pagos de esa venta que todavía no tienen boleta (ni electrónica
+// viva ni subida a mano). Cada uno con `marcado`: los del mismo concepto (la misma
+// cuota, o la inicial con la separación) van marcados de entrada; los demás pagos
+// recientes de la venta se ofrecen sin marcar, por si se quieren juntar.
 export async function pagosParaJuntar(items) {
   const propios = (items || []).map(p => p.id)
-  if (!propios.length || !items.some(esDeInicial)) return []
+  if (!propios.length) return []
   const base = await supabase.from('daily_income').select('sale_id').in('id', propios)
   if (base.error) throw base.error
   const ventas = [...new Set((base.data || []).map(x => x.sale_id).filter(Boolean))]
   if (ventas.length !== 1) return []   // separación sin venta todavía: no hay con qué juntarla
   const { data, error } = await supabase.from('daily_income')
-    .select('id, date, amount, operation_number, income_type, installment_id, voucher_url, receipt_na, sale_id, lot:lots(mz, lt), comprobante:comprobantes(estado)')
-    .eq('sale_id', ventas[0]).in('income_type', ['separacion', 'inicial']).eq('approved', true).is('receipt_url', null)
+    .select('id, date, amount, operation_number, income_type, installment_id, voucher_url, receipt_na, sale_id, lot:lots(mz, lt), installment:installments(installment_number), comprobante:comprobantes(estado)')
+    .eq('sale_id', ventas[0]).eq('approved', true).is('receipt_url', null)
     .order('date').order('created_at')
   if (error) throw error
-  return (data || []).filter(p => !propios.includes(p.id) && !estaVivo(p.comprobante))
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
+  const desde = new Date(hoy + 'T12:00:00Z'); desde.setUTCDate(desde.getUTCDate() - DIAS_OTROS)
+  const limite = desde.toISOString().slice(0, 10)
+  return (data || [])
+    .filter(p => !propios.includes(p.id) && !estaVivo(p.comprobante))
+    .map(p => ({ ...p, marcado: items.some(i => mismoConcepto(i, p)) }))
+    .filter(p => p.marcado || (!p.receipt_na && String(p.date || '') >= limite))
 }
 
 // Los pagos que cubre una línea: "pago_id" en la de siempre (una línea por pago);

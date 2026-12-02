@@ -168,15 +168,19 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
   // S/ 50 (ese pago no lleva boleta sola) y a la semana completa con S/ 450 en otro
   // voucher: aquí se buscan los otros pagos de la inicial de ESA venta sin boleta y van
   // marcados de entrada. Se puede desmarcar el que no vaya.
-  const deInicial = grupo.items.some(esDeInicial)
-  const [otros, setOtros] = useState(deInicial ? null : [])   // null = buscando
+  // UNA CUOTA EN DOS DEPÓSITOS (2 dic 2026): igual con la cuota. Cuota de S/ 502, deposita
+  // 500 y luego 2 → el otro pago de la MISMA cuota va marcado y sale UNA boleta por 502.
+  // Los demás pagos recientes de la venta sin boleta se ofrecen sin marcar.
+  const [otros, setOtros] = useState(null)                     // null = buscando
   const [errOtros, setErrOtros] = useState(false)
-  const [fuera, setFuera] = useState(() => new Set())         // los que se desmarcaron
+  const [fuera, setFuera] = useState(() => new Set())         // los que no van (desmarcados)
   useEffect(() => {
-    if (!deInicial) return
     let vivo = true
-    pagosParaJuntar(grupo.items).then(l => { if (vivo) setOtros(l) })
-      .catch(() => { if (vivo) { setErrOtros(true); setOtros([]) } })
+    pagosParaJuntar(grupo.items).then(l => {
+      if (!vivo) return
+      setFuera(new Set(l.filter(p => !p.marcado).map(p => p.id)))
+      setOtros(l)
+    }).catch(() => { if (vivo) { setErrOtros(true); setOtros([]) } })
     return () => { vivo = false }
   }, [])   // eslint-disable-line
   const items = useMemo(() => [...grupo.items, ...(otros || []).filter(p => !fuera.has(p.id))]
@@ -466,18 +470,19 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
               </p>
             </div>
 
-            {otros === null && <p className="cp-busca"><span className="cp-gira" /> Buscando si hay otro pago de la inicial sin boleta…</p>}
-            {errOtros && <p className="cp-nota">No se pudo revisar si este cliente tiene otro pago de la inicial sin boleta. Si separó antes, cierra y vuelve a abrir esta ventana antes de emitir.</p>}
+            {otros === null && <p className="cp-busca"><span className="cp-gira" /> Buscando si esta venta tiene otro pago sin boleta…</p>}
+            {errOtros && <p className="cp-nota">No se pudo revisar si este cliente tiene otro pago sin boleta. Si pagó en dos depósitos, cierra y vuelve a abrir esta ventana antes de emitir.</p>}
             {otros?.length > 0 && (
               <div className="cp-juntar">
-                <p className="cp-sub">🔗 {juntos ? 'Van juntos, en un solo comprobante' : 'Se pueden juntar en un solo comprobante'} <span className="muted small">(pagos de la inicial de esta venta, sin boleta todavía)</span></p>
+                <p className="cp-sub">🔗 {juntos ? 'Van juntos, en un solo comprobante' : 'Se pueden juntar en un solo comprobante'} <span className="muted small">(pagos de esta venta sin boleta todavía; marca los que van en este comprobante)</span></p>
                 {[...grupo.items, ...otros].sort((x, y) => String(x.date || '').localeCompare(String(y.date || ''))).map(p => {
                   const propio = grupo.items.some(g => g.id === p.id)
                   return (
                     <label key={p.id} className="cp-linea">
                       <input type="checkbox" checked={propio || !fuera.has(p.id)} disabled={propio || busy}
                         onChange={e => { const si = e.target.checked; setFuera(x => { const n = new Set(x); if (si) n.delete(p.id); else n.add(p.id); return n }) }} />
-                      <span>{p.income_type === 'separacion' ? 'Separación' : p.income_type === 'inicial' ? 'Inicial' : 'Otro pago'} del {fechaPe(p.date)}
+                      <span>{p.income_type === 'separacion' ? 'Separación' : p.income_type === 'inicial' ? 'Inicial'
+                        : p.income_type === 'cuota' ? 'Cuota N° ' + (p.installment?.installment_number ?? '') : p.income_type === 'mora' ? 'Mora' : 'Otro pago'} del {fechaPe(p.date)}
                         <small className="muted">{p.operation_number ? ' · operación ' + p.operation_number : ''}{propio ? ' · este pago' : ''}{!propio && p.receipt_na ? ' · estaba en "no aplica"' : ''}</small></span>
                       <b>{soles(p.amount)}</b>
                     </label>
@@ -485,7 +490,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
                 })}
               </div>
             )}
-            {soloSeparacion && <p className="cp-nota cp-nota-sep">{otros.length
+            {soloSeparacion && <p className="cp-nota cp-nota-sep">{otros.some(esDeInicial)
               ? 'Así sale solo por la separación: marca la inicial para emitir una sola por las dos.'
               : 'Es solo la separación: lo normal es no boletearla sola. Cuando el cliente complete la inicial se emite UNA por las dos; si la emites ahora, la inicial saldrá aparte.'}</p>}
 
@@ -544,7 +549,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
             {err && <p className="error u-tt-n">{err}</p>}
             <div className="acc-row u-mt-12">
               <button className="btn-primary" onClick={emitir} disabled={busy || buscando || otros === null}>
-                {busy ? 'Pidiendo…' : buscando ? 'Buscando el nombre…' : otros === null ? 'Revisando la inicial…' : 'Emitir ' + tipo + ' por ' + soles(total)}
+                {busy ? 'Pidiendo…' : buscando ? 'Buscando el nombre…' : otros === null ? 'Revisando otros pagos…' : 'Emitir ' + tipo + ' por ' + soles(total)}
               </button>
               <button type="button" className="btn-ghost" onClick={onCerrar} disabled={busy}>Cancelar</button>
             </div>
