@@ -165,7 +165,7 @@ export default function EquipoVentas() {
               : 'Sin acceso al sistema'}
           </div>
           {p && f.active && projects.length > 1 && (
-            <div className="u-d-f u-fwr u-g-4 u-mt-6" title="Proyectos que ve. Sin marcar ninguno, ve todos.">
+            <div className="u-d-f u-fwr u-g-4 u-mt-6" title="Proyectos que vende. Sin ninguno marcado no ve precios ni lotes.">
               {projects.map(pr => (
                 <button key={pr.id} type="button" className={'chip' + (suyos.includes(pr.id) ? ' on' : '')} style={{ fontSize: 10 }}
                   onClick={() => toggleProy(p, pr.id, !suyos.includes(pr.id))}>{pr.name}</button>
@@ -224,7 +224,7 @@ export default function EquipoVentas() {
           </label>
           {projects.length > 1 && (
             <div>
-              <span className="muted" style={{ fontSize: '.9rem' }}>Proyectos que vende (sin marcar = todos)</span>
+              <span className="muted" style={{ fontSize: '.9rem' }}>Proyectos que vende (marca al menos uno)</span>
               <div className="u-d-f u-fwr u-g-6 u-mt-6">
                 {projects.map(pr => (
                   <button key={pr.id} type="button" className={'chip' + (form.proys.includes(pr.id) ? ' on' : '')}

@@ -1367,7 +1367,7 @@ a.btn-ghost, a.btn-act { text-decoration: none; display: inline-flex; align-item
 .hoy-n { display: inline-block; min-width: 1.6em; padding: 0 .45em; margin-left: .3em; border-radius: 10px; font-size: .75rem; text-align: center;
   background: rgba(255,255,255,.08); color: var(--text); vertical-align: middle; }
 .hoy-n.bad { background: rgba(224,82,82,.2); color: var(--error); }
-.hoy-fila { display: grid; grid-template-columns: minmax(110px, auto) 1fr auto; gap: .3rem .8rem; align-items: center; width: 100%;
+.hoy-fila { display: grid; grid-template-columns: minmax(110px, auto) minmax(9rem, 1fr) fit-content(11rem); gap: .3rem .8rem; align-items: center; width: 100%;
   text-align: left; background: none; border: none; border-top: 1px solid rgba(255,255,255,.06); padding: .5rem .3rem; color: var(--text);
   font-size: .82rem; cursor: pointer; border-radius: 6px; }
 .hoy-fila:hover, .hoy-fila-main:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
@@ -1375,7 +1375,7 @@ a.btn-ghost, a.btn-act { text-decoration: none; display: inline-flex; align-item
 .hoy-quien { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hoy-fila-acc { display: flex; gap: .4rem; padding: 0; cursor: default; }
 .hoy-fila-acc:hover { background: none; }
-.hoy-fila-main { flex: 1; display: grid; grid-template-columns: minmax(110px, auto) 1fr auto; gap: .3rem .8rem; align-items: center; text-align: left;
+.hoy-fila-main { flex: 1; display: grid; grid-template-columns: minmax(110px, auto) minmax(9rem, 1fr) auto; gap: .3rem .8rem; align-items: center; text-align: left;
   background: none; border: none; padding: .5rem .3rem; color: var(--text); font-size: .82rem; cursor: pointer; border-radius: 6px; min-width: 0; }
 .hoy-wa { align-self: center; padding: .3rem .5rem; }
 @media (max-width: 760px) {

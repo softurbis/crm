@@ -1,0 +1,5 @@
+t=open('cap_tareas.py',encoding='utf-8').read()
+t=t.replace("B('⚙').click(); tic(pg, 3); pg.screenshot(path='t7.png')","B('⚙').click(); tic(pg, 3); C(recorta, 't-rutina', arriba=340, alto=195)")
+t=t.replace("B('AUSENCIA').click(); tic(pg, 3); pg.screenshot(path='t6.png')","B('AUSENCIA').click(); tic(pg, 3); caja(pg, 't-ausencia', pg.locator('.modal').last); HECHAS.append('t-ausencia')")
+t=t.replace("B('RECURSOS').click(); tic(pg, 3); pg.screenshot(path='t8.png')","B('RECURSOS').click(); tic(pg, 3); caja(pg, 't-recursos', pg.locator('.modal').last); HECHAS.append('t-recursos')")
+open('cap_tareas.py','w',encoding='utf-8').write(t)

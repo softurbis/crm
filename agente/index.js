@@ -789,7 +789,7 @@ async function comandoDirecto(texto, opts = {}) {
       return partes[partes.length - 1] + PIE_COMANDO
     }
     if (/resumen|reporte|dashboard|panorama|balance|como vamos|c[oó]mo vamos/.test(t)) {
-      const hoy = new Date().toISOString().slice(0, 10), mes = hoy.slice(0, 7)
+      const hoy = secHoy(), mes = hoy.slice(0, 7)
       const [{ data: lots }, { data: sales }, { data: venc }, { data: gastos }, { data: vis }] = await Promise.all([
         supabase.from('lots').select('status, project_id').neq('status', 'eliminado'),
         supabase.from('sales').select('status, lot:lots(project_id)'),
@@ -889,7 +889,7 @@ async function comandoDirecto(texto, opts = {}) {
     }
 
     if (/visitas?\b/.test(t)) {
-      const hoy = new Date().toISOString().slice(0, 10)
+      const hoy = secHoy()
       const { data: vis } = await supabase.from('visits').select('date, time, client_name, project:projects(name)')
         .eq('status', 'programada').gte('date', hoy).order('date').order('time').limit(15)
       if (!vis || !vis.length) return '📅 *VISITAS PROGRAMADAS*\nNo hay visitas próximas.' + PIE_COMANDO
@@ -931,7 +931,7 @@ async function comandoDirecto(texto, opts = {}) {
       const { data: seps } = await supabase.from('separations')
         .select('amount, expiration_date, lot:lots(project_id)').eq('status', 'vigente')
       if (!seps || !seps.length) return '📝 *SEPARACIONES VIGENTES*\nNo hay lotes apartados.' + PIE_COMANDO
-      const hoyS = new Date().toISOString().slice(0, 10)
+      const hoyS = secHoy()
       const agg = {}
       let tot = 0
       for (const s of seps) {
@@ -966,7 +966,7 @@ async function comandoDirecto(texto, opts = {}) {
     if (/cartera|deuda total|por cobrar|saldo total/.test(t)) {
       const { data: ins } = await supabase.from('installments')
         .select('amount, amount_paid, due_date, sale:sales!inner(status, lot:lots(project_id))').neq('status', 'pagado')
-      const hoyC = new Date().toISOString().slice(0, 10)
+      const hoyC = secHoy()
       const agg = {}
       let tot = 0, n = 0
       for (const q of (ins || [])) {
@@ -1002,7 +1002,7 @@ async function comandoDirecto(texto, opts = {}) {
       return out + PIE_COMANDO
     }
     if (/pagos de hoy|ingresos de hoy|recaudado hoy/.test(t)) {
-      const hoy = new Date().toISOString().slice(0, 10)
+      const hoy = secHoy()
       const { data: ing } = await supabase.from('daily_income').select('amount, date').eq('date', hoy)
       return '💵 *PAGOS DE HOY*\n' + (ing || []).length + ' pagos · ' + soles((ing || []).reduce((s, x) => s + Number(x.amount || 0), 0)) + '.' + PIE_COMANDO
     }
@@ -1473,6 +1473,14 @@ async function preguntadasDe(secId, hoy) {
   const { data } = await supabase.from('secretary_tasks').select('*').eq('secretary_id', secId).eq('date', hoy)
     .in('status', ['pendiente', 'en_proceso', 'pausada', 'no_hecha', 'sin_respuesta']).not('asked_at', 'is', null).neq('cancelada', true).order('ask_index')
   return data || []
+}
+// ¿le avisé de una tarea en las últimas 3 horas y esto suena a que cuenta cómo le fue?
+const SUENA_A_RESPUESTA = /\b(ya|termin|list[oa]|hice|hech[oa]|llam[eé]|habl[eé]|envi[eé]|mand[eé]|qued[oó]|quedamos|fui|entregu|cobr[eé]|complet|avanc|falta|no pude|no contest|no atiende|todav[ií]a|en pausa|posterg|reprogram|p[aá]sal[ao]|cancel)/i
+async function contestaAviso(phone, texto) {
+  if (/\?/.test(texto) || !SUENA_A_RESPUESTA.test(String(texto || ''))) return false
+  const sec = await fichaPorTelefono(phone)
+  if (!sec) return false
+  return (await avisadasDe(sec.id, secHoy())).some(x => Date.now() - new Date(x.notified_at).getTime() < 3 * 3600e3)
 }
 async function esperaRespuestaCorta(phone) {
   const sec = await fichaPorTelefono(phone)
@@ -2000,7 +2008,7 @@ async function agendaAdministracion(hoy, secs, deHoy, visitas) {
     supabase.from('leads').select('full_name, project_id, next_action_date, next_action_time, next_action_tipo, assigned_to')
       .in('status', ABIERTOS_L).lte('next_action_date', hoy).or('is_test.is.null,is_test.eq.false').order('next_action_time', { nullsFirst: true }).limit(500),
     supabase.from('visits').select('client_name, date, encargado_name, project:projects(name)').eq('tipo', 'recontacto').eq('status', 'programada').lte('date', hoy).order('date').limit(100),
-    supabase.from('profiles').select('id, full_name'),
+    supabase.from('advisors').select('id, full_name'),   // leads.assigned_to es el vendedor (advisors), no el usuario
     supabase.from('projects').select('id, name'),
   ])
   const llamHoy = (ls || []).filter(l => l.next_action_date === hoy), llamAtras = (ls || []).length - llamHoy.length
@@ -2116,7 +2124,7 @@ async function armarSemanal(desde, hasta, v) {
     + '\n*Total:* cobrado ' + soles(suma(r.cobranza, 'cobrado')) + ' · vencido ' + soles(suma(r.cobranza, 'vencido'))
   if ((r.gastos || []).length) m += '\n\n🧾 *GASTOS*\n' + r.gastos.map(g => '• ' + corto(g.proyecto) + ': ' + soles(g.pagado) + ' pagado' + (g.n_pagados ? ' (' + g.n_pagados + ')' : '') + (g.por_aprobar ? ' · ' + g.por_aprobar + ' por aprobar' : '')).join('\n')
     + '\n*Total pagado:* ' + soles(suma(r.gastos, 'pagado'))
-  m += '\n\n📎 Detalle e impresión: panel → Reportes → Reporte semanal.'
+  m += '\n\n📎 Detalle e impresión: panel → Más herramientas → Reporte semanal.'
   return partirMensaje(m)
 }
 async function enviarSemanal(hoy) {
@@ -2225,7 +2233,7 @@ async function secretariaTick() {
       if (hhmm < hora) continue
       if ((await ajuste('sec_ci_' + hora, '')) === hoy) continue   // ya se hizo hoy a esa hora
       await setAjuste('sec_ci_' + hora, hoy)
-      const { data: pend } = await supabase.from('secretary_tasks').select('*').eq('date', hoy).in('status', ['pendiente', 'en_proceso']).is('answered_at', null).neq('cancelada', true)
+      const { data: pend } = await supabase.from('secretary_tasks').select('*').eq('date', hoy).in('status', ['pendiente', 'en_proceso']).or('answered_at.is.null,status.eq.en_proceso').neq('cancelada', true)
       // el pase de la MAÑANA pregunta solo lo de la mañana (lo que dice la pantalla de Tareas:
       // 🌅 / 🌇 = cuándo pasa lista); desde la 1 p. m. pregunta todo lo que siga abierto
       const deTurno = tk => hora >= '13:00' || (tk.time ? String(tk.time).slice(0, 5) < '13:00' : tk.slot !== 'tarde')
@@ -2241,7 +2249,7 @@ async function secretariaTick() {
         let n = 0
         const lista = tareas.map(tk => { n++; tk.ask_index = n; return '*' + n + '.* ' + tk.title }).join('\n')
         await supabase.from('secretary_tasks').update({ ask_index: null }).eq('secretary_id', sid).eq('date', hoy)   // lo ya contestado suelta su número
-        for (const tk of tareas) await supabase.from('secretary_tasks').update({ ask_index: tk.ask_index, asked_at: new Date().toISOString(), reminded_at: null }).eq('id', tk.id)
+        for (const tk of tareas) await supabase.from('secretary_tasks').update({ ask_index: tk.ask_index, asked_at: new Date().toISOString(), reminded_at: null, answered_at: null }).eq('id', tk.id)   // lo EN PROCESO se vuelve a preguntar
         const nombre = (sec.full_name || '').split(' ')[0]
         const msj = secTpl(md, 'PREGUNTA', { nombre, lista, momento }, 'Hola {nombre} 👋 ¿cómo va todo? Pasando lista de tus actividades de {momento}:\n\n{lista}\n\nRespóndeme *LISTO* si ya completaste todo, o los *números* de lo que ya está (ej: 1 y 3). 🙌')
         await enviar(sec.phone, msj, { tipo: 'secretaria', interno: true })
@@ -2286,12 +2294,14 @@ async function secretariaTick() {
 
     // 3b) feedback de fin de dia: ¿hiciste algo extra? (configurable: se puede apagar)
     const hfeed = await ajuste('hora_feedback_sec', '17:30')
-    if ((await ajuste('sec_feedback', '1')) !== '0' && hhmm >= hfeed) {
+    if ((await ajuste('sec_feedback', '1')) !== '0' && hhmm >= hfeed && hhmm < String(await ajuste('hora_resumen_sec', '18:00')).slice(0, 5)) {
       // solo se pide feedback a quien SÍ tuvo actividades hoy (sin nada configurado = silencio)
-      const { data: fdTasks } = await supabase.from('secretary_tasks').select('secretary_id').eq('date', hoy).neq('cancelada', true)
+      const { data: fdTasks } = await supabase.from('secretary_tasks').select('secretary_id, status, asked_at, answered_at, answer').eq('date', hoy).neq('cancelada', true)
       const secConTareas = new Set((fdTasks || []).map(t => t.secretary_id))
+      // con la lista de la tarde sin contestar no se pregunta: su respuesta se leería como la de esas tareas
+      const conListaAbierta = new Set((fdTasks || []).filter(t => ['pendiente', 'en_proceso'].includes(t.status) && t.asked_at && !t.answered_at && !String(t.answer || '').startsWith(AUN_NO)).map(t => t.secretary_id))
       for (const sec of secs) {
-        if (!secConTareas.has(sec.id)) continue
+        if (!secConTareas.has(sec.id) || conListaAbierta.has(sec.id)) continue
         if (sec.feedback_asked === hoy) continue
         await supabase.from('secretaries').update({ feedback_asked: hoy }).eq('id', sec.id)
         const nombre = (sec.full_name || '').split(' ')[0]
@@ -2460,10 +2470,14 @@ async function manejarSecretaria(jid, phone, texto) {
   if (conIA && (!abiertas || !abiertas.length) && pideAnotar(texto)) {
     if (await cierreConIA(jid, sec, texto, nombre, hoy, { sinLista: true })) return
   }
-  if (!abiertas || !abiertas.length) {
+  // ¿contesta el "¿algo extra?"? Vale también si de su lista ya dijo "todavía no" a todo (no es una lista sin contestar)
+  const soloFalta = !!(abiertas && abiertas.length) && abiertas.every(x => String(x.answer || '').startsWith(AUN_NO))
+  const esperaExtra = sec.feedback_asked === hoy && sec.feedback_done !== hoy
+  const esDelExtra = soloFalta && esperaExtra && !/\d/.test(texto) && !corta
+  if (!abiertas || !abiertas.length || esDelExtra) {
     // ya contestó su lista y ahora avisa un cambio: "1 listo", "ya terminé los letreros". Antes se
     // perdía: lo contestado a las 11:00 ya no figuraba como abierto y el mensaje caía en silencio
-    const dichas = await preguntadasDe(sec.id, hoy)
+    const dichas = esDelExtra ? [] : await preguntadasDe(sec.id, hoy)
     if (dichas.length) {
       const todas = /\btod[oa]s?\b/i.test(texto)
       if (corta && (/\d/.test(texto) || todas)) {
@@ -2496,6 +2510,11 @@ async function manejarSecretaria(jid, phone, texto) {
       }
       return
     }
+    return
+  }
+  // cortesía suelta ("ok", "ya", "sí", "gracias", 👍): no cierra nada, esté o no la IA
+  if (/^\s*(ok|oki+|okey|okay|ya|s[ií]|gracias|muchas gracias|dale|bien|vale|👍|🙌|👌|🙏)[\s.!👍🙌👌🙏]*$/iu.test(String(texto || ''))) {
+    if (!soloFalta) await enviar(jid, '🤔 ' + nombre + ', ¿cuáles terminaste? Respóndeme *LISTO* si fue todo, o los números (ej: *1 y 3*).', { tipo: 'secretaria', interno: true })
     return
   }
   // CIERRE CON IA (28 nov 2026, A4): entiende la respuesta como la escribe la persona.
@@ -2538,7 +2557,9 @@ async function manejarSecretaria(jid, phone, texto) {
   // "no hecha": sigue pendiente y se vuelve a preguntar en el próximo pase de lista
   // (el mensaje siempre dijo "quedan como pendientes"; ahora es verdad). Si al cierre
   // de las 18:00 sigue así, recién ahí queda NO HECHA (no "sin respuesta": sí contestó).
-  const { hechas, faltan, ambiguo } = leerChecklist(texto, abiertas)
+  const yaDichas = corta && /\d/.test(texto) ? (await preguntadasDe(sec.id, hoy)).filter(x => x.ask_index && !abiertas.some(a => a.id === x.id)) : []
+  const leido = leerChecklist(texto, [...abiertas, ...yaDichas])
+  const { hechas, ambiguo } = leido, faltan = leido.faltan.filter(x => abiertas.some(a => a.id === x.id))
   const ahora = new Date().toISOString()
   if (ambiguo) {
     await enviar(jid, '🤔 ' + nombre + ', no me quedó claro. Dime los números de lo que ya está y de lo que falta, ej: *1 y 3 listo, 2 todavía no*.', { tipo: 'secretaria', interno: true })
@@ -2550,7 +2571,7 @@ async function manejarSecretaria(jid, phone, texto) {
     await enviar(jid, secTpl(md, 'NO_ENTENDI', { nombre }, '{nombre}, no te entendí 😅 Respóndeme *LISTO* si completaste todo, o los números de lo que ya está (ej: 1 y 3).'), { tipo: 'secretaria', interno: true })
     return
   }
-  for (const x of hechas) await supabase.from('secretary_tasks').update({ status: 'hecha', answered_at: ahora, answer: String(texto).slice(0, 300) }).eq('id', x.id)
+  for (const x of hechas) await supabase.from('secretary_tasks').update({ status: 'hecha', answered_at: ahora, answer: String(texto).slice(0, 300), motivo: null, reanudar_el: null }).eq('id', x.id)
   // lo que falta: queda pendiente, sin el recordatorio de los 45 min (ya contestó)
   for (const x of faltan) await supabase.from('secretary_tasks').update({ reminded_at: ahora, answer: (AUN_NO + ' · ' + secHora() + ' · ' + String(texto)).slice(0, 300) }).eq('id', x.id)
   // ¿mencionó una actividad EXTRA junto a la respuesta? -> registrarla en el calendario
@@ -2560,7 +2581,7 @@ async function manejarSecretaria(jid, phone, texto) {
     if (ADMIN) await enviar(ADMIN, '💪 EXTRA de *' + sec.full_name + '*: ' + ex, { tipo: 'aviso_admin', interno: true })
   }
   if (hechas.length) {
-    const resumen = (hechas.length === abiertas.length ? 'todo tu checklist quedó al día' : 'marqué: ' + hechas.map(x => x.title).join(', '))
+    const resumen = (abiertas.every(a => hechas.some(h => h.id === a.id)) ? 'todo tu checklist quedó al día' : 'marqué: ' + hechas.map(x => x.title).join(', '))
       + (faltan.length ? '. Siguen pendientes: ' + faltan.map(x => x.title).join(', ') + ' (te pregunto de nuevo en el próximo pase de lista)' : '')
       + (ex ? '. Y anoté como EXTRA: ' + ex : '')
     await enviar(jid, secTpl(md, 'CONFIRMACION', { nombre, resumen }, '✅ ¡Anotado, {nombre}! {resumen}. ¡Gracias! 🙌'), { tipo: 'secretaria', interno: true })
@@ -5322,8 +5343,9 @@ async function manejarTelegram(chatId, texto, info) {
   // Nace del latido: si el aviso deja de llegar o avisa que un numero se cayo,
   // hay que poder actuar desde el celular, sin abrir una consola. `git pull` y
   // reinicio los hace pm2, que vuelve a levantar el proceso solo.
-  if (/^\/?(actualizar|reiniciar|estado|vivo|apagar|unificar|control|bot|pausa|resumen)$/i.test(t)) {
-    const esAdmin = ADMIN && String(phone).slice(-9) === ADMIN.slice(-9)
+  // sin la barra, solo el admin: "resumen" o "pausa" de los demás es una consulta o una respuesta
+  const esAdmin = ADMIN && String(phone).slice(-9) === ADMIN.slice(-9)
+  if (/^\/?(actualizar|reiniciar|estado|vivo|apagar|unificar|control|bot|pausa|resumen)$/i.test(t) && (esAdmin || t.startsWith('/'))) {
     if (!esAdmin) { await TG.tgEnviar(chatId, '🔒 Ese comando es solo para el administrador.'); return }
     const cual = t.replace(/^\//, '').toLowerCase()
 
@@ -5375,6 +5397,13 @@ async function manejarTelegram(chatId, texto, info) {
   const tnum = await tipoNumero(phone)
   const esGerencia = tnum === 'gerencia' || phone === ADMIN || await esGerenciaSeguimiento(phone)
 
+  // 1 dic 2026: el vendedor (rol asesor) ve solo lo suyo, también aquí. Sin este candado podía pedir
+  // "cliente X" (DNI y saldo) o "llamadas" (celulares de los prospectos de todos).
+  if (!esGerencia && await esSoloVendedor(phone)) {
+    await TG.tgEnviar(chatId, '🏷️ Por aquí te llegan tus avisos: prospectos asignados, recordatorios y tu saludo de la mañana.\n\nTus prospectos, los lotes con su precio y tu meta están en ' + (process.env.PANEL_URL || 'https://panel.urbisgroupinmobiliaria.com') + '/vendedores\n\n🔌 */desvincular* para dejar de recibir avisos aquí.')
+    return
+  }
+
   // Saludo o "menú": TODOS (también las secretarias) ven la lista de comandos.
   if (/^\/?(ayuda|help|start|comandos|menu|men[uú]|opciones|hola|buenas|buenos d[ií]as|buenas tardes|buenas noches|hey|qu[eé] tal)[!.\s]*$/i.test(t)) {
     const menu = await comandoDirecto('hola', { gerencia: esGerencia, phone })
@@ -5402,7 +5431,7 @@ async function manejarTelegram(chatId, texto, info) {
   // datos sensibles se lo comía y la tarea nunca se marcaba. Solo lo que EMPIEZA con un
   // comando va a los comandos (también para gerencia, que antes no podía usarlos con el
   // checklist abierto).
-  if (!empiezaConComando(t) && (await tieneChecklistAbierto(phone) || await feedbackPendiente(phone) || pideAnotar(t) || (respuestaCorta(t) && await esperaRespuestaCorta(phone)))) {
+  if (!empiezaConComando(t) && (await tieneChecklistAbierto(phone) || await feedbackPendiente(phone) || pideAnotar(t) || (respuestaCorta(t) && await esperaRespuestaCorta(phone)) || await contestaAviso(phone, t))) {
     log('TG: ' + phone + ' responde su pase de lista (' + (esGerencia ? 'gerencia' : tnum || 'sin tipo') + ')')
     await manejarSecretaria(phone, phone, t).catch(e => log('TG sec:', String(e.message || e)))
     return
@@ -5428,6 +5457,16 @@ async function manejarTelegram(chatId, texto, info) {
   // nada. Queda escrito para que "no responde" tenga una linea que lo explique.
   log('TG: ' + phone + ' cae en manejarSecretaria (' + (esGerencia ? 'gerencia' : tnum || 'sin tipo') + ')')
   await manejarSecretaria(phone, phone, t).catch(e => log('TG sec:', String(e.message || e)))
+}
+
+// ¿este número es SOLO de un vendedor? (usuario con rol asesor y sin ficha en Tareas del equipo)
+async function esSoloVendedor(phone) {
+  if (await fichaPorTelefono(phone)) return false
+  const p9 = soloDig(phone).slice(-9)
+  if (p9.length < 9) return false
+  const { data } = await supabase.from('profiles').select('role, phone, firma_phone, active').or(`phone.ilike.*${p9}*,firma_phone.ilike.*${p9}*`).limit(10)
+  const act = (data || []).filter(x => x.active !== false)
+  return act.length > 0 && act.every(x => x.role === 'asesor')
 }
 
 // GRUPOS (28 nov 2026): en un grupo el bot solo atiende /grupo y los avisos de servicio.

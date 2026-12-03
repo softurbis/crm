@@ -1,0 +1,304 @@
+1
+00:00:00,700 --> 00:00:04,443
+Hola. En este video te enseño el nuevo panel de vendedores:
+
+2
+00:00:04,443 --> 00:00:08,377
+cómo llevas el seguimiento de tus prospectos desde el celular,
+
+3
+00:00:08,377 --> 00:00:11,042
+y cómo el administrador reparte los leads.
+
+4
+00:00:12,640 --> 00:00:16,600
+Al entrar con tu usuario de vendedor, llegas directo a Mis prospectos.
+
+5
+00:00:17,267 --> 00:00:19,260
+En tu menú hay solo tres cosas:
+
+6
+00:00:19,260 --> 00:00:21,702
+Mis prospectos, tus chats de WhatsApp,
+
+7
+00:00:21,702 --> 00:00:25,172
+y el Panel del vendedor, con los precios y las cuotas.
+
+8
+00:00:25,825 --> 00:00:29,222
+Aquí ves únicamente los prospectos que son tuyos.
+
+9
+00:00:29,222 --> 00:00:32,964
+Nadie más los ve, y tú no ves los de otros vendedores.
+
+10
+00:00:33,624 --> 00:00:35,156
+Arriba tienes tu resumen:
+
+11
+00:00:35,156 --> 00:00:39,384
+cuántos te tocan hoy o están vencidos, cuántos llevas en seguimiento,
+
+12
+00:00:39,384 --> 00:00:42,753
+cuántos no tienen siguiente paso, y los que ya ganaste.
+
+13
+00:00:43,412 --> 00:00:44,898
+Debajo está tu lista.
+
+14
+00:00:44,898 --> 00:00:49,851
+Cada tarjeta es un prospecto, con su estado, su celular y su proyecto.
+
+15
+00:00:50,504 --> 00:00:55,441
+Fíjate en el siguiente paso. En rojo, los que ya vencieron.
+
+16
+00:00:55,441 --> 00:00:58,537
+En amarillo, los de hoy, con su hora.
+
+17
+00:00:59,194 --> 00:01:01,711
+Con estos botones filtras por estado:
+
+18
+00:01:01,711 --> 00:01:05,044
+nuevos, contactados, interesados, en negociación.
+
+19
+00:01:05,698 --> 00:01:09,013
+Y este te muestra solo lo que te toca hoy o tienes atrasado.
+
+20
+00:01:10,121 --> 00:01:12,540
+También puedes buscar por nombre o por celular.
+
+21
+00:01:13,884 --> 00:01:15,864
+Toca un prospecto para abrir su ficha.
+
+22
+00:01:16,887 --> 00:01:22,001
+Arriba están sus números. Con un toque lo llamas o le escribes por WhatsApp.
+
+23
+00:01:22,660 --> 00:01:27,257
+Si ya escribió al número de la empresa, este botón abre su chat en la Bandeja.
+
+24
+00:01:27,922 --> 00:01:33,320
+Aquí marcas en qué va: nuevo, contactado, interesado, visita o negociación.
+
+25
+00:01:33,984 --> 00:01:37,702
+Y qué tan cerca está de comprar: frío, tibio o caliente.
+
+26
+00:01:38,362 --> 00:01:40,053
+Más abajo están sus datos:
+
+27
+00:01:40,053 --> 00:01:45,061
+el proyecto, qué le interesa, cuánto puede pagar al mes y un segundo celular.
+
+28
+00:01:45,715 --> 00:01:48,015
+Lo más importante son las notas.
+
+29
+00:01:48,015 --> 00:01:51,106
+Cada vez que hablas con él, anota qué pasó.
+
+30
+00:01:51,770 --> 00:01:55,793
+Elige si fue una llamada, un WhatsApp o una visita, y escribe.
+
+31
+00:01:57,616 --> 00:01:58,481
+Guarda la nota.
+
+32
+00:01:59,996 --> 00:02:03,847
+El panel te pregunta enseguida cuándo lo vuelves a contactar.
+
+33
+00:02:03,847 --> 00:02:06,688
+Ningún prospecto se queda sin siguiente paso.
+
+34
+00:02:07,340 --> 00:02:10,933
+Escribe qué vas a hacer, elige el día, y ponle la hora.
+
+35
+00:02:13,753 --> 00:02:15,863
+Aquí te confirma cuándo te va a avisar.
+
+36
+00:02:16,532 --> 00:02:19,784
+Tus notas quedan en el historial, con fecha y hora.
+
+37
+00:02:19,784 --> 00:02:24,122
+Y con este enlace ves también lo que el cliente le respondió al bot.
+
+38
+00:02:25,141 --> 00:02:28,870
+Cuando llega la hora, el recordatorio te llega a tu Telegram,
+
+39
+00:02:28,870 --> 00:02:32,049
+con el nombre, el celular y lo que tenías que hacer.
+
+40
+00:02:33,069 --> 00:02:36,922
+Y cada mañana, a las 8, recibes el resumen de tu día.
+
+41
+00:02:37,934 --> 00:02:41,332
+Para recibirlos, escríbele una sola vez al bot Urbis
+
+42
+00:02:41,332 --> 00:02:44,405
+Agente en Telegram, y toca Compartir mi número.
+
+43
+00:02:45,509 --> 00:02:49,418
+En el menú, el número rojo te dice cuántos tienes pendientes.
+
+44
+00:02:50,775 --> 00:02:52,907
+Para registrar un prospecto tuyo,
+
+45
+00:02:52,907 --> 00:02:56,591
+un referido o alguien del volanteo, toca Nuevo prospecto.
+
+46
+00:02:57,398 --> 00:03:01,159
+Pon su nombre, su celular, el proyecto, y de dónde salió.
+
+47
+00:03:03,713 --> 00:03:06,424
+Al guardar se abre su ficha, y ya es tuyo.
+
+48
+00:03:07,438 --> 00:03:12,809
+Si el número ya lo atiende otro vendedor, el sistema te avisa y no lo registra.
+
+49
+00:03:12,809 --> 00:03:14,984
+Manda quien lo registró primero.
+
+50
+00:03:15,999 --> 00:03:18,346
+Desde la ficha, con Cotizarle un lote,
+
+51
+00:03:18,346 --> 00:03:22,298
+vas al Panel del vendedor para armar la cotización y mandársela.
+
+52
+00:03:23,792 --> 00:03:27,860
+Ahí están los lotes, las iniciales y las cuotas de cada proyecto.
+
+53
+00:03:28,869 --> 00:03:33,477
+Si el cliente ya no va, márcalo como perdido y escribe el motivo.
+
+54
+00:03:33,477 --> 00:03:35,957
+Sirve para saber qué está fallando.
+
+55
+00:03:37,064 --> 00:03:40,331
+Y cuando paga su separación o su inicial en la oficina,
+
+56
+00:03:40,331 --> 00:03:42,291
+el sistema lo pasa solo a ganado.
+
+57
+00:03:43,307 --> 00:03:45,028
+Ahora, el administrador.
+
+58
+00:03:45,028 --> 00:03:49,328
+En su pantalla de Prospectos ve los de todos los vendedores.
+
+59
+00:03:50,002 --> 00:03:51,410
+Arriba está el tablero:
+
+60
+00:03:51,410 --> 00:03:55,388
+cada vendedor con cuántos prospectos lleva, cuántos le tocan hoy,
+
+61
+00:03:55,388 --> 00:03:58,448
+cuántos tiene vencidos y cuántos no ha contactado.
+
+62
+00:03:59,109 --> 00:04:02,051
+La primera tarjeta son los leads que entraron
+
+63
+00:04:02,051 --> 00:04:04,796
+por WhatsApp y todavía no tienen vendedor.
+
+64
+00:04:04,796 --> 00:04:06,038
+Tócala para verlos.
+
+65
+00:04:07,220 --> 00:04:08,924
+Marca los que quieres repartir.
+
+66
+00:04:09,935 --> 00:04:12,181
+Elige al vendedor, y toca Asignar.
+
+67
+00:04:13,391 --> 00:04:15,947
+Al vendedor le llega el aviso a su Telegram,
+
+68
+00:04:15,947 --> 00:04:19,666
+y los leads aparecen en su lista, junto con su chat de WhatsApp.
+
+69
+00:04:20,670 --> 00:04:22,667
+Si un vendedor no está atendiendo,
+
+70
+00:04:22,667 --> 00:04:25,662
+abre la ficha del prospecto y cámbiale el vendedor.
+
+71
+00:04:28,132 --> 00:04:31,769
+Para crear un vendedor, en Usuarios elige el rol Vendedor,
+
+72
+00:04:31,769 --> 00:04:35,533
+enlaza su ficha de comisiones, y ponle su celular de avisos.
+
+73
+00:04:38,047 --> 00:04:39,005
+Eso es todo.
+
+74
+00:04:39,005 --> 00:04:43,237
+Anota cada contacto, ponle siempre el siguiente paso,
+
+75
+00:04:43,237 --> 00:04:46,031
+y deja que el panel te lo recuerde.
+
+76
+00:04:46,031 --> 00:04:46,829
+¡A vender!
+

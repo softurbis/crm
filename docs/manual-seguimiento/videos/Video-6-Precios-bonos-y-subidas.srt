@@ -1,0 +1,56 @@
+1
+00:00:00,250 --> 00:00:06,647
+Precios, bonos y subidas: que todos usen el mismo precio, y que quede historial de cada cambio.
+
+2
+00:00:06,998 --> 00:00:14,818
+En Más herramientas, entra a Precios y bonos. Arriba está el estado del proyecto: el comercial y el legal.
+
+3
+00:00:15,019 --> 00:00:23,579
+Debajo, la lista vigente. El precio es área por metro cuadrado, redondeado hacia arriba, igual en todo el sistema.
+
+4
+00:00:23,778 --> 00:00:29,911
+Para crear un bono, dale nombre, qué rebaja, desde y hasta cuándo, y sus condiciones.
+
+5
+00:00:34,588 --> 00:00:42,768
+Mientras está vigente, el vendedor ve su nombre y sus condiciones en el celular. Al vencer, desaparece solo.
+
+6
+00:00:43,317 --> 00:00:49,725
+Ojo: el bono no se descuenta solo. Al cobrar, se pone el precio ya rebajado.
+
+7
+00:00:49,926 --> 00:00:56,572
+Una subida se programa por fecha, o por meta de obra. Pones el precio nuevo de cada clase.
+
+8
+00:00:58,716 --> 00:01:07,121
+Las de fecha se aplican solas, pasada la medianoche. Lo vendido, y lo separado con cliente, conserva su precio.
+
+9
+00:01:07,772 --> 00:01:13,166
+Las de obra esperan tu orden. Cuando la meta se cumple, toca Aplicar.
+
+10
+00:01:13,365 --> 00:01:20,923
+Todo queda escrito: las listas con su fecha, y el cambio de cada lote. Ahí se ve la plusvalía real.
+
+11
+00:01:21,123 --> 00:01:28,292
+La lista para asesores sale lote por lote, sin totales del proyecto. Siempre con el precio de hoy.
+
+12
+00:01:28,492 --> 00:01:33,757
+Y en el mapa, Marcar en bloque aparta varios lotes a la vez, con su motivo.
+
+13
+00:01:33,956 --> 00:01:43,978
+Recuerda tres cosas. El bono no se descuenta solo. Lo vendido no cambia de precio. Y nunca uses una lista vieja.
+
+14
+00:01:44,728 --> 00:01:47,075
+Un solo precio, para todos.
+

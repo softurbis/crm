@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "urbis-crm",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "crm-dev-real",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--mode", "production", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "crm-publico",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview:publico"],
+      "port": 4174
+    },
+    {
+      "name": "crm-panel",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview:panel"],
+      "port": 4175
+    }
+  ]
+}

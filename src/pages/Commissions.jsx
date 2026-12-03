@@ -162,7 +162,7 @@ export default function Commissions() {
     const sol = g => (g.request_number ? 'SOL-' + g.request_number : 'GASTO') + ' · S/ ' + Number(g.amount || 0).toFixed(2) + ' · ' + (g.recipient || '') + ' · ' + String(g.issue_date || g.created_at || '').slice(0, 10)
     const d = await pedirDatos({ titulo: '🔗 LIGAR EL GASTO DE ESTA COMISIÓN', aceptar: 'Ligar',
       mensaje: (r.advisor?.code || '') + ' · ' + (r.sale?.lot ? r.sale.lot.mz + '-' + r.sale.lot.lt : '') + ' · comisión S/ ' + Number(r.amount || 0).toFixed(2),
-      campos: [{ clave: 'g', etiqueta: 'Gasto PAGO DE COMISIÓN', tipo: 'opcion', obligatorio: true, valor: r.gasto_id || '', opciones: [{ valor: '', etiqueta: '— Sin ligar —' }, ...libres.map(g => ({ valor: g.id, etiqueta: sol(g) }))] }] })
+      campos: [{ clave: 'g', etiqueta: 'Gasto PAGO DE COMISIÓN', tipo: 'opcion', valor: r.gasto_id || '', opciones: [{ valor: '', etiqueta: '— Sin ligar —' }, ...libres.map(g => ({ valor: g.id, etiqueta: sol(g) }))] }] })
     if (!d) return
     const { error } = await supabase.from('commissions').update({ gasto_id: d.g || null }).eq('id', r.id)
     if (error) { setMsg({ ok: false, t: 'ERROR: ' + error.message }); return }
@@ -261,7 +261,7 @@ export default function Commissions() {
         <select value={fEst} onChange={e => setFEst(e.target.value)}>
           <option value="todos">ESTADO: TODOS</option>
           <option value="pendiente">PENDIENTES</option>
-          <option value="pagada">PAGADAS</option>
+          <option value="pagado">PAGADAS</option>
         </select>
         <select value={fAdv} onChange={e => setFAdv(e.target.value)}>
           <option value="todos">ASESOR: TODOS</option>

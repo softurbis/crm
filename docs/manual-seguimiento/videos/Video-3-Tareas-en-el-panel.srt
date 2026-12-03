@@ -1,0 +1,80 @@
+1
+00:00:00,250 --> 00:00:07,214
+Tareas en el panel. En 3 minutos aprendes a asignar, confirmar y cuidar la privacidad.
+
+2
+00:00:07,565 --> 00:00:11,166
+Entra a Tareas del equipo, en el menú de la izquierda.
+
+3
+00:00:11,365 --> 00:00:21,815
+Arriba están las personas, con su porcentaje del mes. Debajo, las vistas: calendario, mi día, semana, sin fecha y sin acuse.
+
+4
+00:00:22,015 --> 00:00:26,000
+Para asignar una tarea, elige el día y toca Programar.
+
+5
+00:00:26,199 --> 00:00:29,896
+Elige a la persona, y escribe qué necesitas que haga.
+
+6
+00:00:31,940 --> 00:00:39,378
+Si le pones hora, el bot le avisa 30 minutos antes. Sin hora, eliges mañana o tarde.
+
+7
+00:00:39,578 --> 00:00:43,522
+Ponle su proyecto y su área, para poder filtrarla después.
+
+8
+00:00:43,722 --> 00:00:49,076
+Y decide quién la ve: todo el equipo, solo gerencia, o personas elegidas.
+
+9
+00:00:49,276 --> 00:00:55,998
+Toca Crear. A esa persona le llega al momento por Telegram, con botones para confirmar.
+
+10
+00:00:56,747 --> 00:01:03,073
+Mientras no confirme, la ves en Sin acuse. Desde ahí la puedes pasar a otra persona.
+
+11
+00:01:03,274 --> 00:01:11,570
+Ahora, el panel de Lucía. En «Mi día» ve lo de hoy en orden: con hora, en la mañana y en la tarde.
+
+12
+00:01:11,771 --> 00:01:14,540
+Para marcarla hecha, basta un toque.
+
+13
+00:01:14,739 --> 00:01:22,001
+Si algo la frena, elige Pausada: el motivo, y cuándo se retoma. Ese día vuelve sola.
+
+14
+00:01:22,201 --> 00:01:29,254
+Con el botón ➕ creas la tarea que nace de esta. Queda enlazada, con el mismo proyecto.
+
+15
+00:01:29,454 --> 00:01:36,036
+Con 📎 subes la prueba. Y con 🕘 ves la historia: quién hizo qué y cuándo.
+
+16
+00:01:36,236 --> 00:01:39,390
+Las rutinas se crean solas los días que elijas.
+
+17
+00:01:39,590 --> 00:01:46,840
+Y si alguien viaja, registra su ausencia: sus tareas pasan a su reemplazo, y al volver regresan solas.
+
+18
+00:01:47,040 --> 00:01:56,632
+Un detalle importante. El superusuario ve todo, siempre. Los demás, solo lo que permite la privacidad de cada tarea.
+
+19
+00:01:57,981 --> 00:02:08,361
+Recuerda tres cosas. Un responsable por tarea. Con hora, el bot avisa. Y si se pausa, siempre con su motivo.
+
+20
+00:02:09,111 --> 00:02:15,820
+Todo lo que haces aquí, el bot lo sabe. Y todo lo que le respondes al bot, aparece aquí.
+

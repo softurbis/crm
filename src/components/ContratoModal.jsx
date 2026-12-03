@@ -4,7 +4,7 @@ import Logo from './Logo'
 import { soles } from '../lib/pagos'
 import { MESES, fechaPe, letras, detalleCuotas, fechasDeDeposito, DEFAULT_TEMPLATE, COLS_VENTA_CONTRATO } from '../lib/contrato'
 import { imprimirConPie, prepararArchivo, precargar } from '../lib/contratoArchivos'
-import { avisar, confirmar } from '../lib/dialogos'
+import { avisar, confirmar, pedirDatos } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 
 // **negrita** dentro de una linea de la plantilla
@@ -26,7 +26,7 @@ export default function ContratoModal({ saleId, onClose }) {
   const [diaPago, setDiaPago] = useState('15')  // '15' quincena | 'fin' fin de mes | 'otro' día elegido
   const [diaOtro, setDiaOtro] = useState('')
   const [cambiandoDia, setCambiandoDia] = useState(false)
-  const { puedeCorregir } = useAuth()
+  const { puedeCorregir, role } = useAuth()
   const hoja = useRef(null)
   useEffect(() => { precargar() }, [])
   // la dirección del archivo anterior se libera al armar otro o al cerrar
@@ -311,6 +311,15 @@ export default function ContratoModal({ saleId, onClose }) {
       + 'Cuota ' + cambios[0].i.installment_number + ': ' + fechaPe(cambios[0].i.due_date) + ' → ' + fechaPe(cambios[0].nueva) + '\n'
       + 'Cuota ' + cambios[cambios.length - 1].i.installment_number + ': ' + fechaPe(cambios[cambios.length - 1].i.due_date) + ' → ' + fechaPe(cambios[cambios.length - 1].nueva)
       + (pagadas ? '\n\nLas ' + pagadas + ' cuotas ya pagadas no se tocan.' : '') + '\n\n¿Cambiar el cronograma?')) return
+    // con el contrato FIRMADO, el mismo candado que la ficha (C7): superusuario, motivo y quién autorizó
+    let aut = null
+    if (gen.signed_contract_url) {
+      if (role !== 'superuser') { await avisar('El contrato de esta venta ya está FIRMADO: el plan de pago solo lo cambia el superusuario, con autorización registrada.', { tono: 'error' }); return }
+      aut = await pedirDatos({ titulo: '🔏 CONTRATO FIRMADO', aceptar: 'Continuar', mensaje: 'Cambiar las fechas después de la firma queda registrado: el antes, el después, el motivo y quién lo autorizó.',
+        campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true }, { clave: 'autorizo', etiqueta: '¿Quién lo autorizó?', obligatorio: true, placeholder: 'Gerencia, la socia del proyecto…' }] })
+      if (!aut) return
+      if (String(aut.motivo || '').trim().length < 5 || !String(aut.autorizo || '').trim()) { await avisar('Escribe el motivo (mínimo 5 letras) y quién lo autorizó.'); return }
+    }
     setCambiandoDia(true)
     const hoyStr = new Date().toISOString().slice(0, 10)
     try {
@@ -318,6 +327,7 @@ export default function ContratoModal({ saleId, onClose }) {
         const { error: e } = await supabase.from('installments').update({ due_date: nueva, status: nueva < hoyStr ? 'vencido' : 'pendiente' }).eq('id', i.id)
         if (e) throw new Error('cuota ' + i.installment_number + ': ' + e.message)
       }
+      if (aut) await supabase.rpc('plan_pago_autorizar', { p_sale: gen.id, p_motivo: aut.motivo, p_autorizo: aut.autorizo }).then(() => {}, () => {})
       await supabase.from('activity_log').insert({ action: 'UPDATE', entity_type: 'installments', entity_id: gen.id, details: {
         cambio: 'dia_de_pago', lote: l.mz + '-' + l.lt, proyecto: p.name, dia: dia === 'fin' ? 'fin de mes' : Number(dia), cuotas: cambios.length,
         antes: cambios.map(x => x.i.installment_number + ':' + String(x.i.due_date).slice(0, 10)).join(' '),

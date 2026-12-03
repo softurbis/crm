@@ -62,7 +62,7 @@ export default function ListaPrecios() {
           {bonos.length > 0 && (
             <div className="glass u-p-8 u-mb-10">
               <b>🎁 Bonos vigentes</b>
-              <ul className="u-mb-4 small">{bonos.map(b => <li key={b.id}><b>{b.nombre}</b>{b.condiciones ? ' — ' + b.condiciones : ''}{b.hasta ? ' (hasta el ' + b.hasta.split('-').reverse().join('/') + ')' : ''}</li>)}</ul>
+              <ul className="u-lista u-mb-4 small">{bonos.map(b => <li key={b.id}><b>{b.nombre}</b>{b.condiciones ? ' — ' + b.condiciones : ''}{b.hasta ? ' (hasta el ' + b.hasta.split('-').reverse().join('/') + ')' : ''}</li>)}</ul>
             </div>
           )}
           {!porMz.length ? <p className="muted">No hay lotes para ofrecer en este proyecto.</p> : porMz.map(([mz, ls]) => (

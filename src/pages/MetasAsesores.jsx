@@ -131,7 +131,7 @@ export default function MetasAsesores() {
             </div>
             {f.bono_monto > 0 && <p className="muted small u-mb-4">Bono de {soles(f.bono_monto)} al llegar a {f.meta_ventas} venta(s){f.bono_pct_cobrado > 0 ? ' + ' + f.bono_pct_cobrado + '% de lo cobrado' : ''}.</p>}
             {movsDe(f.advisor_id).length > 0 && (
-              <ul className="small u-mb-4">{movsDe(f.advisor_id).map(m => <li key={m.id}>{new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-PE')} · {TIPOS[m.tipo]} · {soles(m.monto)}{m.concepto ? ' · ' + m.concepto : ''}</li>)}</ul>
+              <ul className="u-lista small u-mb-4">{movsDe(f.advisor_id).map(m => <li key={m.id}>{new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-PE')} · {TIPOS[m.tipo]} · {soles(m.monto)}{m.concepto ? ' · ' + m.concepto : ''}</li>)}</ul>
             )}
           </div>
         ))

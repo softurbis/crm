@@ -1,0 +1,68 @@
+1
+00:00:00,250 --> 00:00:04,525
+Los reportes: saber en qué está todo, sin preguntar a nadie.
+
+2
+00:00:04,976 --> 00:00:12,964
+A las 7:30 el grupo de Gerencia recibe el día del equipo: cuántas tareas tiene cada uno y qué visitas hay.
+
+3
+00:00:12,913 --> 00:00:19,077
+Mira dos cosas: 🔥 lo urgente, que se viene arrastrando, y 📭 lo que nadie confirmó que recibió.
+
+4
+00:00:19,428 --> 00:00:28,600
+A las seis llega el cierre. Por persona: lo hecho, lo que va en proceso, lo pausado con su motivo, y lo que nadie contestó.
+
+5
+00:00:28,850 --> 00:00:36,448
+Y lo comercial del día: prospectos sin atender, visitas, separaciones, pagos, y ventas detenidas.
+
+6
+00:00:36,698 --> 00:00:42,536
+Solo salen las tareas que puede ver todo el equipo. Lo privado se queda en el panel.
+
+7
+00:00:42,786 --> 00:00:51,551
+A las once y media, el resumen: lo cobrado por proyecto y por medio, las horas activas del equipo, y lo que falta firmar o aprobar.
+
+8
+00:00:51,801 --> 00:00:57,106
+El domingo a las 8:00 de la noche llega el semanal, listo para la reunión del lunes.
+
+9
+00:00:57,356 --> 00:01:05,269
+El detalle está en el panel. En Más herramientas, entra a Reporte semanal: abre la última semana cerrada.
+
+10
+00:01:05,468 --> 00:01:14,076
+Cumplimiento por persona, lo arrastrado, el embudo, la cobranza y los gastos. Se imprime o se guarda en PDF.
+
+11
+00:01:14,277 --> 00:01:19,584
+En Resultado por canal ves qué publicidad trae ventas, y cuánto cuesta cada una.
+
+12
+00:01:19,784 --> 00:01:24,296
+Abajo están los gastos de publicidad sin canal: elígeles el suyo.
+
+13
+00:01:24,495 --> 00:01:30,310
+Y en Metas, cuánto lleva cada asesor, su comisión, sus viáticos, y su bono.
+
+14
+00:01:30,510 --> 00:01:35,171
+Las listas principales tienen Excel, con los filtros que hayas puesto.
+
+15
+00:01:35,370 --> 00:01:44,198
+Y en privado, pregúntale al bot cuando quieras. Por ejemplo: pagos de hoy, cumplimiento, o morosos de un proyecto.
+
+16
+00:01:44,748 --> 00:01:50,171
+Las horas y quién recibe cada cosa se cambian en WhatsApp → Cerebros → Secretaria.
+
+17
+00:01:50,822 --> 00:01:57,281
+Si algo se arrastra tres veces, decide: se hace, se pausa con su motivo, o se quita.
+

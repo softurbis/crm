@@ -94,8 +94,10 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
   const todos = [pago, ...extras]
 
   // ---- separacion ----
-  const [cel, setCel] = useState('')
-  const [nombre, setNombre] = useState('')
+  // si hay reserva verbal, se separa a ese nombre y celular (se pueden corregir)
+  const resv = tipo === 'separacion' ? detail.reserva : null
+  const [cel, setCel] = useState(resv?.telefono ? String(resv.telefono).slice(-9) : '')
+  const [nombre, setNombre] = useState(resv?.cliente_nombre || '')
   const [hallado, setHallado] = useState(null)       // { clientes, lead }
   const [clienteSel, setClienteSel] = useState('nuevo')
   // C5 (28 nov 2026, sql/251): separación sin DNI confirmada y monto mínimo del proyecto
@@ -266,7 +268,7 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
     if (!c) return
     setBuscandoPago(true)
     const buscar = r => supabase.from('daily_income')
-      .select('id, date, amount, income_type, installment_id, installment:installments(installment_number)')
+      .select('id, date, amount, income_type, sale_id, installment_id, installment:installments(installment_number)')
       .eq('lot_id', lote.id).eq('date', r.fecha).eq('operation_number', r.op)
       .order('created_at', { ascending: false }).limit(r.n)
     // el cobro pagado con varios vouchers sale en UN comprobante por el total
@@ -286,8 +288,9 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
     try {
       // el lote pudo cambiar mientras se llenaba (otra secretaria lo separo)
       const { data: ahora } = await supabase.from('lots').select('status').eq('id', lote.id).single()
-      if (modo === 'separacion' && ahora?.status !== 'disponible') throw new Error('Este lote ya no está disponible (ahora figura ' + (ahora?.status || '?').toUpperCase() + '). Recarga la ficha.')
-      if (esInicial && !['disponible', 'separado'].includes(ahora?.status)) throw new Error('Este lote ya no se puede vender (ahora figura ' + (ahora?.status || '?').toUpperCase() + '). Recarga la ficha.')
+      const apartado = ahora?.status === 'reservado' && (!detail.reserva || modo === 'separacion')   // en bloque (sql/255), o la reserva verbal que se está usando
+      if (modo === 'separacion' && ahora?.status !== 'disponible' && !apartado) throw new Error('Este lote ya no está disponible (ahora figura ' + (ahora?.status || '?').toUpperCase() + '). Recarga la ficha.')
+      if (esInicial && !['disponible', 'separado'].includes(ahora?.status) && !apartado) throw new Error('Este lote ya no se puede vender (ahora figura ' + (ahora?.status || '?').toUpperCase() + '). Recarga la ficha.')
       // ¿ya está registrado? (mismo día y monto en el lote, o el mismo N° de operación)
       if (modo === 'cuota' || modo === 'cuadre') {
         const avisosDup = await pagosParecidos({ pidOp, loteId: lote.id, fecha: pago.fecha, monto: pago.monto, op: pago.nroOp })
@@ -303,7 +306,7 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
 
       if (modo === 'separacion') {
         await registrarSeparacion({
-          pidOp, lote, pago, vence, advisorId, recordarA, secs, profile, leadId: hallado?.lead?.id,
+          pidOp, lote, pago, vence, advisorId, recordarA, secs, profile, leadId: hallado?.lead?.id, reserva: detail.reserva || null,
           clienteId: clienteSel !== 'nuevo' ? clienteSel : null,
           nuevaPersona: clienteSel === 'nuevo' ? { nombre, celular: cel } : null,
         })

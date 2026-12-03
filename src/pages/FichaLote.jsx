@@ -124,10 +124,8 @@ export default function FichaLote() {
     if (estado === 'liberada' && !await confirmar('¿Liberar la reserva de ' + res.cliente_nombre + '? El lote vuelve a quedar disponible.', { aceptar: 'Sí, liberar' })) return
     const { error } = await supabase.rpc('liberar_reserva', { p_reserva: res.id, p_estado: estado })
     if (error) { await avisar('ERROR: ' + error.message, { tono: 'error' }); return }
-    await logCambio('lots', sel.id, { cambio: estado === 'separada' ? 'reserva_a_separacion' : 'reserva_liberada', lote: sel.mz + '-' + sel.lt, a_nombre: res.cliente_nombre })
+    await logCambio('lots', sel.id, { cambio: 'reserva_liberada', lote: sel.mz + '-' + sel.lt, a_nombre: res.cliente_nombre })
     reload()
-    // separar: el lote ya quedó disponible; se abre el cobro de la separación
-    if (estado === 'separada') setTimeout(() => { setCobro('separacion'); avisar('Separa a nombre de ' + res.cliente_nombre + (res.telefono ? ' (' + res.telefono + ')' : '') + '.') }, 900)
   }
   async function autorizarCambioPlan() {
     const venta = detail?.sale
@@ -139,7 +137,8 @@ export default function FichaLote() {
     const r = await pedirDatos({ titulo: '🔏 CONTRATO FIRMADO', aceptar: 'Continuar',
       mensaje: 'Cambiar el plan de pago después de la firma queda registrado: el antes, el después, el motivo y quién lo autorizó.',
       campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true }, { clave: 'autorizo', etiqueta: '¿Quién lo autorizó?', obligatorio: true, placeholder: 'Gerencia, la socia del proyecto…' }] })
-    if (!r || String(r.motivo || '').trim().length < 5 || !String(r.autorizo || '').trim()) return { ok: false }
+    if (!r) return { ok: false }
+    if (String(r.motivo || '').trim().length < 5 || !String(r.autorizo || '').trim()) { await avisar('Escribe el motivo (mínimo 5 letras) y quién lo autorizó.'); return { ok: false } }
     autPendiente.current = { sale: venta.id, motivo: r.motivo, autorizo: r.autorizo }
     return { ok: true }
   }
@@ -1448,7 +1447,7 @@ export default function FichaLote() {
         {/* C5 (sql/251): la reserva verbal vigente */}
         {sel.status === 'reservado' && detail.reserva && (<>
           <span className="fl-aviso warn">🔖 RESERVADO{detail.reserva ? <> a nombre de <b>{detail.reserva.cliente_nombre}</b>{detail.reserva.telefono ? ' (' + detail.reserva.telefono + ')' : ''} hasta el {String(detail.reserva.vence).split('-').reverse().join('/')}{detail.reserva.motivo ? ' · ' + detail.reserva.motivo : ''}</> : ''}</span>
-          {cobrar && detail.reserva && <button className="btn-primary" onClick={() => resolverReserva('separada')}>&#10133; Separar (usa la reserva)</button>}
+          {cobrar && detail.reserva && <button className="btn-primary" onClick={() => setCobro('separacion')}>&#10133; Separar (usa la reserva)</button>}
           {cobrar && detail.reserva && <button className="btn-act" onClick={() => resolverReserva('liberada')}>🔓 Liberar</button>}
         </>)}
         {cobrar && detail.sep && !sale && (sepInfo?.vencida

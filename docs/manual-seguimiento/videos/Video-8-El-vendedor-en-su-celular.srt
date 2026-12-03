@@ -1,0 +1,68 @@
+1
+00:00:00,250 --> 00:00:05,474
+El vendedor en su celular: tus prospectos, tus cotizaciones, y tu meta.
+
+2
+00:00:05,823 --> 00:00:12,306
+Entra con tu celular y tu clave. Guárdalo en la pantalla de inicio, y queda como una app.
+
+3
+00:00:12,506 --> 00:00:18,579
+Lo primero de la mañana: Toca hoy o está vencido. Son los que debes contactar.
+
+4
+00:00:18,778 --> 00:00:23,132
+El bot también te saluda por Telegram, y te recuerda cada llamada.
+
+5
+00:00:23,783 --> 00:00:30,439
+Abre la ficha. Con un toque lo llamas, le escribes por WhatsApp, o le cotizas un lote.
+
+6
+00:00:30,638 --> 00:00:36,115
+Después de cada contacto, anota: Llamada, si respondió, y qué dijo.
+
+7
+00:00:37,308 --> 00:00:43,753
+Y ponle el siguiente paso, con fecha y hora. El aviso llega 30 minutos antes.
+
+8
+00:00:43,953 --> 00:00:50,118
+¿No contesta? Marca No respondió, y el sistema te agenda el siguiente intento.
+
+9
+00:00:50,668 --> 00:00:55,131
+Para registrar uno nuevo: nombre, celular, y de dónde salió.
+
+10
+00:00:56,548 --> 00:01:00,576
+En Lotes ves los bonos vigentes, y el precio de cada color.
+
+11
+00:01:00,777 --> 00:01:04,948
+Escribe cuánto puede pagar al mes, o toca un lote en el plano.
+
+12
+00:01:05,326 --> 00:01:11,076
+Sale la cuota al mes, por semana y por día. La inicial se puede cambiar.
+
+13
+00:01:11,277 --> 00:01:14,701
+Y con un toque, la cotización va por WhatsApp.
+
+14
+00:01:14,900 --> 00:01:19,959
+En Mi meta ves cuánto llevas, tu comisión por cobrar, tus viáticos y tu bono.
+
+15
+00:01:20,159 --> 00:01:25,236
+Cuenta la venta con la inicial cobrada. Una separación todavía no.
+
+16
+00:01:25,436 --> 00:01:35,660
+Recuerda tres cosas. Nombre real y de dónde salió. Siempre un siguiente paso. Y si quiere apartar, avisa al momento.
+
+17
+00:01:36,409 --> 00:01:40,105
+Tu celular es tu oficina. Buenas ventas.
+

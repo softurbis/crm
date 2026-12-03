@@ -1,0 +1,48 @@
+1
+00:00:00,250 --> 00:00:05,641
+Los grupos y el bot. Dónde se lee cada cosa, y dónde se responde.
+
+2
+00:00:06,091 --> 00:00:15,181
+Son tres lugares. Dos grupos, para leer y conversar. Y tu chat privado con el asistente, para responder.
+
+3
+00:00:15,381 --> 00:00:25,228
+Primero, conéctate: busca @UrbisAgenteBot, toca Iniciar y comparte tu número. Se hace una sola vez.
+
+4
+00:00:25,428 --> 00:00:35,896
+En el grupo Administración, cada mañana a las 7:30 sale la agenda: tareas, visitas y llamadas. Sin montos.
+
+5
+00:00:36,097 --> 00:00:42,658
+Ahí se conversa y se coordina entre personas. Pero el bot no lee lo que escribes en el grupo.
+
+6
+00:00:42,857 --> 00:00:50,870
+Si respondes una tarea en el grupo, no se registra. Las tareas se responden en tu chat privado con el asistente.
+
+7
+00:00:51,070 --> 00:00:59,611
+El grupo de Gerencia recibe más: el día del equipo, el cierre de las seis, el resumen de la noche, y el reporte del domingo.
+
+8
+00:00:59,811 --> 00:01:06,917
+Lo privado no sale en ningún grupo. El bot solo dice cuántas tareas hay, y se ven en el panel.
+
+9
+00:01:07,117 --> 00:01:15,362
+Y pregúntale lo que necesites, en privado. Escribe agenda, pendientes, llamadas, o el número de un lote.
+
+10
+00:01:15,561 --> 00:01:23,093
+Dos consejos. Fija el grupo y el chat del bot. Y deja encendidas las notificaciones.
+
+11
+00:01:23,293 --> 00:01:32,434
+Recuerda. En los grupos se lee y se conversa. En el privado se responde. Y en el panel se registra.
+
+12
+00:01:33,183 --> 00:01:36,545
+Bienvenido. Conéctate hoy mismo.
+

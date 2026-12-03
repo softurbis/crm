@@ -24,6 +24,13 @@ const hoyLima = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Americ
 const sumarDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 const nombreDia = (f, hoy) => f === hoy ? 'Hoy' : f === sumarDias(hoy, -1) ? 'Ayer' : f === sumarDias(hoy, -2) ? 'Anteayer' : fechaPe(f)
 
+const datosBoleta = c => {
+  const numero = String(c?.doc_number || '').trim()
+  const tipo_doc = c?.doc_type === 'CE' ? '4' : c?.doc_type === 'PASAPORTE' ? '7' : /^\d{8}$/.test(numero) ? '1' : '0'
+  return { tipo_doc, numero: tipo_doc === '0' ? '' : numero, nombre: c?.full_name || '',
+    direccion: [c?.address, c?.district].filter(Boolean).join(', ') }
+}
+
 // Quién factura: su logo y su nombre. Cada proyecto con su marca.
 export function MarcaEmisor({ proyecto, emisor, chico = false }) {
   const logo = logoProyecto(proyecto)
@@ -143,12 +150,14 @@ export function EnviarWsp({ c, proyecto }) {
 // Si el depósito es de la inicial o de la separación, se le juntan los otros de la
 // misma venta que siguen sin boleta (28 nov 2026): una sola boleta por la inicial.
 export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas, ventaId, onCerrar, onListo }) {
+  const idVenta = ventaId || grupo.referencia?.sale_id || grupo.items.find(p => p.sale_id)?.sale_id
   const [tipo, setTipo] = useState('boleta')
-  const docInicial = /^\d{8}$/.test(String(cliente?.doc_number || '')) ? '1' : cliente?.doc_type === 'CE' ? '4' : cliente?.doc_type === 'PASAPORTE' ? '7' : '0'
-  const [b, setB] = useState({
-    tipo_doc: docInicial, numero: docInicial === '0' ? '' : String(cliente?.doc_number || ''),
-    nombre: cliente?.full_name || '', direccion: [cliente?.address, cliente?.district].filter(Boolean).join(', '),
-  })
+  const [b, setB] = useState(() => datosBoleta(cliente))
+  const [titulares, setTitulares] = useState(() => cliente ? [cliente] : [])
+  const [titular, setTitular] = useState(cliente ? '0' : '')
+  const [cargandoTitulares, setCargandoTitulares] = useState(!!idVenta)
+  const [errTitulares, setErrTitulares] = useState(false)
+  const editadoB = useRef(false)
   const [f, setF] = useState({ numero: '', nombre: '', direccion: '' })
   const [lineas, setLineas] = useState({})      // solo las que se corrigieron a mano
   const textoLinea = p => lineas[p.id] ?? descripcionPago(p, lote, proyecto, totalCuotas)
@@ -159,10 +168,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
   // el nombre que se trae solo al escribir el DNI (b) o el RUC (f)
   const [busca, setBusca] = useState({ b: null, f: null })
   const turnos = useRef({ b: 0, f: 0 })
-  // ¿el nombre lo escribió la persona a mano? Si no (vino de la ficha o de una
-  // consulta), al cambiar el documento se borra: que nunca quede el DNI de uno con
-  // el nombre de otro.
-  const aMano = useRef({ b: false, f: false })
+  useEffect(() => () => { turnos.current.b++; turnos.current.f++ }, [])
 
   // LA SEPARACIÓN Y LA INICIAL, EN UNA SOLA BOLETA (28 nov 2026). El cliente separa con
   // S/ 50 (ese pago no lleva boleta sola) y a la semana completa con S/ 450 en otro
@@ -261,24 +267,45 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
 
   useEffect(() => { emisorDelServidor(proyecto?.fact_ruc).then(setEmisor) }, [proyecto?.fact_ruc])
 
-  // Desde la pantalla Pagos no viene la ficha del cliente: se busca por la venta y
-  // se llena lo que la secretaria todavía no haya tocado.
+  // Se consultan ambos compradores, incluso cuando la ficha ya pasó al principal.
+  // El destinatario del comprobante se elige sin cambiar al titular de la venta.
   useEffect(() => {
-    if (cliente || !ventaId) return
+    if (!idVenta) return
     let vivo = true
-    // (ya no se busca el total de cuotas: la línea dice solo "CUOTA 12")
-    supabase.from('sales').select('client:clients!sales_client_id_fkey(full_name, doc_type, doc_number, address, district)').eq('id', ventaId).maybeSingle()
-      .then(v => {
+    const campos = 'id, full_name, doc_type, doc_number, address, district'
+    setCargandoTitulares(true)
+    setErrTitulares(false)
+    supabase.from('sales').select(`client:clients!sales_client_id_fkey(${campos}), co_client:clients!sales_co_client_id_fkey(${campos})`).eq('id', idVenta).maybeSingle()
+      .then(({ data, error }) => {
         if (!vivo) return
-        const c = v.data?.client
-        if (c) setB(x => x.numero || x.tipo_doc !== '0' ? x : {
-          tipo_doc: /^\d{8}$/.test(String(c.doc_number || '')) ? '1' : c.doc_type === 'CE' ? '4' : '0',
-          numero: /^PEND/i.test(String(c.doc_number || '')) ? '' : String(c.doc_number || ''),
-          nombre: x.nombre || c.full_name || '', direccion: x.direccion || [c.address, c.district].filter(Boolean).join(', '),
-        })
+        if (error || !data) { setErrTitulares(true); return }
+        const lista = [data.client, data.co_client].filter((c, i, todos) => c && todos.findIndex(x => x?.id === c.id) === i)
+        setTitulares(lista)
+        if (!editadoB.current && lista[0]) { setB(datosBoleta(lista[0])); setTitular('0') }
       })
+      .catch(() => { if (vivo) setErrTitulares(true) })
+      .finally(() => { if (vivo) setCargandoTitulares(false) })
     return () => { vivo = false }
-  }, [ventaId])   // eslint-disable-line
+  }, [idVenta])
+
+  function elegirTitular(valor) {
+    const c = titulares[Number(valor)]
+    if (!c || valor === '') return
+    editadoB.current = true
+    turnos.current.b++
+    setBusca(x => ({ ...x, b: null }))
+    setTitular(valor)
+    setB(datosBoleta(c))
+    setErr('')
+  }
+
+  function editarDestinatario(cual, campo, valor) {
+    turnos.current[cual]++
+    setBusca(x => ({ ...x, [cual]: null }))
+    if (cual === 'b') { editadoB.current = true; setTitular('') }
+    const poner = cual === 'b' ? setB : setF
+    poner(x => ({ ...x, [campo]: valor }))
+  }
 
   // Se escribe el DNI o el RUC y el nombre (o la razón social y el domicilio
   // fiscal) se llena solo. Si no se puede, queda para escribirlo a mano.
@@ -291,27 +318,28 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
     if (r.ok) {
       // solo si el número sigue siendo el que se consultó
       poner(x => x.numero === doc ? { ...x, nombre: r.nombre, direccion: r.direccion || '' } : x)
-      aMano.current[cual] = false
       setBusca(x => ({ ...x, [cual]: { estado: 'ok', fuente: r.fuente, situacion: r.situacion } }))
     } else setBusca(x => ({ ...x, [cual]: r.mensaje ? { estado: 'no', mensaje: r.mensaje } : null }))
   }
   function cambiarDni(valor) {
     const v = b.tipo_doc === '1' ? valor.replace(/\D/g, '').slice(0, 8) : valor
-    setB(x => ({ ...x, numero: v, ...(v !== x.numero && !aMano.current.b ? { nombre: '', direccion: '' } : {}) }))
+    editadoB.current = true
+    setTitular('')
+    setB(x => ({ ...x, numero: v, ...(v !== x.numero ? { nombre: '', direccion: '' } : {}) }))
     turnos.current.b++
     if (b.tipo_doc === '1' && v.length === 8 && v !== b.numero) traerNombre('b', v)
     else setBusca(x => ({ ...x, b: null }))
   }
   function cambiarRuc(valor) {
     const v = valor.replace(/\D/g, '').slice(0, 11)
-    setF(x => ({ ...x, numero: v, ...(v !== x.numero && !aMano.current.f ? { nombre: '', direccion: '' } : {}) }))
+    setF(x => ({ ...x, numero: v, ...(v !== x.numero ? { nombre: '', direccion: '' } : {}) }))
     turnos.current.f++
     if (rucValido(v) && v !== f.numero) traerNombre('f', v)
     else setBusca(x => ({ ...x, f: v.length === 11 && !rucValido(v) ? { estado: 'no', mensaje: 'Ese RUC no es válido: revisa los dígitos.' } : null }))
   }
-  const buscando = busca.b?.estado === 'buscando' || busca.f?.estado === 'buscando'
+  const buscando = busca[tipo === 'factura' ? 'f' : 'b']?.estado === 'buscando'
   const notaBusqueda = q => !q ? null
-    : q.estado === 'buscando' ? <span className="cp-busca"><span className="cp-gira" /> Buscando el nombre…</span>
+    : q.estado === 'buscando' ? <span className="cp-busca"><span className="cp-gira" /> Buscando los datos…</span>
     : q.estado === 'ok' ? <span className="cp-busca ok">✓ {q.fuente === 'cliente' ? 'Ya es cliente: datos de su ficha' : 'Datos de ' + q.fuente}</span>
     : <span className="cp-busca no">{q.mensaje}</span>
 
@@ -338,6 +366,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
       if (f.nombre.trim().length < 3) return 'Falta la razón social del cliente.'
       return revisarLineas()
     }
+    if (cargandoTitulares) return 'Espera a que se carguen los titulares del contrato.'
     if (b.nombre.trim().length < 3) return 'Falta el nombre del cliente.'
     if (b.tipo_doc === '1' && !/^\d{8}$/.test(b.numero.trim())) return 'El DNI tiene 8 dígitos.'
     if (['4', '7'].includes(b.tipo_doc) && b.numero.trim().length < 4) return 'Falta el número del documento.'
@@ -419,8 +448,18 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
 
             {tipo === 'boleta' ? (
               <div className="form-grid">
+                {cargandoTitulares && <p className="cp-busca span2"><span className="cp-gira" /> Cargando titulares del contrato…</p>}
+                {errTitulares && <p className="cp-nota span2">No se pudieron cargar los titulares. Cierra y vuelve a abrir esta ventana para elegir uno, o completa sus datos a mano.</p>}
+                {titulares.length > 1 && <label className="span2">¿A quién emitir la boleta?
+                  <select value={titular} onChange={e => elegirTitular(e.target.value)}>
+                    <option value="" disabled>Datos ingresados a mano</option>
+                    {titulares.map((c, i) => <option key={c.id} value={String(i)}>
+                      {c.full_name}{datosBoleta(c).tipo_doc !== '0' ? ' · ' + TIPO_DOC[datosBoleta(c).tipo_doc] + ' ' + c.doc_number : ' · sin documento registrado'}
+                    </option>)}
+                  </select>
+                </label>}
                 <label>Documento
-                  <select value={b.tipo_doc} onChange={e => setB(x => ({ ...x, tipo_doc: e.target.value }))}>
+                  <select value={b.tipo_doc} onChange={e => editarDestinatario('b', 'tipo_doc', e.target.value)}>
                     {['1', '4', '7', '0'].map(k => <option key={k} value={k}>{TIPO_DOC[k]}</option>)}
                   </select>
                 </label>
@@ -430,10 +469,10 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
                   {notaBusqueda(busca.b)}
                 </label>
                 <label className="span2">A nombre de
-                  <input value={b.nombre} onChange={e => { aMano.current.b = true; setB(x => ({ ...x, nombre: e.target.value })) }} />
+                  <input value={b.nombre} onChange={e => editarDestinatario('b', 'nombre', e.target.value)} />
                 </label>
                 <label className="span2">Dirección <span className="muted small">(opcional)</span>
-                  <input value={b.direccion} onChange={e => setB(x => ({ ...x, direccion: e.target.value }))} />
+                  <input value={b.direccion} onChange={e => editarDestinatario('b', 'direccion', e.target.value)} />
                 </label>
               </div>
             ) : (
@@ -442,12 +481,14 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
                   <input value={f.numero} inputMode="numeric" maxLength={11} placeholder="11 dígitos"
                     onChange={e => cambiarRuc(e.target.value)} />
                   {notaBusqueda(busca.f)}
+                  <button type="button" className="link-btn small" disabled={!rucValido(f.numero) || busca.f?.estado === 'buscando' || busy}
+                    onClick={() => traerNombre('f', f.numero)}>Buscar datos del RUC</button>
                 </label>
                 <label>Razón social
-                  <input value={f.nombre} onChange={e => { aMano.current.f = true; setF(x => ({ ...x, nombre: e.target.value })) }} />
+                  <input value={f.nombre} onChange={e => editarDestinatario('f', 'nombre', e.target.value)} />
                 </label>
                 <label className="span2">Domicilio fiscal <span className="muted small">(opcional)</span>
-                  <input value={f.direccion} onChange={e => setF(x => ({ ...x, direccion: e.target.value }))} />
+                  <input value={f.direccion} onChange={e => editarDestinatario('f', 'direccion', e.target.value)} />
                 </label>
                 {busca.f?.estado === 'ok' && rucConProblema(busca.f.situacion) && (
                   <p className="cp-nota span2 u-m0">SUNAT tiene a este RUC como <b>{busca.f.situacion}</b>: una factura a su nombre puede salir rechazada.</p>
@@ -548,8 +589,8 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
 
             {err && <p className="error u-tt-n">{err}</p>}
             <div className="acc-row u-mt-12">
-              <button className="btn-primary" onClick={emitir} disabled={busy || buscando || otros === null}>
-                {busy ? 'Pidiendo…' : buscando ? 'Buscando el nombre…' : otros === null ? 'Revisando otros pagos…' : 'Emitir ' + tipo + ' por ' + soles(total)}
+              <button className="btn-primary" onClick={emitir} disabled={busy || buscando || otros === null || (tipo === 'boleta' && cargandoTitulares)}>
+                {busy ? 'Pidiendo…' : buscando ? 'Buscando los datos…' : tipo === 'boleta' && cargandoTitulares ? 'Cargando titulares…' : otros === null ? 'Revisando otros pagos…' : 'Emitir ' + tipo + ' por ' + soles(total)}
               </button>
               <button type="button" className="btn-ghost" onClick={onCerrar} disabled={busy}>Cancelar</button>
             </div>

@@ -187,7 +187,7 @@ export default function Precios() {
             <div className="u-mt-8">
               <b className="small">Etapas</b>{edita && <button className="link-btn u-ml-6" onClick={() => etapa(null)}>＋ etapa</button>}
               {!etapas.length ? <p className="muted small u-m0">Sin etapas: el proyecto se vende como uno solo.</p> : (
-                <ul className="small u-mb-4">{etapas.map(e => <li key={e.id}><b>{e.nombre}</b> · {ESTADOS_P.find(x => x[0] === e.estado)?.[1]}{e.manzanas?.length ? ' · Mz ' + e.manzanas.join(', ') : ''}{e.estado_legal ? ' · ' + LEGAL.find(x => x[0] === e.estado_legal)?.[1] : ''}{e.nota ? ' · ' + e.nota : ''} {edita && <button className="link-btn" onClick={() => etapa(e)}>✎</button>}</li>)}</ul>
+                <ul className="u-lista small u-mb-4">{etapas.map(e => <li key={e.id}><b>{e.nombre}</b> · {ESTADOS_P.find(x => x[0] === e.estado)?.[1]}{e.manzanas?.length ? ' · Mz ' + e.manzanas.join(', ') : ''}{e.estado_legal ? ' · ' + LEGAL.find(x => x[0] === e.estado_legal)?.[1] : ''}{e.nota ? ' · ' + e.nota : ''} {edita && <button className="link-btn" onClick={() => etapa(e)}>✎</button>}</li>)}</ul>
               )}
             </div>
           </div>
@@ -245,7 +245,7 @@ export default function Precios() {
           <div className="glass u-p-12 u-mb-10">
             <h3 className="u-m0 u-mb-8">🗂 Listas de precios con su vigencia</h3>
             {!listas.length ? <p className="muted small u-m0">Sin listas.</p> : (
-              <ul className="small u-m0">{listas.map(l => (
+              <ul className="u-lista small u-m0">{listas.map(l => (
                 <li key={l.id}><b>{fecha(l.vigente_desde)}</b> · {l.nombre} <span className="muted">({l.origen})</span>
                   <div className="muted">{(l.detalle || []).map(x => 'S/ ' + x.precio_m2 + ' m² · inicial S/ ' + x.inicial).join(' | ')}</div></li>
               ))}</ul>

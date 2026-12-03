@@ -84,7 +84,7 @@ export default function Secretarias() {
     if (role === 'superuser') return true
     if (profile?.id && s.user_id === profile.id) return true
     if (misAccesos.length) return misAccesos.includes(s.id)
-    return s.tipo !== 'gerencia'
+    return s.tipo !== 'gerencia' || mia?.tipo === 'gerencia'
   }
   const secsV = secs.filter(esVisible)
 
@@ -337,13 +337,16 @@ export default function Secretarias() {
     await nota(t, 'Seguimiento creado para el ' + ddmm(r.fecha) + (hora ? ' ' + hora : '') + ': ' + String(r.texto).trim(), 'sistema')
     savedFx(); cargar()
   }
-  const quitarTarea = async t => { await supabase.from('secretary_tasks').delete().eq('id', t.id); cargar() }
+  const quitarTarea = async t => { if (!await confirmar('¿Borrar la tarea «' + t.title + '»? Se borra con su historial y su evidencia.', { peligro: true, aceptar: 'Sí, borrar' })) return; await supabase.from('secretary_tasks').delete().eq('id', t.id); cargar() }
   const guardarMover = async () => {
     if (!mover?.date) return
     const slot = mover.time ? (mover.time < '13:00' ? 'manana' : 'tarde') : undefined
     const upd = { date: mover.date, time: mover.time || null, status: 'pendiente', ask_index: null, asked_at: null, reminded_at: null, answered_at: null, notified_at: null }
     if (slot) upd.slot = slot
-    await supabase.from('secretary_tasks').update(upd).eq('id', mover.id)
+    const antesM = tareas.find(x => x.id === mover.id) || bandeja.find(x => x.id === mover.id)
+    const { error } = await supabase.from('secretary_tasks').update(upd).eq('id', mover.id)
+    if (error) { await avisar('ERROR: ' + error.message, { tono: 'error' }); return }
+    await nota({ id: mover.id }, 'Movida' + (antesM?.date ? ' del ' + ddmm(antesM.date) : '') + ' al ' + ddmm(mover.date) + (mover.time ? ' ' + mover.time : ''), 'sistema')
     setMover(null); cargar()
   }
   // convierte una rutina proyectada de un día en una tarea real (para poder editarla/saltarla ese día)
@@ -376,9 +379,20 @@ export default function Secretarias() {
     // la nota ya no se pisa: si cambió, entra al historial (y queda como la última)
     const antes = (tareas.find(x => x.id === id)?.note || '').trim(), ahora = (editT.note || '').trim()
     if (ahora && ahora !== antes) await nota({ id }, ahora)
+    const o = tareas.find(x => x.id === id) || bandeja.find(x => x.id === id)
+    const cambios = o ? [o.title !== upd.title && 'título: «' + o.title + '» → «' + upd.title + '»', String(o.time || '').slice(0, 5) !== String(upd.time || '').slice(0, 5) && 'hora: ' + (String(o.time || '').slice(0, 5) || 'sin hora') + ' → ' + (upd.time || 'sin hora'), upd.visibilidad && (o.visibilidad || 'equipo') !== upd.visibilidad && 'privacidad: ' + (o.visibilidad || 'equipo') + ' → ' + upd.visibilidad].filter(Boolean) : []
+    if (cambios.length) await nota({ id }, 'Editada · ' + cambios.join(' · '), 'sistema')
     setEditT(null); cargar()
   }
-  const reasignar = async (t, sid) => { if (sid) await supabase.from('secretary_tasks').update({ secretary_id: sid }).eq('id', t.id); setReasig(null); cargar() }
+  const reasignar = async (t, sid) => {
+    if (sid) {
+      const { error } = await supabase.from('secretary_tasks').update({ secretary_id: sid }).eq('id', t.id)
+      if (error) { await avisar('ERROR: ' + error.message, { tono: 'error' }); return }
+      const de = s => (secs.find(x => x.id === s)?.full_name || '?').split(' ')[0]
+      await nota(t, 'Pasó de ' + de(t.secretary_id) + ' a ' + de(sid), 'sistema')
+    }
+    setReasig(null); cargar()
+  }
   const restaurar = async t => { await supabase.from('secretary_tasks').update({ cancelada: false }).eq('id', t.id); cargar() }
   // borrar: si es de rutina, pregunta el alcance (este día / toda la rutina); si no, borra directo
   const aplicarScope = async modo => {
@@ -407,12 +421,13 @@ export default function Secretarias() {
   const hoy = hoyISO()
   const cambiarMes = paso => {
     const d = new Date(anio, mnum - 1 + paso, 1)
-    setMes(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'))
+    const m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+    setMes(m); setDiaSel(m === hoy.slice(0, 7) ? hoy : m + '-01')   // + PROGRAMAR va al mes que se está viendo
   }
   // el % cuenta solo lo que ya debía estar cerrado: días pasados y, de hoy, lo ya contestado.
   // Antes sumaba las saltadas (🚫) y lo de hoy que todavía no tocaba, y el % salía bajo.
   const kpi = sid => {
-    const ts = tareas.filter(t => t.secretary_id === sid && !t.cancelada && (t.date < hoy || (t.date === hoy && t.status !== 'pendiente')))
+    const ts = tareas.filter(t => t.secretary_id === sid && !t.cancelada && String(t.date || '').slice(0, 7) === mes && (t.date < hoy || (t.date === hoy && t.status !== 'pendiente')))
     const base = ts.filter(t => t.category !== 'extra')
     const hechas = base.filter(t => t.status === 'hecha').length
     const extras = ts.filter(t => t.category === 'extra').length
@@ -753,7 +768,7 @@ export default function Secretarias() {
           <button className="btn-ghost" title="Bajar a Excel las tareas del mes con los filtros puestos" onClick={async () => {
             const { descargarLista } = await import('../lib/excelLista')
             const nomSec = id => secs.find(s => s.id === id)?.full_name || ''
-            const filas = tareas.filter(t => !t.cancelada && filtroSec(t)).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.time || '').localeCompare(String(b.time || '')))
+            const filas = tareas.filter(t => !t.cancelada && String(t.date || '').slice(0, 7) === mes && filtroSec(t)).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.time || '').localeCompare(String(b.time || '')))
             await descargarLista({
               hoja: 'Tareas ' + mes, tituloLibro: 'Tareas del equipo — ' + MESES[mnum - 1] + ' ' + anio, filas,
               columnas: [
@@ -788,7 +803,7 @@ export default function Secretarias() {
       {/* 1.2: vistas + filtros por proyecto y área */}
       <div className="u-d-f u-g-6 u-fwr u-mb-10 u-ai-c">
         {[['calendario', '📅 CALENDARIO'], ['midia', '☀️ MI DÍA'], ['semana', '🗓 SEMANA'], ['bandeja', '📥 SIN FECHA · ' + bandeja.filter(filtroSec).length], ['sinacuse', '📭 SIN ACUSE · ' + sinAcuseL.filter(t => filtroSec(t) && t.creada_por_sec !== t.secretary_id).length]].map(([v, l]) => (
-          <button key={v} className={`chip ${vista === v ? 'on' : ''}`} onClick={() => setVista(v)}>{l}</button>
+          <button key={v} className={`chip ${vista === v ? 'on' : ''}`} onClick={() => { setVista(v); if ((v === 'midia' || v === 'semana') && mes !== hoy.slice(0, 7)) { setMes(hoy.slice(0, 7)); setDiaSel(hoy) } }}>{l}</button>
         ))}
         {(esJefe || mia?.tipo === 'gerencia') && <button className={`chip ${vista === 'revisar' ? 'on' : ''}`} title="Revisar por muestreo lo que se marcó hecho" onClick={() => { setVista('revisar'); cargarMuestra() }}>🔍 REVISAR</button>}
         {esJefe && <button className="chip" title="Motokar, camioneta, maquinaria…" onClick={editarRecursos}>🚚 RECURSOS</button>}

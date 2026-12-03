@@ -1,0 +1,220 @@
+1
+00:00:00,700 --> 00:00:07,787
+Hola. En este video te enseño a emitir boletas y facturas electrónicas desde el panel, paso a paso.
+
+2
+00:00:07,787 --> 00:00:11,295
+Lo vemos con el proyecto Las Praderas de Cashibo.
+
+3
+00:00:12,700 --> 00:00:16,076
+Entra al menú Cobranza, y abre Pagos y comprobantes.
+
+4
+00:00:16,859 --> 00:00:21,518
+Para ver rápido lo que falta, en el filtro «Docs» elige «Sin comprobante».
+
+5
+00:00:22,749 --> 00:00:28,533
+Este es el pago de ayer de Rosa Panduro: su cuota 5, por S/ 264.00.
+
+6
+00:00:28,533 --> 00:00:32,073
+En la columna Comprobante, toca «Emitir».
+
+7
+00:00:35,834 --> 00:00:40,873
+Arriba ves quién emite: el logo del proyecto, la razón social y su RUC.
+
+8
+00:00:40,873 --> 00:00:43,711
+Cada proyecto factura con su propio RUC.
+
+9
+00:00:44,368 --> 00:00:50,028
+Para una persona, deja marcado Boleta. La factura es solo para empresas con RUC.
+
+10
+00:00:50,692 --> 00:00:56,046
+Esta clienta no tiene su DNI en la ficha. Elige DNI y escribe el número:
+
+11
+00:00:56,046 --> 00:00:59,690
+el nombre se llena solo, con los datos de RENIEC.
+
+12
+00:01:00,358 --> 00:01:04,585
+Si el cliente ya tiene su DNI en la ficha, todo esto viene lleno.
+
+13
+00:01:05,247 --> 00:01:10,593
+Ahora mira la fecha de emisión. Viene puesta en Ayer, porque el pago es de ayer.
+
+14
+00:01:14,040 --> 00:01:19,984
+Así, un voucher que llegó de noche se boletea al día siguiente, con la fecha del pago.
+
+15
+00:01:19,984 --> 00:01:23,577
+Se puede hasta 2 días atrás, y nunca antes del pago.
+
+16
+00:01:24,251 --> 00:01:29,991
+En Detalle está lo que dirá la boleta. Si algo está mal, lo corriges aquí mismo.
+
+17
+00:01:30,649 --> 00:01:35,086
+Revisa todo, y toca «Emitir boleta por S/ 264.00».
+
+18
+00:01:35,520 --> 00:01:41,359
+En unos segundos el sistema la numera y la firma. Listo: la boleta salió emitida.
+
+19
+00:01:42,093 --> 00:01:53,915
+Emitida quiere decir firmada y válida. A SUNAT se le informa sola, en el resumen diario, al día siguiente desde las 6 a. m. Tú no tienes que hacer nada más.
+
+20
+00:01:54,600 --> 00:01:58,689
+Con «Ver / imprimir» se abre el PDF, para imprimirlo o guardarlo.
+
+21
+00:01:59,340 --> 00:02:06,081
+Tiene el logo, los datos de la clienta, el detalle del pago, el código QR y el código de verificación.
+
+22
+00:02:06,732 --> 00:02:12,519
+Para mandársela a la clienta, abajo está Enviar por WhatsApp, con su celular de la ficha ya puesto.
+
+23
+00:02:13,193 --> 00:02:18,241
+Toca Enviar: sale sola, con el PDF adjunto, por el WhatsApp del proyecto.
+
+24
+00:02:18,905 --> 00:02:26,192
+Ahora, una factura. Este pago de hoy es de una empresa. Toca Emitir, y elige Factura.
+
+25
+00:02:27,982 --> 00:02:33,822
+Escribe el RUC de la empresa. Si un número está mal, el panel te avisa al instante.
+
+26
+00:02:34,477 --> 00:02:40,560
+Corrige el dígito, y la razón social y el domicilio fiscal se llenan solos, con los datos de SUNAT.
+
+27
+00:02:41,074 --> 00:02:44,740
+Como el pago es de hoy, la fecha de emisión solo puede ser hoy.
+
+28
+00:02:45,418 --> 00:02:46,557
+Toca «Emitir factura».
+
+29
+00:02:47,253 --> 00:02:50,657
+La factura va directo a SUNAT, y en segundos sale aceptada.
+
+30
+00:02:52,267 --> 00:02:55,653
+Todo lo emitido lo revisas en la pestaña Boletas y facturas.
+
+31
+00:02:57,805 --> 00:03:01,639
+Arriba dice Emitiendo en real, y cuánto se ha emitido con valor.
+
+32
+00:03:02,300 --> 00:03:05,589
+Cada comprobante tiene su estado. Emitida:
+
+33
+00:03:05,589 --> 00:03:12,869
+la boleta está firmada, y se informa a SUNAT al día siguiente. Aceptada: SUNAT ya la recibió.
+
+34
+00:03:13,524 --> 00:03:19,703
+Reintentando: todavía está saliendo, y sale sola. Anulada: se dio de baja.
+
+35
+00:03:20,370 --> 00:03:25,004
+Si una sale rechazada, aquí ves el motivo. Una rechazada no vale:
+
+36
+00:03:25,004 --> 00:03:29,281
+hay que emitir otra desde el pago, con los datos corregidos.
+
+37
+00:03:29,939 --> 00:03:35,863
+Si dice reintentando, es que SUNAT no contestó, y el sistema vuelve a intentar solo.
+
+38
+00:03:35,863 --> 00:03:39,671
+Si no quieres esperar, ábrela y toca Reintentar ahora.
+
+39
+00:03:40,169 --> 00:03:43,193
+Pasa a la cola, se envía, y sale aceptada.
+
+40
+00:03:43,995 --> 00:03:49,991
+En el detalle ves a nombre de quién está, el pago al que pertenece, y sus archivos:
+
+41
+00:03:49,991 --> 00:03:55,192
+el PDF, el XML, que es el comprobante firmado, y la constancia de SUNAT.
+
+42
+00:03:55,696 --> 00:04:01,534
+Con estos botones filtras por estado, y con el buscador lo encuentras por número, cliente o lote.
+
+43
+00:04:02,584 --> 00:04:10,408
+Si un comprobante salió mal, se anula desde su detalle, con el botón Anular. Esta boleta es de hace tres días.
+
+44
+00:04:11,065 --> 00:04:14,172
+Escribe el motivo, que va a SUNAT, y confirma.
+
+45
+00:04:17,329 --> 00:04:22,973
+Dentro de los siete días, se da de baja ante SUNAT, y en unos minutos figura como anulada.
+
+46
+00:04:23,783 --> 00:04:28,961
+El pago no se borra: queda libre, y le emites otra boleta con los datos correctos.
+
+47
+00:04:31,110 --> 00:04:34,651
+Pasados los siete días, SUNAT ya no acepta la baja.
+
+48
+00:04:34,651 --> 00:04:38,607
+Entonces el panel emite una nota de crédito por el total.
+
+49
+00:04:39,110 --> 00:04:44,775
+La nota sale con la serie BC01 para boletas, o FC01 para facturas.
+
+50
+00:04:44,775 --> 00:04:48,894
+Cuando SUNAT la acepta, la boleta queda anulada.
+
+51
+00:04:53,545 --> 00:05:04,065
+Para terminar, tres reglas de oro. Uno: desde ahora, todas las boletas y facturas salen del panel, nunca del portal de SUNAT, para no duplicarlas.
+
+52
+00:05:04,615 --> 00:05:08,708
+Dos: un pago con boleta no se borra ni se cambia de monto.
+
+53
+00:05:08,708 --> 00:05:12,236
+Si hay que corregirlo, primero se anula la boleta.
+
+54
+00:05:12,786 --> 00:05:19,761
+Tres: si SUNAT está caído, el cobro no espera. Emite igual: sale solo, después.
+
+55
+00:05:20,311 --> 00:05:22,734
+Eso es todo. ¡Gracias!
+

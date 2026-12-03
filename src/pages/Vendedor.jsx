@@ -141,7 +141,7 @@ export default function Vendedor() {
       {bonos.length > 0 && (
         <div className="glass u-p-8 u-mb-10">
           <b>🎁 Bonos vigentes</b>
-          <ul className="u-mb-4 small">{bonos.map(b => <li key={b.id}><b>{b.nombre}</b>{b.condiciones ? ' — ' + b.condiciones : ''}{b.hasta ? ' (hasta el ' + b.hasta.split('-').reverse().join('/') + ')' : ''}</li>)}</ul>
+          <ul className="u-lista u-mb-4 small">{bonos.map(b => <li key={b.id}><b>{b.nombre}</b>{b.condiciones ? ' — ' + b.condiciones : ''}{b.hasta ? ' (hasta el ' + b.hasta.split('-').reverse().join('/') + ')' : ''}</li>)}</ul>
         </div>
       )}
       {!datos && !error && <p className="muted">Cargando precios…</p>}
@@ -165,7 +165,7 @@ export default function Vendedor() {
                 <span className="pv-cat-n"><i />{c.nombre}</span>
                 <b>{c.precio_m2 ? soles(c.precio_m2) + ' el m²'
                   : !precios.length ? 'sin disponibles' : pMin === pMax ? soles(pMin) : soles(pMin) + ' a ' + soles(pMax)}</b>
-                <span>{quedan.length} disponibles de {delColor.length}</span>
+                <span>{role === 'asesor' ? (quedan.length ? 'disponible' : 'sin disponibles') : quedan.length + ' disponibles de ' + delColor.length}</span>
                 {qs.length > 0 && <span>Inicial {ini.map(n => soles(n)).join(' / ')}</span>}
                 {qs.length > 0 && <span>Cuota desde <b>{soles(Math.min(...qs.map(q => q.cuota)))}</b> en {meses} meses</span>}
               </button>
@@ -214,7 +214,7 @@ export default function Vendedor() {
 
           <div className="pv-lado" id="pv-cot">
             {!sel && <div className="glass pv-cot"><p className="muted">Toca un lote {hayPlano ? 'en el plano o ' : ''}en la lista para cotizarlo.</p>
-              <p className="muted small" style={{ marginTop: '.6rem' }}>{libres.length} lotes disponibles de {lotes.length}. Plazo máximo {cfg.cuotas} meses sin intereses{Number(cfg.descuento_contado) > 0 ? ' · ' + cfg.descuento_contado + '% de descuento al contado' : ''}.</p></div>}
+              <p className="muted small" style={{ marginTop: '.6rem' }}>{role === 'asesor' ? '' : libres.length + ' lotes disponibles de ' + lotes.length + '. '}Plazo máximo {cfg.cuotas} meses sin intereses{Number(cfg.descuento_contado) > 0 ? ' · ' + cfg.descuento_contado + '% de descuento al contado' : ''}.</p></div>}
             {sel && qSel && (
               <div className="glass pv-cot" style={{ '--cc': colorDe(sel) }}>
                 <div className="pv-cot-cab">
@@ -253,7 +253,7 @@ export default function Vendedor() {
           </div>
         </div>
 
-        <h3 className="pv-titulo">{lista.length} {lista.length === 1 ? 'lote' : 'lotes'} {soloLibres ? 'disponibles' : ''} · cuotas a {meses} meses</h3>
+        <h3 className="pv-titulo">{role === 'asesor' ? 'Lotes' : lista.length + (lista.length === 1 ? ' lote' : ' lotes')} {soloLibres ? 'disponibles' : ''} · cuotas a {meses} meses</h3>
         <div className="pv-lista">
           {lista.slice(0, cuantos).map(({ l, q }) => (
             <button key={l.id} type="button" className={'glass pv-lote' + (sel?.id === l.id ? ' on' : '') + (libre(l) ? '' : ' ocupado')}

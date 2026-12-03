@@ -156,7 +156,7 @@ export default function App() {
           <Route path="vendedor" element={<Vendedor />} />
           {/* seguimiento de leads: el vendedor ve solo los suyos, el equipo todos (sql/190) */}
           <Route path="prospectos" element={<Vedada para={a => ['socio', 'facturacion'].includes(a.role)}><Prospectos /></Vedada>} />
-          <Route path="lista-espera" element={<Vedada para={a => ['socio', 'facturacion'].includes(a.role)}><ListaEspera /></Vedada>} />
+          <Route path="lista-espera" element={<Vedada para={a => ['socio', 'facturacion', 'asesor'].includes(a.role)}><ListaEspera /></Vedada>} />
           <Route path="instituciones" element={<Vedada para={a => !['superuser', 'admin', 'operador', 'secretary', 'manager'].includes(a.role)}><Instituciones /></Vedada>} />
           <Route path="metas-asesores" element={<Vedada para={a => !['superuser', 'admin', 'operador', 'manager', 'asesor'].includes(a.role)}><MetasAsesores /></Vedada>} />
           <Route path="resultados-canal" element={<Vedada para={a => !['superuser', 'admin', 'operador', 'manager'].includes(a.role)}><ResultadosCanal /></Vedada>} />

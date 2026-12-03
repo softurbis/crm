@@ -1,0 +1,96 @@
+1
+00:00:00,250 --> 00:00:07,383
+Tu día por Telegram. En 3 minutos aprendes a llevar tus tareas con el asistente de Urbis.
+
+2
+00:00:07,833 --> 00:00:14,525
+Primero, conéctate: busca @UrbisAgenteBot, entra y toca Iniciar.
+
+3
+00:00:14,775 --> 00:00:21,298
+Toca «Compartir mi número». El bot te reconoce y listo: se hace una sola vez.
+
+4
+00:00:22,048 --> 00:00:28,844
+A las 7:30 de la mañana te llega tu día: tus tareas en orden, y las que tienen hora, con su hora.
+
+5
+00:00:29,493 --> 00:00:33,472
+Media hora antes de cada tarea con hora, el bot te avisa.
+
+6
+00:00:33,921 --> 00:00:38,829
+Cuando la termines puedes responder LISTO, o contarlo con tus palabras.
+
+7
+00:00:39,079 --> 00:00:45,170
+El bot cierra la tarea. Y como la señora viene el viernes, te propone anotarlo.
+
+8
+00:00:45,322 --> 00:00:48,266
+Nada nuevo se guarda hasta que tocas ✅ Anotar.
+
+9
+00:00:49,216 --> 00:00:53,740
+A las 11:00 pasa lista de lo de la mañana, con tus tareas numeradas.
+
+10
+00:00:54,191 --> 00:01:03,060
+Responde con los números. Y si algo se traba, dilo: la 1 en pausa hasta el jueves, y la 2 va 4 de 6.
+
+11
+00:01:03,310 --> 00:01:09,885
+El bot confirma lo que entendió. Y el jueves, la tarea en pausa vuelve sola a tu lista.
+
+12
+00:01:10,536 --> 00:01:14,117
+Si alguien te asigna una tarea, te llega al momento.
+
+13
+00:01:14,367 --> 00:01:19,632
+Toca ✅ Recibido, o la fecha en que la entregas. Quien te la dio se entera.
+
+14
+00:01:20,183 --> 00:01:28,034
+¿Terminaste y necesitas dejar prueba? Manda la foto con el número de la tarea y escribe «listo».
+
+15
+00:01:28,183 --> 00:01:31,393
+La foto queda guardada y la tarea se cierra.
+
+16
+00:01:32,043 --> 00:01:35,825
+A las 4:30 pregunta todo lo que siga abierto.
+
+17
+00:01:36,075 --> 00:01:38,832
+Si ya está todo, responde LISTO.
+
+18
+00:01:39,983 --> 00:01:46,548
+Y a las 5:30 te pregunta si hiciste algo extra. Cuéntalo: también suma.
+
+19
+00:01:47,597 --> 00:01:51,536
+A las 6:00 se cierra el día y gerencia recibe el resumen.
+
+20
+00:01:52,286 --> 00:02:01,469
+Lo que no respondiste no se pierde: pasa a mañana con un contador. Con 3 arrastres, gerencia lo ve resaltado.
+
+21
+00:02:02,120 --> 00:02:08,310
+Recuerda 3 cosas. Uno: responde con los números y no habrá dudas.
+
+22
+00:02:08,360 --> 00:02:13,557
+Dos: para anotar algo nuevo, escribe la palabra «anota» y lo que sea.
+
+23
+00:02:13,606 --> 00:02:18,694
+Tres: un «ok», un «ya» o un «gracias» no cierra ninguna tarea.
+
+24
+00:02:19,344 --> 00:02:25,175
+Eso es todo. Menos de un minuto cada vez, y todos sabemos cómo vamos.
+

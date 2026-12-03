@@ -1,0 +1,72 @@
+1
+00:00:00,250 --> 00:00:04,966
+Del lote a la venta: reserva, separación, contrato y comisión.
+
+2
+00:00:05,416 --> 00:00:17,362
+Este es el mapa de lotes. Verde, disponible. Amarillo, reservado. Naranja, separado. Y azul, vendido.
+
+3
+00:00:17,562 --> 00:00:24,350
+Abre un lote. Si está libre, puedes separarlo, venderlo, o reservarlo de palabra.
+
+4
+00:00:24,550 --> 00:00:31,610
+La reserva verbal lleva nombre, celular y fecha. Mientras dure, nadie más lo puede separar.
+
+5
+00:00:32,970 --> 00:00:40,767
+El día que vence, el bot te avisa. Si no separa, pasada la medianoche el lote queda libre otra vez.
+
+6
+00:00:41,417 --> 00:00:48,146
+Cuando traiga el dinero, toca Separar, usa la reserva. Ya viene con su nombre y su celular.
+
+7
+00:00:48,347 --> 00:00:56,783
+Sube el voucher. La IA lee el monto, la fecha y la operación. Compara con la imagen, y acepta.
+
+8
+00:00:56,984 --> 00:01:04,146
+Elige la cuenta donde entró y el vendedor. Vence en 7 días. Y registra.
+
+9
+00:01:04,346 --> 00:01:12,034
+El lote pasa a separado. Si se vence sin pagar la inicial, se bloquea hasta que el administrador decida.
+
+10
+00:01:12,234 --> 00:01:19,545
+Para vender, toca Cobrar inicial. Sube el DNI y todos los vouchers: la IA los lee.
+
+11
+00:01:19,745 --> 00:01:26,326
+Confirma precio, cuotas y día de pago. Y revisa el recuadro verde antes de registrar.
+
+12
+00:01:26,527 --> 00:01:35,457
+Se firma el contrato, y se sube. Desde ese momento el plan de pago queda cerrado: solo el superusuario lo cambia, con motivo.
+
+13
+00:01:35,808 --> 00:01:42,047
+Esta línea te dice en qué va cada venta: separación, contrato, firma, y comisión.
+
+14
+00:01:42,246 --> 00:01:48,426
+En Ventas y contratos, el botón «Detenidas» muestra las que llevan más de 7 días sin avanzar.
+
+15
+00:01:48,626 --> 00:01:55,715
+Si la venta vino de un convenio, se liga en su ficha. Es un dato interno: no va al contrato.
+
+16
+00:01:55,915 --> 00:02:01,882
+Y la comisión: liga el gasto, se firma la hoja, y se marca pagada con su recibo.
+
+17
+00:02:02,082 --> 00:02:12,502
+Recuerda tres cosas. Nada se aparta de palabra fuera del sistema. El voucher siempre se compara. Y lo detenido se mueve hoy.
+
+18
+00:02:13,252 --> 00:02:16,707
+Un lote, un dueño, y todos sus papeles.
+

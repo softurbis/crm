@@ -263,20 +263,32 @@ export function planCascadaVarios(pendientes, montos) {
 // --------------------------------------------------------------- separacion --
 
 // clienteId de alguien ya registrado, o nuevaPersona = { nombre, celular } (queda pendiente de DNI)
-export async function registrarSeparacion({ pidOp, lote, clienteId, nuevaPersona, pago, subida, vence, advisorId, recordarA = [], secs = [], profile, leadId }) {
+export async function registrarSeparacion({ pidOp, lote, clienteId, nuevaPersona, pago, subida, vence, advisorId, recordarA = [], secs = [], profile, leadId, reserva = null }) {
   subida = subida || await subirVoucher(pago)
   if (!clienteId) clienteId = (await crearPendiente(nuevaPersona)).id
+  // 1 dic 2026: la reserva verbal se suelta recién aquí (antes se soltaba al abrir la ventana y, si
+  // se cancelaba, el lote quedaba disponible). Si algo falla, vuelve a quedar como estaba.
+  if (reserva) {
+    const { error } = await supabase.rpc('liberar_reserva', { p_reserva: reserva.id, p_estado: 'separada' })
+    if (error) throw new Error('No se pudo usar la reserva: ' + error.message)
+  }
+  const devolverReserva = async () => {
+    if (!reserva) return
+    await supabase.from('reservas').update({ estado: 'vigente', resuelta_at: null }).eq('id', reserva.id)
+    await supabase.from('lots').update({ status: 'reservado' }).eq('id', lote.id)
+  }
   const { data: sep, error: e1 } = await supabase.from('separations').insert({
     lot_id: lote.id, client_id: clienteId, amount: Number(pago.monto),
     date: pago.fecha, expiration_date: vence, status: 'vigente', advisor_id: advisorId || null, created_by: profile?.id || null,
   }).select().single()
-  if (e1) throw new Error('No se pudo crear la separación: ' + e1.message)
+  if (e1) { await devolverReserva(); throw new Error('No se pudo crear la separación: ' + e1.message) }
   const base = filaPago({ pidOp, loteId: lote.id, clienteId, pago, profile, subida })
   const { error: e2 } = await supabase.from('daily_income').insert({ ...base, amount: Number(pago.monto), income_type: 'separacion', separation_id: sep.id })
   if (e2) {
     // 28 nov 2026 (sql/255): sin pago, la separación se deshace — si no, el reintento choca con
     // el candado del lote (pasó en El Encanto R-5: dos separaciones de la misma persona)
     const { error: eDel } = await supabase.from('separations').delete().eq('id', sep.id)
+    if (!eDel) await devolverReserva()
     throw new Error('El pago NO se registró' + (eDel ? ' y la separación quedó creada (bórrala en la ficha antes de reintentar)' : '; la separación se deshizo, puedes reintentar') + ': ' + e2.message)
   }
   const { error: e3 } = await supabase.from('lots').update({ status: 'separado' }).eq('id', lote.id)

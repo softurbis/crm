@@ -64,7 +64,7 @@ export default function ReporteSemanal() {
             )}
           </Caja>
           <Caja t={'↪ Arrastradas 3 veces o más (' + arr.length + ')'}>
-            {!arr.length ? <p className="muted u-m0">Ninguna. 👍</p> : <ul className="u-m0">{arr.map(t => <li key={t.id}><b>{t.persona.split(' ')[0]}</b>: {t.title} <span className="muted">↪×{t.arrastres}</span></li>)}</ul>}
+            {!arr.length ? <p className="muted u-m0">Ninguna. 👍</p> : <ul className="u-lista u-m0">{arr.map(t => <li key={t.id}><b>{t.persona.split(' ')[0]}</b>: {t.title} <span className="muted">↪×{t.arrastres}</span></li>)}</ul>}
           </Caja>
           <Caja t="💼 Embudo comercial por proyecto">
             {!r.embudo_proyecto.length ? <p className="muted u-m0">Sin movimiento comercial esta semana.</p> : (

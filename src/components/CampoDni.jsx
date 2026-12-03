@@ -26,7 +26,7 @@ export default function CampoDni({ valor, onCambio, onNombre, autoFocus }) {
       } else setEstado({ t: r.mensaje || 'No se encontró el nombre: escríbelo a mano.', ok: false })
     })
     return () => { vivo = false }
-  }, [valor])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [valor])
 
   return (
     <label>DNI (obligatorio)
