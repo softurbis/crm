@@ -169,6 +169,16 @@ const COLOR_TOTAL = '#9aa896'   // el gris de "todos los proyectos", el mismo de
 // las secciones de la barra (26 nov), en orden; lo que no está aquí va a "Más herramientas"
 const ORDEN_PROY = ['/lotes', '/ventas', '/pagos', '/gastos', '/cartas', '/comisiones', '/vendedor']
 const ORDEN_DIA = ['/hoy', '/', '/dashboard', '/whatsapp', '/clientes', '/prospectos', '/visitas', '/secretarias', '/cobranza-ia', '/facturacion/deudores']
+// "Más herramientas" en BLOQUES plegables (7 dic, pedido del dueño: "no tenerlos todos a la
+// vista"). Se abre un bloque a la vez; el de la pantalla actual se abre solo. Lo que no
+// esté en ningún bloque cae en "Otros".
+const BLOQUES_MAS = [
+  { k: 'ventas', label: 'Ventas', icon: '🏷️', tos: ['/lista-espera', '/precios', '/equipo-ventas', '/metas-asesores', '/instituciones'] },
+  { k: 'marketing', label: 'Marketing y web', icon: '📣', tos: ['/campanas', '/corretaje', '/visitas-web', '/reclamos'] },
+  { k: 'reportes', label: 'Reportes', icon: '📈', tos: ['/reporte-semanal', '/resultados-canal'] },
+  { k: 'ia', label: 'Inteligencia artificial', icon: '🤖', tos: ['/ventas-ia', '/probar-bot', '/uso-ia'] },
+  { k: 'admin', label: 'Administración', icon: '⚙️', tos: ['/proyectos', '/usuarios', '/planilla', '/bitacora', '/migracion'] },
+]
 // la letra del proyecto cuando no tiene logo: "LAS PRADERAS DE CASHIBO" → "P"
 const inicialProy = n => (String(n || '').replace(/^(las|los|el|la)\s+/i, '').trim().charAt(0) || '?').toUpperCase()
 // Paneles que el superusuario puede habilitar/ocultar por usuario (excluye los solo-superusuario).
@@ -444,6 +454,16 @@ export default function Layout() {
   const masAbierto = masPref || enMas
   const cambiarMas = () => setMasPref(a => { const v = !masAbierto; try { localStorage.setItem('urbis.menu.mas', v ? '1' : '0') } catch { /* sin memoria */ } return v })
   const badgeMas = secMas.reduce((s, m) => s + (m.badge || 0), 0)
+  // los bloques de "Más herramientas" con lo que este usuario ve (un bloque vacío no sale)
+  const enRuta = m => m.to !== '/' && (pathname.startsWith(m.to) || (m.tambien || []).some(t => pathname.startsWith(t)))
+  const bloquesMas = [
+    ...BLOQUES_MAS.map(b => ({ ...b, items: b.tos.map(to => secMas.find(m => m.to === to)).filter(Boolean) })),
+    { k: 'otros', label: 'Otros', icon: '🧩', items: secMas.filter(m => !BLOQUES_MAS.some(b => b.tos.includes(m.to))) },
+  ].filter(b => b.items.length > 0)
+  const bloqueActivo = bloquesMas.find(b => b.items.some(enRuta))?.k || null
+  const [bloqueAbierto, setBloqueAbierto] = useState(bloqueActivo)
+  // al entrar a una pantalla de otro bloque, ese bloque queda abierto (y los demás cerrados)
+  useEffect(() => { if (bloqueActivo) setBloqueAbierto(bloqueActivo) }, [bloqueActivo])
 
   // facturación no tiene otra pantalla: cualquier otra dirección la devuelve a la suya
   if (esFacturacion && !pathname.startsWith('/facturacion')) return <Navigate to="/facturacion" replace />
@@ -562,7 +582,24 @@ export default function Layout() {
                       {!masAbierto && badgeMas > 0 && <span className="nav-badge">{badgeMas}</span>}
                       <span className={'proj-caret' + (masAbierto ? ' open' : '')}>&#9656;</span>
                     </button>
-                    {masAbierto && secMas.map(Item)}
+                    {masAbierto && bloquesMas.map(b => {
+                      const abierto = bloqueAbierto === b.k
+                      const badge = b.items.reduce((s, m) => s + (m.badge || 0), 0)
+                      return (
+                        <div key={b.k} className={'mn-bloque' + (abierto ? ' open' : '')}>
+                          <button type="button" className="mn-bloque-cab" aria-expanded={abierto}
+                            data-ayuda={'Muestra u oculta las herramientas de ' + b.label.toLowerCase() + '.'}
+                            onClick={e => { e.stopPropagation(); setBloqueAbierto(abierto ? null : b.k) }}>
+                            <span className="mn-bloque-ico">{b.icon}</span>
+                            <span className="mn-bloque-txt">{b.label}</span>
+                            {!abierto && badge > 0 && <span className="nav-badge">{badge}</span>}
+                            <small className="mn-bloque-n">{b.items.length}</small>
+                            <span className={'proj-caret' + (abierto ? ' open' : '')}>&#9656;</span>
+                          </button>
+                          {abierto && <div className="mn-bloque-items">{b.items.map(Item)}</div>}
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </>)

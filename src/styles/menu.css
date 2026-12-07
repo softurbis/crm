@@ -65,6 +65,22 @@
 .mn-cab-btn > span:first-child { flex: 1; text-align: left; }
 .mn-cab-btn .nav-badge { margin: 0 .4rem 0 0; }
 
+/* sus bloques (7 dic): cada uno se pliega; uno abierto a la vez */
+.mn-bloque { display: flex; flex-direction: column; margin: 0 .1rem 2px; border-radius: 10px; }
+.mn-bloque.open { background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); margin-bottom: 5px; }
+.shell .mn-bloque-cab {
+  display: flex; align-items: center; gap: .5rem; width: 100%; padding: .42rem .5rem; border-radius: 9px;
+  background: none; border: none; cursor: pointer; color: var(--muted); font-size: .8rem; font-weight: 600; text-align: left;
+}
+.shell .mn-bloque-cab:hover { background: var(--panel-2); color: var(--text); }
+.mn-bloque.open .mn-bloque-cab { color: var(--text); }
+.mn-bloque-ico { width: 20px; text-align: center; flex: none; }
+.mn-bloque-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-bloque-n { flex: none; font-size: .66rem; opacity: .6; }
+.mn-bloque-cab .nav-badge { margin: 0; }
+.mn-bloque-items { display: flex; flex-direction: column; gap: 1px; padding: 0 .15rem .3rem .55rem; }
+.sidebar .mn-sec .mn-bloque-items .nav-item { font-size: .78rem; padding: .36rem .5rem; }
+
 /* ---- la franja del proyecto en sus pantallas ---- */
 .proy-banda {
   display: flex; align-items: center; gap: .7rem; margin: -.2rem 0 1rem; padding: .5rem .6rem .5rem .55rem;
