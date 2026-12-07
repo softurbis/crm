@@ -153,7 +153,8 @@ export function EmitirFacturaGasto({ gasto, candidatos, proyecto, emisores, onCe
                 )}
                 {otros.map(x => (
                   <label key={x.id} className="fg-otro">
-                    <input type="checkbox" checked={juntos.has(x.id)} onChange={e => marcar(x.id, e.target.checked)} />
+                    <input type="checkbox" checked={juntos.has(x.id)} onChange={e => marcar(x.id, e.target.checked)}
+                      data-ayuda="Márcalo para que este gasto vaya en la misma factura. Su monto se suma al total y, en “una por gasto”, sale como otra línea." />
                     <span>{numeroDeGasto(x)} · {fechaPe(x.issue_date)} · {x.description || x.type}{x.recipient ? ' · ' + x.recipient : ''}</span>
                     <b>{soles(x.amount)}</b>
                   </label>
@@ -163,7 +164,8 @@ export function EmitirFacturaGasto({ gasto, candidatos, proyecto, emisores, onCe
 
             <div className="form-grid">
               <label>Fecha de emisión
-                <select value={fecha} onChange={e => setFecha(e.target.value)}>
+                <select value={fecha} onChange={e => setFecha(e.target.value)}
+                  data-ayuda="Fecha que lleva la factura: hoy, ayer o anteayer. SUNAT la acepta hasta 3 días después de su fecha.">
                   {fechas.map(f => <option key={f} value={f}>{nombreDia(f, hoy)} · {fechaPe(f)}</option>)}
                 </select>
               </label>
@@ -184,12 +186,14 @@ export function EmitirFacturaGasto({ gasto, candidatos, proyecto, emisores, onCe
             {modo === 'auto' ? elegidos.map(x => (
               <div className="cp-linea" key={x.id}>
                 <input value={textoDe(x)} maxLength={240} aria-label={'Texto de la línea del gasto ' + numeroDeGasto(x)}
+                  data-ayuda="Descripción con que sale este gasto en la factura (hasta 240 letras). Viene armada del gasto; corrígela si hace falta, porque emitida ya no se cambia."
                   onChange={e => setTextos(t => ({ ...t, [x.id]: e.target.value }))} />
                 <b>{soles(x.amount)}</b>
               </div>
             )) : (
               <div className="cp-linea">
-                <input value={textoUna} maxLength={240} aria-label="Texto de la única línea" onChange={e => setUna(e.target.value)} />
+                <input value={textoUna} maxLength={240} aria-label="Texto de la única línea" onChange={e => setUna(e.target.value)}
+                  data-ayuda="Texto libre de la única línea de la factura, que cubre el total de todos los gastos elegidos (hasta 240 letras)." />
                 <b>{soles(total)}</b>
               </div>
             )}

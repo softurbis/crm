@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 // Se escribe y filtra al toque; se maneja con teclado (flechas, Enter, Esc).
 //
 // opciones: [{ id, label, sub? }]
-export default function Buscador({ opciones, valor, onChange, placeholder = 'Buscar…', disabled, required, autoFocus }) {
+// ayuda: explicación al pasar el mouse (data-ayuda); si no viene, va una genérica de cómo se usa.
+const AYUDA_BSC = 'Escribe parte del texto para filtrar la lista (todas las palabras deben aparecer, ej. “juan per”) y elige con clic o con las flechas y Enter. La ✕ quita lo elegido.'
+export default function Buscador({ opciones, valor, onChange, placeholder = 'Buscar…', disabled, required, autoFocus, ayuda }) {
   const [abierto, setAbierto] = useState(false)
   const [q, setQ] = useState('')
   const [i, setI] = useState(0)
@@ -53,6 +55,7 @@ export default function Buscador({ opciones, valor, onChange, placeholder = 'Bus
     <div className={`bsc ${disabled ? 'off' : ''}`} ref={caja}>
       <input
         className="bsc-in"
+        data-ayuda={ayuda || AYUDA_BSC}
         value={abierto ? q : (sel?.label || '')}
         placeholder={sel ? sel.label : placeholder}
         disabled={disabled}
@@ -66,7 +69,7 @@ export default function Buscador({ opciones, valor, onChange, placeholder = 'Bus
       )}
       <span className="bsc-caret">&#9662;</span>
       {/* input oculto: mantiene la validacion required del formulario */}
-      {required && <input tabIndex={-1} required value={valor || ''} onChange={() => {}}
+      {required && <input tabIndex={-1} required data-ayuda={ayuda || AYUDA_BSC} value={valor || ''} onChange={() => {}}
         style={{ position: 'absolute', opacity: 0, width: 1, height: 1, pointerEvents: 'none' }} />}
 
       {abierto && !disabled && (

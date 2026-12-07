@@ -221,8 +221,8 @@ export default function VisitasWeb() {
     <div className="vw">
       <div className="toolbar">
         <h1 className="u-m0 u-f1">Visitas de la web</h1>
-        <label className="small">Desde <input type="date" value={desde} max={hasta} onChange={e => e.target.value && setDesde(e.target.value)} /></label>
-        <label className="small">Hasta <input type="date" value={hasta} min={desde} max={hoy} onChange={e => e.target.value && setHasta(e.target.value)} /></label>
+        <label className="small">Desde <input type="date" data-ayuda="Primer día del rango de visitas a contar. Se compara con un periodo anterior del mismo largo. También puedes usar los botones de rango rápido." value={desde} max={hasta} onChange={e => e.target.value && setDesde(e.target.value)} /></label>
+        <label className="small">Hasta <input type="date" data-ayuda="Último día del rango de visitas a contar (hasta hoy como máximo). Debe ser igual o posterior a “Desde”." value={hasta} min={desde} max={hoy} onChange={e => e.target.value && setHasta(e.target.value)} /></label>
       </div>
       <div className="chips">
         {R.map(r => (

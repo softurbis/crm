@@ -484,7 +484,7 @@ export default function Expenses() {
     const hermanos = delVoucher(g)
     const tot = hermanos.reduce((s, x) => s + Number(x.amount || 0), 0)
     const motivo = await pedir('ANULAR el voucher de ' + soles(tot) + (hermanos.length > 1 ? ' con sus ' + hermanos.length + ' gastos' : ' y su gasto') + '.\n\n'
-      + 'Se borran de la lista (todo queda en la bitácora) y el voucher se puede volver a registrar bien.\n\n¿Por qué se anula?', { tipo: 'largo' })
+      + 'Se borran de la lista (todo queda en la bitácora) y el voucher se puede volver a registrar bien.\n\n¿Por qué se anula?', { tipo: 'largo', ayudaMouse: 'Motivo de la anulación del voucher, ej. monto equivocado o gasto repetido. Queda en la bitácora junto con los gastos que salen de la lista.' })
     if (motivo === null) return
     const { data, error } = await supabase.rpc('anular_voucher_gastos', { vid: g.voucher_grupo, motivo })
     if (error) { setMsg({ ok: false, t: 'ERROR: ' + error.message }); return }
@@ -514,7 +514,7 @@ export default function Expenses() {
   async function subirDoc(g, file, campo, carpeta) {
     try {
       // todo documento se sube con su nota/comentario
-      const nota = await pedir('Comentario / nota de este documento (opcional, Enter para saltar):')
+      const nota = await pedir('Comentario / nota de este documento (opcional, Enter para saltar):', { ayudaMouse: 'Nota opcional del documento que vas a subir a este gasto, ej. N° de RH E001-9 o BCP · OP 123456. Queda guardada junto al archivo.' })
       if (nota === null) return   // cancelo: no se sube nada
       const url = await upload(`gastos/${carpeta}/${g.id}`, file)
       // si el documento aparecio, la marca de "no aplica" sobra: se limpia sola
@@ -533,7 +533,7 @@ export default function Expenses() {
   // editar/agregar la nota de un documento de gasto ya subido
   async function notaDoc(g, campo) {
     const kn = campo.replace('_url', '_note')
-    const nota = await pedir('Comentario / nota de este documento:', { tipo: 'largo', valor: g[kn] || '' })
+    const nota = await pedir('Comentario / nota de este documento:', { tipo: 'largo', valor: g[kn] || '', ayudaMouse: 'Nota del documento ya subido a este gasto (ej. N° de RH o de operación). Si la dejas vacía, la nota se borra.' })
     if (nota === null) return
     const { error } = await supabase.from('expenses').update({ [kn]: nota.trim() || null }).eq('id', g.id)
     if (error) { setMsg({ ok: false, t: 'ERROR: ' + error.message }); return }
@@ -561,7 +561,7 @@ export default function Expenses() {
   async function marcarNoAplica(g, campo) {
     const doc = LBL_DOC[campo]
     const lista = MOTIVOS_NA.map((m, i) => `${i + 1}. ${m}`).join('\n')
-    const r = await pedir(`¿Por que este gasto no va a tener ${doc}?\n\n${lista}\n\nEscribe el NUMERO del motivo, o el motivo con tus palabras:`)
+    const r = await pedir(`¿Por que este gasto no va a tener ${doc}?\n\n${lista}\n\nEscribe el NUMERO del motivo, o el motivo con tus palabras:`, { ayudaMouse: 'Escribe el número de uno de los motivos de la lista (ej. 2) o explica el motivo con tus palabras. Es obligatorio y queda en la bitácora.' })
     if (r === null) return
     const t = (r || '').trim()
     if (!t) { setMsg({ ok: false, t: 'HACE FALTA EL MOTIVO: sin el, dentro de un año nadie va a saber por que falta.' }); return }
@@ -599,7 +599,7 @@ export default function Expenses() {
 
   async function agregarRhExtra(g, file) {
     try {
-      const nota = await pedir('Nota de este RH adicional (de quién es, opcional):')
+      const nota = await pedir('Nota de este RH adicional (de quién es, opcional):', { ayudaMouse: 'Nota opcional para identificar este recibo por honorarios extra, ej. el nombre de quien lo emitió. Puedes dejarla vacía.' })
       if (nota === null) return
       const url = await upload(`gastos/rh/${g.id}`, file)
       const { error } = await supabase.from('expenses')
@@ -649,6 +649,8 @@ export default function Expenses() {
 
   const UpBtn = ({ g, campo, carpeta, label, alerta }) => {
     const nota = g[campo.replace('_url', '_note')]
+    // qué documento se sube en este botón (texto de la burbuja de ayuda)
+    const queDoc = { request_doc_url: 'la constancia firmada a mano (foto o PDF de la hoja)', voucher_url: 'el voucher o comprobante del pago', receipt_url: 'el RH o la factura de quien recibió el dinero' }[campo] || 'el documento'
     // FACTURA DEL GASTO (sql/233): con una factura de Victor/Alex viva, el documento es
     // ella (no se sube ni se reemplaza a mano: primero se anula)
     const fc = campo === 'receipt_url' && g.comprobante_id ? facturas[g.comprobante_id] : null
@@ -675,7 +677,7 @@ export default function Expenses() {
         {' '}<a href={g[campo]} target="_blank" rel="noreferrer" title="abrir en otra pestaña" className="muted small">↗</a>
         {!readOnly && <> <button className="link-btn" title={nota || 'sin nota'} onClick={() => notaDoc(g, campo)}>&#128221;</button></>}
         {puedeCorregir && !fijo && <>
-          {' '}<label className="link-btn u-cp" title="Reemplazar el documento por otro archivo">&#128260;
+          {' '}<label className="link-btn u-cp" data-ayuda={'Reemplaza ' + queDoc + ' por otro archivo (foto, PDF o Word). Te pide una nota opcional y el nuevo queda en lugar del anterior.'}>&#128260;
             <input type="file" accept="image/*,.pdf,.docx" hidden
               onChange={e => e.target.files[0] && subirDoc(g, e.target.files[0], campo, carpeta)} />
           </label>
@@ -693,7 +695,7 @@ export default function Expenses() {
           ))}
           {!readOnly && rhExtras(g).length < 7 && (
             <label className="link-btn small u-cp"
-              title="Un pago puede juntar varios RH (3, 5, hasta 6): agrégalos aquí, cada uno con su nota">
+              data-ayuda="Un pago puede juntar varios RH: sube aquí cada RH adicional (foto, PDF o Word), cada uno con su nota. Hasta 8 RH por gasto contando el primero.">
               &#10133; otro RH
               <input type="file" accept="image/*,.pdf,.docx" hidden
                 onChange={e => e.target.files[0] && agregarRhExtra(g, e.target.files[0])} />
@@ -713,7 +715,7 @@ export default function Expenses() {
     if (readOnly) return <span className="muted">-</span>
     return (
       <>
-        <label className={`upload-btn ${alerta ? 'bad' : ''}`}>{alerta ? '⚠ ' : ''}{label}
+        <label className={`upload-btn ${alerta ? 'bad' : ''}`} data-ayuda={'Sube ' + queDoc + ': foto, PDF o Word. Te pide una nota opcional; al subirlo se quita la marca de "no aplica" si la tenía.'}>{alerta ? '⚠ ' : ''}{label}
           <input type="file" accept="image/*,.pdf,.docx" hidden
             onChange={e => e.target.files[0] && subirDoc(g, e.target.files[0], campo, carpeta)} />
         </label>
@@ -921,9 +923,9 @@ export default function Expenses() {
     j === i ? { ...r, [campo]: campo === 'fecha' ? aDmy(valor) : String(valor).replace(/\|/g, '/') } : r))
   const totalDetalle = filasVista.reduce((s, r) => s + Number(r.monto || 0), 0)
 
-  const IN = (k, label, type = 'text', req = false) => (
+  const IN = (k, label, type = 'text', req = false, ayuda) => (
     <label key={k}>{label}
-      <input type={type} step="0.01" value={f[k] || ''} required={req}
+      <input type={type} step="0.01" value={f[k] || ''} required={req} data-ayuda={ayuda}
         onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} />
     </label>
   )
@@ -1068,7 +1070,7 @@ export default function Expenses() {
   // la devolución a quien lo adelantó. Una transferencia puede devolver varios.
   const abrirReponer = g => setReponer({ persona: g.adelanto_por || '', ids: [g.id] })
   async function marcarAdelanto(g) {
-    const v = await pedir('¿Quién adelantó el dinero de este gasto?\n\nQueda en "falta reponer" hasta que se suba la devolución. Déjalo vacío si nadie lo adelantó (lo pagó Urbis o el proyecto).', { valor: g.adelanto_por || '' })
+    const v = await pedir('¿Quién adelantó el dinero de este gasto?\n\nQueda en "falta reponer" hasta que se suba la devolución. Déjalo vacío si nadie lo adelantó (lo pagó Urbis o el proyecto).', { valor: g.adelanto_por || '', ayudaMouse: 'Nombre de la persona que puso el dinero de este gasto; queda en falta reponer hasta que se suba la devolución. Déjalo vacío si nadie lo adelantó.' })
     if (v === null) return
     const { error } = await supabase.rpc('marcar_adelanto_gasto', { eid: g.id, persona: v })
     if (error) { setMsg({ ok: false, t: 'ERROR: ' + error.message }); return }
@@ -1213,6 +1215,7 @@ export default function Expenses() {
           <p className="small">VARIABLES: {GASTO_VARS.map(v => <code key={v} className="tok">{'{{' + v + '}}'}</code>)}</p>
           <p className="small">BLOQUES: {GASTO_BLOQUES.map(v => <code key={v} className="tok tok2">{'{{' + v + '}}'}</code>)}</p>
           <textarea rows="14" value={tplText} spellCheck="false"
+            data-ayuda="Texto base de la constancia de este proyecto. Las variables entre {{ }} se llenan solas con los datos de cada solicitud. Solo afecta a las solicitudes que aún no tienen firma."
             style={{ textTransform: 'none', fontFamily: 'monospace', fontSize: '.85rem' }}
             onChange={e => setTplText(e.target.value)} />
           <div>
@@ -1223,11 +1226,13 @@ export default function Expenses() {
       )}
 
       <div className="toolbar">
-        <select value={ftipo} onChange={e => setFtipo(e.target.value)}>
+        <select value={ftipo} onChange={e => setFtipo(e.target.value)}
+          data-ayuda="Filtra la lista por tipo de gasto: comisión, desarrollo, administrativos, adelanto de dinero u otros. Con “todos los tipos” no filtra.">
           <option value="todos">TODOS LOS TIPOS</option>
           {TIPOS.map(t => <option key={t}>{t}</option>)}
         </select>
-        <select value={fest} onChange={e => setFest(e.target.value)}>
+        <select value={fest} onChange={e => setFest(e.target.value)}
+          data-ayuda="Filtra por en qué va cada gasto: por firmar, por aprobar, sin pagar, hoja en papel por subir, rechazados, confirmados sin RH, marcados “no aplica” o por reponer.">
           <option value="todos">TODOS LOS ESTADOS</option>
           <option value="solicitado">SOLICITADOS</option>
           <option value="confirmado">CONFIRMADOS</option>
@@ -1296,14 +1301,16 @@ export default function Expenses() {
       )}
       {esSuper && !enConsorcio && proyecto && 'gasto_directo' in proyecto && (
         <label className="inline-check u-d-b u-m-006">
-          <input type="checkbox" checked={!!proyecto.gasto_directo} onChange={e => toggleDirecto(e.target.checked)} />
+          <input type="checkbox" checked={!!proyecto.gasto_directo} onChange={e => toggleDirecto(e.target.checked)}
+            data-ayuda="Marcado: en este proyecto los gastos ya no se solicitan; se registran ya pagados con el voucher, sin constancia ni firmas. Las solicitudes en trámite siguen su camino." />
           {' '}Este proyecto registra los gastos <b>directo con el voucher</b> (sin solicitud ni firmas)
         </label>
       )}
       {/* exigir o no la firma del socio es una regla del proyecto: la decide solo el superusuario */}
       {esSuper && !enConsorcio && proyecto && 'expense_approval' in proyecto && !proyecto.gasto_directo && (
         <label className="inline-check u-d-b u-m-0010">
-          <input type="checkbox" checked={!!proyecto.expense_approval} onChange={e => toggleAprobacion(e.target.checked)} />
+          <input type="checkbox" checked={!!proyecto.expense_approval} onChange={e => toggleAprobacion(e.target.checked)}
+            data-ayuda="Marcado: cada gasto de este proyecto necesita la aprobación firmada de la socia antes de pagarse. Desmarcado: se paga sin esa firma." />
           {' '}Este proyecto exige la <b>aprobación firmada de un socio</b> antes de confirmar el pago
         </label>
       )}
@@ -1356,19 +1363,22 @@ export default function Expenses() {
               </div>
               <div className="form-grid">
                 <label>Tipo de gasto
-                  <select value={f.type || ''} onChange={e => { setF(x => ({ ...x, type: e.target.value })); setFaltaPaso('') }}>
+                  <select value={f.type || ''} onChange={e => { setF(x => ({ ...x, type: e.target.value })); setFaltaPaso('') }}
+                    data-ayuda="Elige qué clase de gasto es: comisión de venta, desarrollo (obra, materiales), administrativos, adelanto de dinero u otros. Sirve para filtrar y sumar los gastos por tipo.">
                     <option value="">- elegir -</option>
                     {TIPOS.map(t => <option key={t}>{t}</option>)}
                   </select>
                 </label>
                 <label>Se descuenta de
-                  <select value={f.discount_from || 'URBIS GROUP'} onChange={e => setF(x => ({ ...x, discount_from: e.target.value }))}>
+                  <select value={f.discount_from || 'URBIS GROUP'} onChange={e => setF(x => ({ ...x, discount_from: e.target.value }))}
+                    data-ayuda="De qué bolsa sale el gasto. URBIS GROUP: lo asume Urbis. EL PROYECTO: se descuenta del proyecto. Sale así en la constancia.">
                     <option>URBIS GROUP</option>
                     <option>EL PROYECTO</option>
                   </select>
                 </label>
                 <label className="span2">Motivo <span className="muted small u-tt-n">(en la constancia sale: "este monto corresponde al pago por …")</span>
                   <input value={f.description || ''} placeholder={EJEMPLO_TIPO[f.type] || ATAJOS[0].ej}
+                    data-ayuda="Escribe de qué es el pago (mínimo 6 letras). Sale en la constancia después de “este monto corresponde al pago por”. Ej.: PAGO DE COMISION POR LA VENTA DEL LOTE MZ B LT 7."
                     onChange={e => { setF(x => ({ ...x, description: e.target.value })); setFaltaPaso('') }} />
                   <span className="sg-ej">Ej.: {EJEMPLO_TIPO[f.type] || ATAJOS[0].ej}</span>
                 </label>
@@ -1389,10 +1399,13 @@ export default function Expenses() {
                         {filasVista.map((r, i) => (
                           <tr key={i}>
                             <td>{esFechaDmy(r.fecha) || !r.fecha
-                              ? <input className="u-w-100" type="date" value={aIso(r.fecha)} onChange={e => setFila(i, 'fecha', e.target.value)} />
-                              : <input className="u-w-100 u-tt-n" value={r.fecha} title="Este gasto viejo no usa fecha en esta columna" onChange={e => setFila(i, 'fecha', e.target.value)} />}</td>
-                            <td><input className="u-w-100 u-tt-n" value={r.desc} placeholder="VENENO PARA FUMIGACION" onChange={e => setFila(i, 'desc', e.target.value)} /></td>
-                            <td><input className="u-w-100" type="number" step="0.01" value={r.monto} onChange={e => setFila(i, 'monto', e.target.value)} /></td>
+                              ? <input className="u-w-100" type="date" value={aIso(r.fecha)} onChange={e => setFila(i, 'fecha', e.target.value)}
+                                data-ayuda="Fecha de esta compra o pago. Sale en la primera columna de la tabla de la constancia (dd/mm/aaaa)." />
+                              : <input className="u-w-100 u-tt-n" value={r.fecha} data-ayuda="Este gasto viejo no usa fecha en esta columna (ej. “2.00 UND”): se guarda tal cual lo escribas." onChange={e => setFila(i, 'fecha', e.target.value)} />}</td>
+                            <td><input className="u-w-100 u-tt-n" value={r.desc} placeholder="VENENO PARA FUMIGACION" onChange={e => setFila(i, 'desc', e.target.value)}
+                              data-ayuda="Qué se compró o pagó en esta fila. Sale tal cual en la tabla de la constancia; solo se guardan las filas con descripción o monto." /></td>
+                            <td><input className="u-w-100" type="number" step="0.01" value={r.monto} onChange={e => setFila(i, 'monto', e.target.value)}
+                              data-ayuda="Monto de esta fila en soles, sin S/ (ej. 150.50). Las filas se suman en el TOTAL, que puedes usar como monto del gasto." /></td>
                             <td>{filasVista.length > 1 && <button type="button" className="link-btn bad" title="Quitar esta fila"
                               onClick={() => guardarFilas(filasVista.filter((_, j) => j !== i))}>✕</button>}</td>
                           </tr>
@@ -1423,6 +1436,7 @@ export default function Expenses() {
                 <label className="span2">¿Quién pide el gasto? <span className="muted small u-tt-n">(firma 1, la de la izquierda{proyecto?.expense_approval ? ' · obligatoria' : ''})</span>
                   {firmantes.length > 0 ? (
                     <select value={f.requester_id || ''}
+                      data-ayuda="Elige al usuario que pide el gasto: firma la constancia primero (izquierda) con su código. Si aún no pusiste quién recibe el dinero, se llena con esta misma persona."
                       onChange={e => {
                         const id = e.target.value
                         const p = firmantes.find(x => x.id === id)
@@ -1465,6 +1479,7 @@ export default function Expenses() {
                 )}
                 <label>¿Quién recibe el dinero?
                   <input list="personas-gasto" value={f.recipient || ''}
+                    data-ayuda="Nombre completo de quien recibe el dinero (sale como RECEPTOR en la constancia). Si lo eliges de la lista, su DNI se llena solo."
                     onChange={e => {
                       const v = e.target.value, d = dniDe(v)
                       setFaltaPaso('')
@@ -1479,11 +1494,13 @@ export default function Expenses() {
                   )}
                 </label>
                 <label>DNI de quien recibe
-                  <input value={f.recipient_dni || ''} inputMode="numeric" onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, recipient_dni: e.target.value })) }} />
+                  <input value={f.recipient_dni || ''} inputMode="numeric" onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, recipient_dni: e.target.value })) }}
+                    data-ayuda="DNI de quien recibe el dinero (8 dígitos). Es obligatorio y sale debajo de su firma en la constancia." />
                 </label>
                 {hay125 && (
                   <label className="span2">¿Alguien lo pagó con su propio dinero? <span className="muted small u-tt-n">(opcional: queda en "falta reponer" hasta que se le devuelva)</span>
                     <input list="personas-gasto" value={f.adelanto_por || ''} placeholder="vacío = lo paga Urbis o el proyecto"
+                      data-ayuda="Si alguien pagó este gasto con su propio dinero, escribe su nombre: el gasto queda en “falta reponer” hasta que se le devuelva. Déjalo vacío si lo paga Urbis o el proyecto."
                       disabled={!!(editId && list.find(x => x.id === editId)?.reposicion_id)}
                       onChange={e => setF(x => ({ ...x, adelanto_por: e.target.value }))} />
                     {/* no confundir con el tipo ADELANTO DE DINERO: ahí Urbis le da el dinero a la persona */}
@@ -1500,19 +1517,23 @@ export default function Expenses() {
               <div className="form-grid">
                 <label>Monto S/
                   <input type="number" step="0.01" min="0" value={f.amount || ''} placeholder="700.00"
+                    data-ayuda="Monto total del gasto en soles, sin S/ (ej. 700.00). Sale en número y en letras en la constancia."
                     onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, amount: e.target.value })) }} />
                 </label>
                 <label>Fecha
-                  <input type="date" value={f.issue_date || ''} onChange={e => setF(x => ({ ...x, issue_date: e.target.value }))} />
+                  <input type="date" value={f.issue_date || ''} onChange={e => setF(x => ({ ...x, issue_date: e.target.value }))}
+                    data-ayuda="Fecha del gasto. Sale escrita en letras en la constancia." />
                 </label>
                 <label>¿Cómo se paga?
-                  <select value={f.payment_method || ''} onChange={e => setF(x => ({ ...x, payment_method: e.target.value }))}>
+                  <select value={f.payment_method || ''} onChange={e => setF(x => ({ ...x, payment_method: e.target.value }))}
+                    data-ayuda="Cómo se entrega el dinero: efectivo, transferencia, depósito o Yape. Si no eliges nada, se guarda como EFECTIVO.">
                     <option value="">- elegir -</option>
                     {['EFECTIVO', 'TRANSFERENCIA', 'DEPOSITO', 'YAPE'].map(m => <option key={m}>{m}</option>)}
                   </select>
                 </label>
                 <label>Comprobante que va a presentar
-                  <input value={f.document_type || ''} placeholder="RH, FACTURA, BOLETA…" onChange={e => setF(x => ({ ...x, document_type: e.target.value }))} />
+                  <input value={f.document_type || ''} placeholder="RH, FACTURA, BOLETA…" onChange={e => setF(x => ({ ...x, document_type: e.target.value }))}
+                    data-ayuda="Qué comprobante entregará quien recibe el dinero (RH, FACTURA, BOLETA). Es solo referencia: el documento se sube después en la columna RH / factura." />
                   <span className="sg-ej">Ej.: RH, si cobra con recibo por honorarios.</span>
                 </label>
                 <div className="span2">
@@ -1536,6 +1557,7 @@ export default function Expenses() {
                       <div className="form-grid u-m0">
                         <label>¿Quién firma la hoja?
                           <input list="personas-gasto" value={f.sender || ''} placeholder="JOSE MACEDO SANCHEZ"
+                            data-ayuda="Nombre completo de quien entrega el dinero y firma a mano la hoja impresa (REMITENTE). Esa firma en papel cuenta como la aprobación."
                             onChange={e => {
                               const v = e.target.value, d = dniDe(v)
                               setFaltaPaso('')
@@ -1543,7 +1565,8 @@ export default function Expenses() {
                             }} />
                         </label>
                         <label>DNI
-                          <input value={f.sender_dni || ''} inputMode="numeric" onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, sender_dni: e.target.value })) }} />
+                          <input value={f.sender_dni || ''} inputMode="numeric" onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, sender_dni: e.target.value })) }}
+                            data-ayuda="DNI de quien firma la hoja (8 dígitos). Es obligatorio: sale debajo de su firma como REMITENTE." />
                         </label>
                       </div>
                       <span className="sg-ej">Ej.: JOSE MACEDO SANCHEZ. Firma a mano la constancia impresa y esa firma es la aprobación: no le llega aviso ni código. Después se sube la foto de la hoja.</span>
@@ -1555,7 +1578,8 @@ export default function Expenses() {
                         <div className="muted small u-tt-n">Es la socia del proyecto: aprueba, entrega el dinero y sube el voucher del pago. La pone el sistema.</div>
                       </div>
                     ) : socias.length > 1 ? (
-                      <select value={f.sender || ''} onChange={e => { const s = socias.find(x => x.full_name === e.target.value); setFaltaPaso(''); setF(x => ({ ...x, sender: e.target.value, sender_dni: s?.dni || '' })) }}>
+                      <select value={f.sender || ''} onChange={e => { const s = socias.find(x => x.full_name === e.target.value); setFaltaPaso(''); setF(x => ({ ...x, sender: e.target.value, sender_dni: s?.dni || '' })) }}
+                        data-ayuda="Elige la socia que entrega el dinero y aprueba este gasto (firma 2, la de la derecha). Su DNI se llena solo.">
                         <option value="">- elegir la socia -</option>
                         {socias.map(s => <option key={s.id} value={s.full_name}>{s.full_name}</option>)}
                       </select>
@@ -1566,6 +1590,7 @@ export default function Expenses() {
                     <div className="form-grid u-m0">
                       <label>Nombre
                         <input list="personas-gasto" value={f.sender || ''}
+                          data-ayuda="Nombre completo de quien entrega el dinero (sale como REMITENTE en la constancia). Si lo eliges de la lista, su DNI se llena solo."
                           onChange={e => {
                             const v = e.target.value, d = dniDe(v)
                             setFaltaPaso('')
@@ -1573,7 +1598,8 @@ export default function Expenses() {
                           }} />
                       </label>
                       <label>DNI
-                        <input value={f.sender_dni || ''} inputMode="numeric" onChange={e => setF(x => ({ ...x, sender_dni: e.target.value }))} />
+                        <input value={f.sender_dni || ''} inputMode="numeric" onChange={e => setF(x => ({ ...x, sender_dni: e.target.value }))}
+                          data-ayuda="DNI de quien entrega el dinero (8 dígitos). Sale debajo de su firma como REMITENTE." />
                       </label>
                     </div>
                   )}
@@ -1646,6 +1672,7 @@ export default function Expenses() {
                         {firmada && <b className="warn"> Esta solicitud ya tiene firmas: al guardarla con otro texto hay que volver a firmarla.</b>}
                       </p>
                       <textarea rows={11} value={(f.plantilla_propia || '').trim() ? f.plantilla_propia : base} spellCheck="false"
+                        data-ayuda="Texto solo de esta constancia; la plantilla del proyecto no cambia. Lo que va entre {{ }} se llena con los datos de la solicitud: puedes moverlo, pero no lo borres."
                         onChange={e => setF(x => ({ ...x, plantilla_propia: e.target.value === base ? '' : e.target.value }))} />
                       <div className="sg-vars">
                         {[['RECEPTOR', 'quien recibe'], ['RECEPTOR_DNI', 'su DNI'], ['REMITENTE', 'quien entrega'], ['REMITENTE_DNI', 'su DNI'],
@@ -1707,11 +1734,13 @@ export default function Expenses() {
                       <div className="u-d-f u-g-8 u-ai-c u-mt-6" key={i}>
                         <span className="small" style={{ textTransform: 'none', minWidth: 0, flex: '0 1 40%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={a.file.name}>{i + 1}. {a.file.name}</span>
                         <input className="u-f1 u-tt-n" value={a.nota} placeholder="nota (opcional): de qué es" maxLength={140}
+                          data-ayuda="Nota opcional de este anexo: de qué es (ej. cotización de la excavadora). Hasta 140 letras; se guarda junto al archivo."
                           onChange={e => setAnexosNuevos(xs => xs.map((x, j) => j === i ? { ...x, nota: e.target.value } : x))} />
                         <button type="button" className="btn-ghost" title="Sacar este archivo" onClick={() => setAnexosNuevos(xs => xs.filter((_, j) => j !== i))}>✕</button>
                       </div>
                     ))}
-                    <label className="upload-btn u-mt-8 u-d-ib u-cp">
+                    <label className="upload-btn u-mt-8 u-d-ib u-cp"
+                      data-ayuda="Agrega archivos de respaldo (fotos, PDF, Word o Excel; puedes elegir varios). Se suben al registrar la solicitud y no cambian las firmas.">
                       + {anexosNuevos.length ? 'Otro anexo' : 'Agregar anexo'}
                       <input type="file" accept="image/*,.pdf,.docx,.doc,.xlsx" multiple hidden
                         onChange={e => { const fs = [...e.target.files]; e.target.value = ''; setAnexosNuevos(xs => [...xs, ...fs.map(file => ({ file, nota: '' }))]) }} />
@@ -1733,7 +1762,9 @@ export default function Expenses() {
                 <p className="sg-preg">Adelanto a cuenta de utilidades</p>
                 <div className="form-grid">
                   <label>¿Quién recibe el dinero? <span className="muted small u-tt-n">(firma la constancia con su código)</span>
-                    <select value={f.requester_id || ''} onChange={e => {
+                    <select value={f.requester_id || ''}
+                      data-ayuda="Elige al usuario que recibe el adelanto: firma la constancia con su código. Su nombre y DNI salen como RECEPTOR; si no tiene DNI, cárgalo en Usuarios."
+                      onChange={e => {
                       const p = firmantes.find(x => x.id === e.target.value)
                       setFaltaPaso('')
                       setF(x => ({ ...x, requester_id: e.target.value, recipient: p ? nombreCompleto(p) : '', recipient_dni: p?.dni || '' }))
@@ -1744,23 +1775,28 @@ export default function Expenses() {
                   </label>
                   <label>¿A cuenta de quién? <span className="muted small u-tt-n">(opcional: el socio al que se le descuenta)</span>
                     <input list="personas-gasto" value={f.favor || ''} placeholder="ROYER ALEXANDER PULGAR MAIZ"
+                      data-ayuda="Opcional: el socio a cuya cuenta se descuenta el adelanto. Al escribirlo, el concepto se rehace solo con su nombre entre paréntesis."
                       onChange={e => { const v = e.target.value; setFaltaPaso(''); setF(x => ({ ...x, favor: v, description: conceptoDe(v) })) }} />
                   </label>
                   <label>Monto S/
                     <input type="number" step="0.01" min="0" value={f.amount || ''} placeholder="3000.00"
+                      data-ayuda="Monto del adelanto en soles, sin S/ (ej. 3000.00). Sale en la constancia y en su tabla del detalle."
                       onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, amount: e.target.value })) }} />
                   </label>
                   <label>Fecha
-                    <input type="date" value={f.issue_date || ''} onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, issue_date: e.target.value })) }} />
+                    <input type="date" value={f.issue_date || ''} onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, issue_date: e.target.value })) }}
+                      data-ayuda="Fecha del adelanto. Sale en la constancia y en la fila de su tabla del detalle." />
                   </label>
                   <label>¿Cómo se paga?
-                    <select value={f.payment_method || ''} onChange={e => setF(x => ({ ...x, payment_method: e.target.value }))}>
+                    <select value={f.payment_method || ''} onChange={e => setF(x => ({ ...x, payment_method: e.target.value }))}
+                      data-ayuda="Cómo se entrega el adelanto: efectivo, transferencia, depósito o Yape.">
                       <option value="">EFECTIVO</option>
                       {['TRANSFERENCIA', 'DEPOSITO', 'YAPE'].map(m => <option key={m}>{m}</option>)}
                     </select>
                   </label>
                   <label className="span2">Concepto <span className="muted small u-tt-n">(sale en la tabla de la constancia)</span>
-                    <input value={f.description || ''} onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, description: e.target.value })) }} />
+                    <input value={f.description || ''} onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, description: e.target.value })) }}
+                      data-ayuda="De qué es el adelanto (mínimo 6 letras). Sale en la tabla de la constancia; por defecto: ADELANTO A CUENTA DE PARTICIPACIÓN EN UTILIDADES." />
                   </label>
                 </div>
                 <div className="sg-fija u-mt-8">

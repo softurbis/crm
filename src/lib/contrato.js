@@ -78,7 +78,7 @@ export async function subirContratoFirmado(venta, file) {
   const nota = await pedir(
     (reemplaza ? '⚠ Este archivo pasa a ser el contrato VIGENTE. El firmado de ahora no se pierde: queda en "contratos anteriores".\n\n' : '') +
     'Comentario / nota de este contrato (opcional, Enter para saltar):\n\nEj: firmado con poder · falta legalizar · copia escaneada que mando el cliente',
-    { valor: venta.contract_note || '' })
+    { valor: venta.contract_note || '', ayudaMouse: 'Nota opcional del contrato firmado que vas a subir, ej. firmado con poder o falta legalizar. Si la dejas vacía, la venta queda sin nota.' })
   if (nota === null) return null
   const ext = (file.name.split('.').pop() || 'pdf').toLowerCase()
   const url = await subirRuta(`contratos/${venta.lot?.mz}-${venta.lot?.lt}-${Date.now()}.${ext}`, file)

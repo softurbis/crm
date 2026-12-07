@@ -52,12 +52,12 @@ export default function Conciliacion() {
       {raw && <p>{raw.lots.length} lotes, {raw.sales.length} ventas, {raw.daily_income.length} aplicaciones de pagos, {raw.expenses.length} gastos y {raw.installments.length} cuotas.</p>}
       {raw && <button onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify(raw,null,2));setMsg('Respaldo completo copiado. Puedes guardarlo en un archivo JSON.')}catch(e){setMsg('No se pudo copiar: '+e.message)}}}>Copiar respaldo completo</button>}
       {raw && <button onClick={async()=>{try{const stream=new Blob([JSON.stringify(raw)]).stream().pipeThrough(new CompressionStream('gzip'));const bytes=new Uint8Array(await new Response(stream).arrayBuffer());let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));setCompacto(btoa(bin));setMsg('Respaldo comprimido listo para guardar o copiar. Contiene todos los registros.')}catch(e){setMsg('No se pudo comprimir: '+e.message)}}}>Ver respaldo comprimido</button>}
-      {compacto && <><p>Respaldo completo en formato gzip/base64.</p><textarea aria-label="Respaldo comprimido gzip base64" readOnly value={compacto} style={{width:'100%',height:160}} /></>}
+      {compacto && <><p>Respaldo completo en formato gzip/base64.</p><textarea aria-label="Respaldo comprimido gzip base64" data-ayuda="Respaldo completo comprimido (gzip en base64), solo para leer. Cópialo y guárdalo en un archivo para tenerlo de respaldo." readOnly value={compacto} style={{width:'100%',height:160}} /></>}
     </div>
     {raw && <div className="glass" style={{padding:20}}>
       <h2>Revisar cambios del proyecto</h2>
       <p>El plan muestra los valores anteriores y nuevos, incluidos los enlaces de documentos que se corrijan. No elimina archivos y registra el motivo de cada cambio. Los registros que cambien mientras se prepara el plan detienen la carga.</p>
-      <label>Archivo del plan de conciliación<input type="file" accept=".json" onChange={abrir} disabled={busy}/></label>
+      <label>Archivo del plan de conciliación<input type="file" accept=".json" data-ayuda="Elige el archivo .json del plan de conciliación (máx. 5 MB). Se valida contra el respaldo recién descargado; no cambia nada hasta que pulses “Aplicar cambios”." onChange={abrir} disabled={busy}/></label>
       {plan && <>
         <p><b>{plan.operations.length} cambios</b>. {plan.summary}</p>
         {plan.notes?.map((n,i)=><p key={i} className="hint">{n}</p>)}

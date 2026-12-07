@@ -693,9 +693,9 @@ function Formulario({ p, linkWa }) {
 
   return (
     <form className="lp-form" onSubmit={enviar} noValidate>
-      <label>Nombre<input value={f.nombre} onChange={e => set('nombre', e.target.value)} autoComplete="name" placeholder="Tu nombre" /></label>
-      <label>Celular / WhatsApp<input value={f.telefono} onChange={e => set('telefono', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="987 654 321" /></label>
-      <label>Mensaje (opcional)<textarea value={f.mensaje} onChange={e => set('mensaje', e.target.value)} placeholder="Quiero saber precios y cómo visitar el proyecto" /></label>
+      <label>Nombre<input value={f.nombre} data-ayuda="Escribe tu nombre para que el asesor sepa cómo llamarte." onChange={e => set('nombre', e.target.value)} autoComplete="name" placeholder="Tu nombre" /></label>
+      <label>Celular / WhatsApp<input value={f.telefono} data-ayuda="Escribe tu celular de 9 dígitos, ej. 987 654 321. Un asesor te llamará o te escribirá por WhatsApp a ese número." onChange={e => set('telefono', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="987 654 321" /></label>
+      <label>Mensaje (opcional)<textarea value={f.mensaje} data-ayuda="Si quieres, cuéntanos qué te interesa: precios, un lote en especial o cuándo te gustaría visitar el proyecto." onChange={e => set('mensaje', e.target.value)} placeholder="Quiero saber precios y cómo visitar el proyecto" /></label>
       <label className="lp-hp" aria-hidden="true">Empresa<input tabIndex={-1} autoComplete="off" value={f.empresa} onChange={e => set('empresa', e.target.value)} /></label>
       {estado.startsWith('error:') && <p className="lp-err" role="alert">{estado.slice(6)}</p>}
       <button type="submit" className="lp-btn lp-btn-c" disabled={estado === 'enviando'}>{estado === 'enviando' ? 'Enviando…' : 'Quiero que me llamen'}</button>

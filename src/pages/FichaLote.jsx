@@ -111,8 +111,8 @@ export default function FichaLote() {
     const en3 = new Date(Date.now() - 5 * 3600e3 + 3 * 86400e3).toISOString().slice(0, 10)
     const r = await pedirDatos({ titulo: '🔖 RESERVAR ' + sel.mz + '-' + sel.lt, aceptar: 'Reservar',
       mensaje: 'Una reserva de palabra: nadie más lo puede separar hasta la fecha. Si no se separa, vence sola y el lote vuelve a quedar disponible.',
-      campos: [{ clave: 'nombre', etiqueta: 'A nombre de', obligatorio: true }, { clave: 'tel', etiqueta: 'Celular (opcional)', placeholder: '9XXXXXXXX' },
-        { clave: 'vence', etiqueta: 'Hasta el', tipo: 'fecha', obligatorio: true, valor: en3 }, { clave: 'motivo', etiqueta: 'Motivo (opcional)', placeholder: 'Viene a separar el sábado, institución…' }] })
+      campos: [{ clave: 'nombre', etiqueta: 'A nombre de', obligatorio: true, ayudaMouse: 'Nombre de la persona para quien se reserva el lote de palabra. Es obligatorio y queda en la reserva y en la bitácora.' }, { clave: 'tel', etiqueta: 'Celular (opcional)', placeholder: '9XXXXXXXX', ayudaMouse: 'Celular de contacto de esa persona, 9 dígitos, ej. 961234567. Es opcional.' },
+        { clave: 'vence', etiqueta: 'Hasta el', tipo: 'fecha', obligatorio: true, valor: en3, ayudaMouse: 'Último día de la reserva; por defecto, dentro de 3 días. Si para esa fecha no se separa, vence sola y el lote vuelve a disponible.' }, { clave: 'motivo', etiqueta: 'Motivo (opcional)', placeholder: 'Viene a separar el sábado, institución…', ayudaMouse: 'Por qué se reserva, ej. viene a separar el sábado o es de una institución. Es opcional.' }] })
     if (!r) return
     const { error } = await supabase.rpc('reservar_lote', { p_lot: sel.id, p_nombre: r.nombre, p_tel: r.tel || null, p_vence: r.vence, p_motivo: r.motivo || null })
     if (error) { await avisar('No se pudo reservar: ' + error.message, { tono: 'error' }); return }
@@ -136,7 +136,7 @@ export default function FichaLote() {
     }
     const r = await pedirDatos({ titulo: '🔏 CONTRATO FIRMADO', aceptar: 'Continuar',
       mensaje: 'Cambiar el plan de pago después de la firma queda registrado: el antes, el después, el motivo y quién lo autorizó.',
-      campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true }, { clave: 'autorizo', etiqueta: '¿Quién lo autorizó?', obligatorio: true, placeholder: 'Gerencia, la socia del proyecto…' }] })
+      campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se cambia el plan de pago con el contrato ya firmado (mínimo 5 letras). Queda registrado junto con el antes y el después.' }, { clave: 'autorizo', etiqueta: '¿Quién lo autorizó?', obligatorio: true, placeholder: 'Gerencia, la socia del proyecto…', ayudaMouse: 'Nombre o cargo de quien dio el visto bueno para cambiar el plan de pago, ej. Gerencia o la socia del proyecto. Queda registrado.' }] })
     if (!r) return { ok: false }
     if (String(r.motivo || '').trim().length < 5 || !String(r.autorizo || '').trim()) { await avisar('Escribe el motivo (mínimo 5 letras) y quién lo autorizó.'); return { ok: false } }
     autPendiente.current = { sale: venta.id, motivo: r.motivo, autorizo: r.autorizo }
@@ -156,10 +156,10 @@ export default function FichaLote() {
       titulo: '🤝 CONVENIO DE LA VENTA', aceptar: 'Guardar',
       mensaje: 'La rebaja en la inicial y el pago a la institución salen del convenio si los dejas vacíos. El pago a la institución es un dato interno: no va al contrato.',
       campos: [
-        { clave: 'inst', etiqueta: 'Institución', tipo: 'opcion', valor: venta.convenio_id || '', opciones: [{ valor: '', etiqueta: '— Sin convenio —' }, ...lista.map(i => ({ valor: i.id, etiqueta: i.nombre }))] },
-        { clave: 'lista', etiqueta: 'Precio de lista (sin la rebaja del convenio)', tipo: 'monto', valor: venta.precio_lista ?? '', ayuda: 'Vacío = se calcula con la rebaja del convenio. Precio de venta: ' + soles(venta.total_sale_price) },
-        { clave: 'dto', etiqueta: 'Rebaja en la inicial (S/)', tipo: 'monto', valor: venta.convenio_descuento ?? '' },
-        { clave: 'pago', etiqueta: 'Pago a la institución (S/)', tipo: 'monto', valor: venta.convenio_pago ?? '' },
+        { clave: 'inst', etiqueta: 'Institución', tipo: 'opcion', valor: venta.convenio_id || '', opciones: [{ valor: '', etiqueta: '— Sin convenio —' }, ...lista.map(i => ({ valor: i.id, etiqueta: i.nombre }))], ayudaMouse: 'Institución cuyo convenio originó esta venta. Elige Sin convenio para quitarlo; los montos vacíos se toman del convenio elegido.' },
+        { clave: 'lista', etiqueta: 'Precio de lista (sin la rebaja del convenio)', tipo: 'monto', valor: venta.precio_lista ?? '', ayuda: 'Vacío = se calcula con la rebaja del convenio. Precio de venta: ' + soles(venta.total_sale_price), ayudaMouse: 'Precio del lote antes de la rebaja del convenio, en soles, sin S/. Si lo dejas vacío se calcula sumando la rebaja al precio de venta.' },
+        { clave: 'dto', etiqueta: 'Rebaja en la inicial (S/)', tipo: 'monto', valor: venta.convenio_descuento ?? '', ayudaMouse: 'Descuento que el convenio le da al cliente en la inicial, en soles, sin S/. Vacío = el descuento que tiene la institución.' },
+        { clave: 'pago', etiqueta: 'Pago a la institución (S/)', tipo: 'monto', valor: venta.convenio_pago ?? '', ayudaMouse: 'Lo que se le paga a la institución por esta venta, en soles, sin S/. Es un dato interno que no va al contrato. Vacío = el monto del convenio.' },
       ],
     })
     if (!d) return
@@ -186,10 +186,10 @@ export default function FichaLote() {
       titulo: '✎ RENOMBRAR ' + sel.mz + '-' + sel.lt, aceptar: 'Renombrar',
       mensaje: 'La venta, la separación, los pagos y las tareas siguen con el lote. Si tiene contrato firmado con el nombre viejo, hará falta una adenda.',
       campos: [
-        { clave: 'mz', etiqueta: 'Manzana nueva', obligatorio: true, valor: sel.mz },
-        { clave: 'lt', etiqueta: 'Lote nuevo', obligatorio: true, valor: sel.lt },
-        { clave: 'version', etiqueta: 'Versión del plano', placeholder: 'Plano de 354 lotes (13/11/2026)' },
-        { clave: 'motivo', etiqueta: 'Motivo', placeholder: 'La calle se corrió 10 m…' },
+        { clave: 'mz', etiqueta: 'Manzana nueva', obligatorio: true, valor: sel.mz, ayudaMouse: 'Manzana que le toca a este lote en el plano nuevo, ej. K. La venta, los pagos y las tareas siguen con el lote.' },
+        { clave: 'lt', etiqueta: 'Lote nuevo', obligatorio: true, valor: sel.lt, ayudaMouse: 'Número de lote en el plano nuevo, ej. 20. El nombre viejo queda en la tabla de equivalencias.' },
+        { clave: 'version', etiqueta: 'Versión del plano', placeholder: 'Plano de 354 lotes (13/11/2026)', ayudaMouse: 'Qué plano motiva el cambio de nombre, ej. Plano de 354 lotes (13/11/2026). Es opcional y queda en las equivalencias.' },
+        { clave: 'motivo', etiqueta: 'Motivo', placeholder: 'La calle se corrió 10 m…', ayudaMouse: 'Por qué cambia el nombre del lote, ej. la calle se corrió. Es opcional y queda registrado junto al cambio.' },
       ],
     })
     if (!d) return
@@ -509,7 +509,7 @@ export default function FichaLote() {
     }
     if (!cambios.length) { await avisar('LAS CUOTAS YA ESTAN BIEN DISTRIBUIDAS. No hay nada que recuadrar.'); return }
     const lineas = cambios.map(c => 'Cuota ' + c.q.installment_number + ': S/ ' + Number(c.q.amount_paid).toFixed(2) + ' → S/ ' + c.nuevo.toFixed(2)).join('\n')
-    const motivo = await pedir('RECUADRAR CUOTAS — se redistribuye lo ya pagado (S/ ' + total.toFixed(2) + ') en orden.\nLos pagos de caja NO se tocan.\n\nCambios:\n' + lineas + (rest > 0.01 ? '\n\nOJO: sobran S/ ' + rest.toFixed(2) + ' por encima del cronograma (queda a favor del cliente).' : '') + '\n\nMotivo del recuadre (obligatorio):', { tipo: 'largo', obligatorio: true })
+    const motivo = await pedir('RECUADRAR CUOTAS — se redistribuye lo ya pagado (S/ ' + total.toFixed(2) + ') en orden.\nLos pagos de caja NO se tocan.\n\nCambios:\n' + lineas + (rest > 0.01 ? '\n\nOJO: sobran S/ ' + rest.toFixed(2) + ' por encima del cronograma (queda a favor del cliente).' : '') + '\n\nMotivo del recuadre (obligatorio):', { tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se redistribuye lo pagado entre las cuotas (mínimo 5 letras). Los pagos de caja no se tocan y el motivo queda en la bitácora.' })
     if (motivo === null) return
     if (motivo.trim().length < 5) { await avisar('MOTIVO OBLIGATORIO'); return }
     const hoyStr = new Date().toISOString().slice(0, 10)
@@ -735,13 +735,13 @@ export default function FichaLote() {
         + 'Inicial:     S/ ' + inicial.toLocaleString('es-PE') + (sepAmt ? '\nSeparacion:  S/ ' + sepAmt.toLocaleString('es-PE') : '') + '\n'
         + 'A financiar: S/ ' + financiado.toLocaleString('es-PE'),
       campos: [
-        { clave: 'meses', etiqueta: '¿En cuantas cuotas? (mira el contrato)', tipo: 'numero', valor: String(sale.installments_count || 48), obligatorio: true },
-        { clave: 'fecha1', etiqueta: 'Fecha de vencimiento de la CUOTA 1', tipo: 'fecha', obligatorio: true, ayuda: 'Las demas se generan mes a mes desde esa fecha.' },
+        { clave: 'meses', etiqueta: '¿En cuantas cuotas? (mira el contrato)', tipo: 'numero', valor: String(sale.installments_count || 48), obligatorio: true, ayudaMouse: 'Número de cuotas mensuales según el contrato, de 1 a 120, ej. 48. El saldo a financiar se reparte entre ellas.' },
+        { clave: 'fecha1', etiqueta: 'Fecha de vencimiento de la CUOTA 1', tipo: 'fecha', obligatorio: true, ayuda: 'Las demas se generan mes a mes desde esa fecha.', ayudaMouse: 'Fecha en que vence la cuota 1, tal como dice el contrato. Las siguientes se generan mes a mes desde esa fecha.' },
         { clave: 'dia', etiqueta: 'Dia de pago de las cuotas', tipo: 'opcion', opciones: [
           { valor: 'mismo', etiqueta: 'El mismo dia de la cuota 1, cada mes' },
           { valor: 'finmes', etiqueta: 'Fin de mes (el ultimo dia de cada mes)' },
-        ] },
-        { clave: 'motivo', etiqueta: '¿De donde salen estos datos? (queda en bitacora)', tipo: 'largo', obligatorio: true, placeholder: 'Ej: contrato fisico MZ A LT 19 firmado el 12/05/2026' },
+        ], ayudaMouse: 'Elige si las cuotas vencen el mismo día que la cuota 1 cada mes, o el último día de cada mes.' },
+        { clave: 'motivo', etiqueta: '¿De donde salen estos datos? (queda en bitacora)', tipo: 'largo', obligatorio: true, placeholder: 'Ej: contrato fisico MZ A LT 19 firmado el 12/05/2026', ayudaMouse: 'De dónde sacaste las cuotas y la fecha (mínimo 5 letras), ej. contrato físico firmado el 12/05/2026. Queda en la bitácora.' },
       ],
     })
     if (datos === null) return
@@ -794,10 +794,10 @@ export default function FichaLote() {
     const datos = await pedirDatos({
       titulo: 'Crear una cuota que falta',
       campos: [
-        { clave: 'n', etiqueta: 'N° de la cuota a CREAR' + (faltan.length ? '  (faltan: ' + faltan.join(', ') + ')' : '  (no hay huecos; se agregaría al final)'), tipo: 'numero', valor: String(sug), obligatorio: true },
-        { clave: 'monto', etiqueta: 'Monto de la cuota (S/)', tipo: 'monto', valor: String(refMonto), obligatorio: true },
-        { clave: 'fecha', etiqueta: 'Fecha de vencimiento de la cuota', tipo: 'fecha', obligatorio: true },
-        { clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true },
+        { clave: 'n', etiqueta: 'N° de la cuota a CREAR' + (faltan.length ? '  (faltan: ' + faltan.join(', ') + ')' : '  (no hay huecos; se agregaría al final)'), tipo: 'numero', valor: String(sug), obligatorio: true, ayudaMouse: 'Número de la cuota que falta en el cronograma (1 a 120). Si ya existe no se crea; para corregirla usa las columnas del cronograma.' },
+        { clave: 'monto', etiqueta: 'Monto de la cuota (S/)', tipo: 'monto', valor: String(refMonto), obligatorio: true, ayudaMouse: 'Importe de la cuota nueva en soles, sin S/. Viene sugerido el de otra cuota del cronograma.' },
+        { clave: 'fecha', etiqueta: 'Fecha de vencimiento de la cuota', tipo: 'fecha', obligatorio: true, ayudaMouse: 'Día en que vence la cuota nueva. Si ya pasó, la cuota nace como vencida.' },
+        { clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se crea esta cuota (mínimo 5 letras), ej. faltaba la 11 en la migración. Queda en la bitácora.' },
       ],
     })
     if (datos === null) return
@@ -846,8 +846,8 @@ export default function FichaLote() {
       mensaje: 'Nuevo monto fijo desde la cuota ' + q.installment_number + ' hasta la ' + inst[ultima - 1].installment_number + ' (S/).\n\n' +
         'La cuota ' + inst[ultima].installment_number + ' se calculara automaticamente para cuadrar el saldo.',
       campos: [
-        { clave: 'monto', etiqueta: 'Nuevo monto fijo (S/)', tipo: 'monto', valor: Number(q.amount).toFixed(2), obligatorio: true },
-        { clave: 'motivo', etiqueta: 'Motivo del cambio de cuotas', tipo: 'largo', obligatorio: true },
+        { clave: 'monto', etiqueta: 'Nuevo monto fijo (S/)', tipo: 'monto', valor: Number(q.amount).toFixed(2), obligatorio: true, ayudaMouse: 'Monto en soles, sin S/, que tendrán todas las cuotas desde esta hasta la penúltima. La última se calcula sola para cuadrar el saldo.' },
+        { clave: 'motivo', etiqueta: 'Motivo del cambio de cuotas', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué cambian los montos de las cuotas (mínimo 5 letras). Queda en la bitácora; los pagos registrados no se tocan.' },
       ],
     })
     if (datos === null) return
@@ -930,12 +930,12 @@ export default function FichaLote() {
       titulo: 'Vencimiento de la cuota ' + q.installment_number,
       mensaje: q.due_date ? 'Hoy vence el ' + fechaPe(q.due_date) + '.' : undefined,
       campos: [
-        { clave: 'fecha', etiqueta: 'Nueva fecha de vencimiento', tipo: 'fecha', valor: q.due_date || '', obligatorio: true },
+        { clave: 'fecha', etiqueta: 'Nueva fecha de vencimiento', tipo: 'fecha', valor: q.due_date || '', obligatorio: true, ayudaMouse: 'Nuevo día de vencimiento de esta cuota. Los montos y los pagos no cambian; si la fecha ya pasó y no está pagada, queda vencida.' },
         ...(mas > 0 ? [{ clave: 'alcance', etiqueta: '¿A qué cuotas se aplica?', tipo: 'opcion', opciones: [
           { valor: 'solo', etiqueta: 'Solo a la cuota ' + q.installment_number },
           { valor: 'mismo', etiqueta: 'A esta y las ' + mas + ' siguientes: el mismo día de cada mes' },
           { valor: 'finmes', etiqueta: 'A esta y las ' + mas + ' siguientes: a FIN DE MES (último día)' },
-        ] }] : []),
+        ], ayudaMouse: 'Elige si cambias solo esta cuota o también las siguientes, una por mes, el mismo día o a fin de mes. Para varias se te pedirá un motivo.' }] : []),
       ],
     })
     if (datos === null) return
@@ -962,7 +962,7 @@ export default function FichaLote() {
     const lista = cambios.length <= 8 ? cambios.map(linea) : [...cambios.slice(0, 6).map(linea), '   …', linea(cambios[cambios.length - 1])]
     const motivo = await pedir('CAMBIAR FECHAS desde la cuota ' + q.installment_number + ': ' + textoDiaPago(dia) + '.\n'
       + 'Cambian ' + cambios.length + ' cuota' + (cambios.length > 1 ? 's' : '') + '. Los montos y los pagos NO se tocan.\n\n'
-      + lista.join('\n') + '\n\nMotivo del cambio (queda en bitácora):', { tipo: 'largo', obligatorio: true, placeholder: 'Ej: el cliente paga a fin de mes, lo pidió la secretaria' })
+      + lista.join('\n') + '\n\nMotivo del cambio (queda en bitácora):', { tipo: 'largo', obligatorio: true, placeholder: 'Ej: el cliente paga a fin de mes, lo pidió la secretaria', ayudaMouse: 'Por qué se cambian las fechas de estas cuotas (mínimo 5 letras). Queda en la bitácora con las fechas de antes y después.' })
     if (motivo === null) return
     if (motivo.trim().length < 5) { await avisar('MOTIVO OBLIGATORIO'); return }
     // de 10 en 10 (cada cuota lleva su propia fecha)
@@ -991,7 +991,7 @@ export default function FichaLote() {
     const { data: pays } = await supabase.from('daily_income').select('id, date').eq('installment_id', q.id).order('date')
     if (!pays?.length) { await avisar('Esta cuota no tiene un pago registrado con fecha para editar.'); return }
     const ultimo = pays[pays.length - 1]
-    const nueva = await pedir('Fecha en que se PAGÓ la cuota ' + q.installment_number + ':', { tipo: 'fecha', valor: ultimo.date || '', obligatorio: true })
+    const nueva = await pedir('Fecha en que se PAGÓ la cuota ' + q.installment_number + ':', { tipo: 'fecha', valor: ultimo.date || '', obligatorio: true, ayudaMouse: 'Fecha real del pago que cubrió esta cuota. Se corrige en el último pago registrado de la cuota y queda en la bitácora.' })
     if (nueva === null) return
     if (!/^\d{4}-\d{2}-\d{2}$/.test(nueva)) { await avisar('Fecha inválida.'); return }
     const { error } = await supabase.from('daily_income').update({ date: nueva }).eq('id', ultimo.id)
@@ -1003,7 +1003,7 @@ export default function FichaLote() {
   // ---- EDITAR fecha de ENTREGA / de VENTA del lote (superusuario) ----
   async function editarFechaLote(campo, label, actual, tabla, eid) {
     const nueva = await pedir('Nueva ' + label + (campo === 'delivered_at' ? ' (déjala vacía para quitarla)' : '') + ':',
-      { tipo: 'fecha', valor: actual || '', obligatorio: campo !== 'delivered_at' })
+      { tipo: 'fecha', valor: actual || '', obligatorio: campo !== 'delivered_at', ayudaMouse: 'Fecha correcta (de venta o de entrega del lote, según el botón). La de entrega se puede dejar vacía para quitarla; el cambio queda en la bitácora.' })
     if (nueva === null) return
     const val = nueva.trim()
     if (val && !/^\d{4}-\d{2}-\d{2}$/.test(val)) { await avisar('Fecha inválida.'); return }
@@ -1081,8 +1081,8 @@ export default function FichaLote() {
     const datos = await pedirDatos({
       titulo: 'Extender el plazo de la separacion',
       campos: [
-        { clave: 'nueva', etiqueta: 'NUEVA FECHA LIMITE de la separacion', tipo: 'fecha', valor: sug, obligatorio: true },
-        { clave: 'motivo', etiqueta: 'Motivo de la extension', tipo: 'largo', obligatorio: true },
+        { clave: 'nueva', etiqueta: 'NUEVA FECHA LIMITE de la separacion', tipo: 'fecha', valor: sug, obligatorio: true, ayudaMouse: 'Nuevo último día para pagar la inicial; viene sugerido dentro de 7 días. Las tareas pendientes de esta separación pasan a esa fecha.' },
+        { clave: 'motivo', etiqueta: 'Motivo de la extension', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se le da más plazo al cliente (mínimo 5 letras). Queda en la bitácora.' },
       ],
     })
     if (datos === null) return
@@ -1104,7 +1104,7 @@ export default function FichaLote() {
   async function perdidaSep() {
     const sep = detail.sep
     if (!await confirmar('MARCAR PERDIDA la separacion de ' + (sep.client?.full_name || 'este cliente') + ' (S/ ' + Number(sep.amount).toFixed(2) + ')?\n\nEl monto pagado queda como PERDIDA (no se devuelve) y el lote vuelve a DISPONIBLE.', { peligro: true, aceptar: 'Sí, marcar perdida' })) return
-    const motivo = await pedir('Motivo (obligatorio):', { tipo: 'largo', valor: 'SEPARACION VENCIDA SIN PAGO DE INICIAL', obligatorio: true })
+    const motivo = await pedir('Motivo (obligatorio):', { tipo: 'largo', valor: 'SEPARACION VENCIDA SIN PAGO DE INICIAL', obligatorio: true, ayudaMouse: 'Por qué se pierde la separación (mínimo 5 letras). Queda en la bitácora y en el historial del lote, que vuelve a disponible.' })
     if (!motivo || motivo.trim().length < 5) { await avisar('MOTIVO OBLIGATORIO (minimo 5 caracteres).'); return }
     const { error } = await supabase.from('separations').update({ status: 'perdida' }).eq('id', sep.id)
     if (error) { setEmsg('ERROR: ' + error.message); return }
@@ -1141,8 +1141,8 @@ export default function FichaLote() {
     const r = await pedirDatos({
       titulo: 'Mover la separación a otro lote',
       campos: [
-        { clave: 'dest', etiqueta: 'LOTE NUEVO (libres del mismo proyecto)', tipo: 'opcion', opciones, valor: opciones[0].valor, obligatorio: true },
-        { clave: 'motivo', etiqueta: 'MOTIVO', tipo: 'largo', valor: 'EL CLIENTE PIDE CAMBIAR DE LOTE', obligatorio: true },
+        { clave: 'dest', etiqueta: 'LOTE NUEVO (libres del mismo proyecto)', tipo: 'opcion', opciones, valor: opciones[0].valor, obligatorio: true, ayudaMouse: 'Lote libre del mismo proyecto al que pasa la separación con sus pagos y el cliente. Este lote queda disponible.' },
+        { clave: 'motivo', etiqueta: 'MOTIVO', tipo: 'largo', valor: 'EL CLIENTE PIDE CAMBIAR DE LOTE', obligatorio: true, ayudaMouse: 'Por qué se mueve la separación a otro lote (mínimo 5 letras). Queda en la bitácora.' },
       ],
       aceptar: 'Continuar',
     })
@@ -1194,8 +1194,8 @@ export default function FichaLote() {
       titulo: 'Ajuste de precio de esta venta (solo admin)',
       mensaje: 'Precio actual: S/ ' + sale.total_sale_price,
       campos: [
-        { clave: 'precio', etiqueta: 'Nuevo precio total', tipo: 'monto', obligatorio: true },
-        { clave: 'motivo', etiqueta: 'Motivo del ajuste', tipo: 'largo', obligatorio: true },
+        { clave: 'precio', etiqueta: 'Nuevo precio total', tipo: 'monto', obligatorio: true, ayudaMouse: 'Nuevo precio total de la venta en soles, sin S/. El saldo se reparte otra vez entre las cuotas pendientes; no puede ser menor a lo ya pagado.' },
+        { clave: 'motivo', etiqueta: 'Motivo del ajuste', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué cambia el precio de la venta (mínimo 5 letras). Se muestra en la confirmación antes de aplicar el ajuste.' },
       ],
     })
     if (datos === null) return
@@ -1373,7 +1373,10 @@ export default function FichaLote() {
         )}
         {/* la anterior fue rechazada o anulada: se ve por qué antes de emitir otra */}
         {comp && <ComprobanteChip c={comp} onClick={() => setVerComp(comp)} />}
-        <label className={!esVoucher && proyecto?.fact_activo ? 'upload-btn cp-mano' : 'upload-btn ' + (esVoucher ? 'warn' : 'bad')}>
+        <label className={!esVoucher && proyecto?.fact_activo ? 'upload-btn cp-mano' : 'upload-btn ' + (esVoucher ? 'warn' : 'bad')}
+          data-ayuda={esVoucher
+            ? 'Sube la foto o PDF del voucher que mandó el cliente por este pago (el depósito o la transferencia). Queda guardado en todas las cuotas que cubre ese depósito.'
+            : 'Sube la boleta o factura SUNAT de este pago (foto o PDF), si se emitió fuera del sistema. Queda guardada en todas las cuotas que cubre ese depósito.'}>
           {esVoucher ? '⬆ subir' : proyecto?.fact_activo ? 'subir a mano' : '⚠ subir'}
           <input type="file" accept="image/*,.pdf" hidden
             onChange={e => e.target.files[0] && subirDoc(g.items, e.target.files[0], campo)} />
@@ -1536,7 +1539,8 @@ export default function FichaLote() {
               {puedeEditar && (coEdit ? (
                 <div className="fl-co">
                   <Buscador opciones={[{ id: 'QUITAR', label: '(QUITAR CO-COMPRADOR)' }, ...(clientes || []).filter(c => c.id !== sale.client_id).map(c => ({ id: c.id, label: c.full_name, sub: c.doc_number || '' }))]}
-                    valor={coSel} onChange={setCoSel} placeholder={clientes ? 'Busca por nombre o DNI…' : 'Cargando clientes…'} />
+                    valor={coSel} onChange={setCoSel} placeholder={clientes ? 'Busca por nombre o DNI…' : 'Cargando clientes…'}
+                    ayuda="Elige al cliente que compra junto con el titular (por nombre o DNI); sale en el contrato como co-comprador. Elige «QUITAR CO-COMPRADOR» para dejar la venta solo con el titular." />
                   <button className="btn-ghost" onClick={guardarCo} disabled={!coSel}>Guardar</button>
                   <button className="btn-ghost" onClick={() => { setCoEdit(false); setCoSel('') }}>Cancelar</button>
                 </div>
@@ -1744,6 +1748,7 @@ export default function FichaLote() {
           <div className="filtros">
             <input className="search fx-search u-tt-n"
               placeholder="Buscar: fecha (15/06/2026), N° operación, cuota, monto…"
+              data-ayuda="Filtra los pagos de este lote por fecha (15/06/2026), concepto, número de cuota, N° de operación, cuenta destino, observación o monto. Con varias palabras, deben estar todas."
               value={pagoQ} onChange={e => setPagoQ(e.target.value)} />
             {[['todos', `Todos (${grupos.length})`], ['sin_voucher', `Falta voucher (${faltaVoucher})`], ['sin_comprobante', `Falta comprobante (${faltaComprobante})`]].map(([k, l]) => (
               <button key={k} className={`chip ${pagoFiltro === k ? 'on' : ''}`} style={{ margin: 0 }} onClick={() => setPagoFiltro(k)}>{l}</button>
@@ -1817,12 +1822,17 @@ export default function FichaLote() {
               </p>
             ) : (
               <form className="form-grid" onSubmit={guardarEdicion}>
-                <label>Área m² <input type="number" step="0.01" value={ef.area_m2} onChange={e => setEf(f => ({ ...f, area_m2: e.target.value }))} required /></label>
-                <label>Precio por m² <input type="number" step="0.01" value={ef.price_per_m2} onChange={e => setEf(f => ({ ...f, price_per_m2: e.target.value }))} required /></label>
-                <label>Inicial sugerida S/ <input type="number" step="0.01" value={ef.initial_payment_default} onChange={e => setEf(f => ({ ...f, initial_payment_default: e.target.value }))} /></label>
-                <label>Asociado a <input value={ef.associated_to} onChange={e => setEf(f => ({ ...f, associated_to: e.target.value }))} /></label>
+                <label>Área m² <input type="number" step="0.01" value={ef.area_m2} onChange={e => setEf(f => ({ ...f, area_m2: e.target.value }))} required
+                  data-ayuda="Área del lote en metros cuadrados según el plano (ej. 200 o 187.50). El precio lista del lote es área × precio por m²." /></label>
+                <label>Precio por m² <input type="number" step="0.01" value={ef.price_per_m2} onChange={e => setEf(f => ({ ...f, price_per_m2: e.target.value }))} required
+                  data-ayuda="Precio por metro cuadrado en soles, sin S/ (ej. 45). El precio lista del lote es área × este precio." /></label>
+                <label>Inicial sugerida S/ <input type="number" step="0.01" value={ef.initial_payment_default} onChange={e => setEf(f => ({ ...f, initial_payment_default: e.target.value }))}
+                  data-ayuda="Inicial que se propone al vender este lote, en soles sin S/ (ej. 500). Sale propuesta al cobrar la inicial y ahí se puede cambiar." /></label>
+                <label>Asociado a <input value={ef.associated_to} onChange={e => setEf(f => ({ ...f, associated_to: e.target.value }))}
+                  data-ayuda={'Nota de a qué está ligado el lote (se guarda en mayúsculas). Si empieza con «VENTA CONJUNTA K-8+K-9», el sistema trata esos lotes como una sola venta: no lo cambies sin estar seguro.'} /></label>
                 <label className="span2">Aviso (sale arriba en la ficha; bórralo cuando se resuelva)
-                  <textarea rows={2} value={ef.aviso} onChange={e => setEf(f => ({ ...f, aviso: e.target.value }))} placeholder="Vacío = sin aviso" /></label>
+                  <textarea rows={2} value={ef.aviso} onChange={e => setEf(f => ({ ...f, aviso: e.target.value }))} placeholder="Vacío = sin aviso"
+                    data-ayuda="Escribe un aviso importante sobre el lote (ej. «cambió de número en el plano nuevo»). Sale arriba en la ficha y con ⚠ en el mapa de lotes; bórralo cuando se resuelva." /></label>
                 <div className="span2">
                   <button className="btn-primary">Guardar</button>{' '}
                   <button type="button" className="btn-ghost" onClick={() => setEdit(false)}>Cancelar</button>
@@ -1844,7 +1854,8 @@ export default function FichaLote() {
               <form onSubmit={cambiarEstado} className="chg-box">
                 <p className="bad"><b>CAMBIO DE ESTADO - REQUIERE JUSTIFICACION</b></p>
                 <label>Nuevo estado
-                  <select value={chgTo} onChange={e => setChgTo(e.target.value)}>
+                  <select value={chgTo} onChange={e => setChgTo(e.target.value)}
+                    data-ayuda="Elige el nuevo estado: disponible lo libera para la venta; separado administrativo lo aparta por un asunto interno; invadido y expropiado piden documento firmado; aporte/parque no se vende. Queda en el historial.">
                     <option value="disponible">DISPONIBLE (liberar)</option>
                     <option value="separado">SEPARADO ADMINISTRATIVO (asunto interno)</option>
                     <option value="invadido">INVADIDO</option>
@@ -1856,10 +1867,12 @@ export default function FichaLote() {
                 </label>
                 <label>Motivo (obligatorio)
                   <textarea rows="3" value={chgReason} onChange={e => setChgReason(e.target.value)}
+                    data-ayuda="Explica por qué cambia el estado (mínimo 10 letras). Queda en el historial de estados del lote con tu nombre y la fecha."
                     placeholder={chgTo === 'expropiado' ? 'Explica el motivo de la expropiacion...' : 'Explica el motivo del cambio...'} required />
                 </label>
                 <label>Documento de respaldo {docObligatorio ? <b className="bad">(OBLIGATORIO - firmado)</b> : '(opcional)'}
-                  <input type="file" accept="image/*,.pdf" onChange={e => setChgFile(e.target.files[0] || null)} />
+                  <input type="file" accept="image/*,.pdf" onChange={e => setChgFile(e.target.files[0] || null)}
+                    data-ayuda="Sube el documento que respalda el cambio (foto o PDF). Para INVADIDO y EXPROPIADO es obligatorio y debe estar firmado; para los demás es opcional." />
                 </label>
                 {chgTo === 'expropiado' && sale &&
                   <p className="warn">&#9888; La venta activa de {sale.client?.full_name} pasara a EXPROPIADA.</p>}
@@ -1991,10 +2004,12 @@ export default function FichaLote() {
             <div className="form-grid">
               <label>Fecha de venta
                 <input type="date" value={cierre.f.sale_date}
+                  data-ayuda="Fecha en que se hizo la venta original. Corrígela solo si se cargó mal; no puede quedar vacía."
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, sale_date: e.target.value } }))} required />
               </label>
               <label>Precio de la venta S/
                 <input type="number" step="0.01" min="0.01" value={cierre.f.total_sale_price}
+                  data-ayuda="Precio total de la venta original en soles, sin S/ (mayor a cero). Corrígelo solo si se cargó mal."
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, total_sale_price: e.target.value } }))} required />
               </label>
             </div>
@@ -2003,25 +2018,31 @@ export default function FichaLote() {
             <div className="form-grid">
               <label>Fecha del cierre / acuerdo
                 <input type="date" value={cierre.f.expr_fecha_cierre}
+                  data-ayuda="Fecha en que se cerró o firmó el acuerdo de la expropiación con el cliente."
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, expr_fecha_cierre: e.target.value } }))} />
               </label>
               <label>Dinero que ENTRÓ al final S/ <span className="muted small">(penalidad, gastos, saldo cobrado)</span>
                 <input type="number" step="0.01" min="0" placeholder="0.00" value={cierre.f.expr_monto_recuperado}
+                  data-ayuda="Dinero que entró a la empresa al cerrar (penalidad, gastos, saldo cobrado), en soles. No suma a lo pagado: si fue un pago del cliente, usa «+ pago que faltó»."
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, expr_monto_recuperado: e.target.value } }))} />
               </label>
               <label>Dinero DEVUELTO al cliente S/
                 <input type="number" step="0.01" min="0" placeholder="0.00" value={cierre.f.expr_monto_devuelto}
+                  data-ayuda="Dinero que se le devolvió al cliente según el acuerdo, en soles (0 si no se devolvió nada). Se resta en la referencia de lo que queda en la empresa."
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, expr_monto_devuelto: e.target.value } }))} />
               </label>
               <label>Saldo final S/ <span className="muted small">(+ a favor · − en contra)</span>
                 <input type="number" step="0.01" placeholder="0.00" value={cierre.f.expr_saldo}
+                  data-ayuda="Saldo final que fija el acuerdo, en soles: positivo si queda a favor de la empresa, negativo (con −) si queda en contra. Lo escribes tú."
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, expr_saldo: e.target.value } }))} />
               </label>
               <label className="span2">Acuerdo firmado {cierre.exp.expr_acuerdo_url && <a href={cierre.exp.expr_acuerdo_url} target="_blank" rel="noreferrer">(ver el que ya está subido)</a>}
-                <input type="file" accept="image/*,.pdf" onChange={e => setCierreFile(e.target.files[0] || null)} />
+                <input type="file" accept="image/*,.pdf" onChange={e => setCierreFile(e.target.files[0] || null)}
+                  data-ayuda="Sube el acuerdo de cierre firmado con el cliente (foto o PDF). Si ya había uno, este lo reemplaza al guardar." />
               </label>
               <label className="span2">Notas del cierre
                 <textarea className="u-tt-n" rows="3" value={cierre.f.expr_notas}
+                  data-ayuda="Escribe qué se acordó, las condiciones y lo que quedó pendiente. Queda como nota del cierre de esta venta expropiada."
                   placeholder="Qué se acordó, condiciones, pendientes…"
                   onChange={e => setCierre(c => ({ ...c, f: { ...c.f, expr_notas: e.target.value } }))} />
               </label>
@@ -2075,24 +2096,29 @@ export default function FichaLote() {
             <div className="form-grid">
               <label>Fecha del pago
                 <input type="date" value={pagoExp.f.date}
+                  data-ayuda="Fecha en que el cliente hizo el depósito (la del voucher), no la de hoy."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, date: e.target.value } }))} required />
               </label>
               <label>Monto S/
                 <input type="number" step="0.01" min="0.01" placeholder="0.00" value={pagoExp.f.amount}
+                  data-ayuda="Monto exacto del depósito en soles, sin S/ (ej. 350). Suma a lo pagado por el cliente y a la caja del proyecto; si eliges cuota, no puede pasar lo que esa cuota debe."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, amount: e.target.value } }))} required />
               </label>
               <label>N° de operación <span className="muted small">(si no se ubica, déjalo vacío)</span>
                 <input value={pagoExp.f.operation_number} placeholder="SIN-REF"
+                  data-ayuda="Número de operación que figura en el voucher. Si no se ubica, déjalo vacío y se guarda como SIN-REF."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, operation_number: e.target.value } }))} />
               </label>
               <label>Tipo de operación
                 <select value={pagoExp.f.operation_type}
+                  data-ayuda="Cómo pagó el cliente: transferencia, depósito en ventanilla o agente, billetera digital (Yape/Plin), efectivo, o «por confirmar» si no se sabe."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, operation_type: e.target.value } }))}>
                   {['TRANSFERENCIA', 'DEPOSITO', 'BILLETERA DIGITAL', 'EFECTIVO', 'POR CONFIRMAR'].map(v => <option key={v}>{v}</option>)}
                 </select>
               </label>
               <label>Banco de origen <span className="muted small">(con qué pagó el cliente)</span>
                 <select value={pagoExp.f.banco_origen}
+                  data-ayuda="Banco o billetera desde donde pagó el cliente (el de su cuenta). Déjalo en «elegir» si no se sabe."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, banco_origen: e.target.value } }))}>
                   <option value="">- elegir -</option>
                   {NOMBRES_BANCOS.map(v => <option key={v}>{v}</option>)}
@@ -2100,6 +2126,7 @@ export default function FichaLote() {
               </label>
               <label>Cuenta destino <span className="muted small">(dónde entró la plata)</span>
                 <select value={pagoExp.f.financial_account_id}
+                  data-ayuda="Cuenta del proyecto donde entró la plata (banco y número). Así el pago aparece en la caja de esa cuenta."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, financial_account_id: e.target.value } }))}>
                   <option value="">- elegir -</option>
                   {(pagoExp.cuentasDestino || []).map(a => <option key={a.id} value={a.id}>{a.name}{a.account_number ? ' · ' + a.account_number : ''}</option>)}
@@ -2107,6 +2134,7 @@ export default function FichaLote() {
               </label>
               <label className="span2">¿A qué cuota va? <span className="muted small">(opcional — si la eliges, esa cuota queda saldada)</span>
                 <select value={pagoExp.f.installment_id}
+                  data-ayuda="Opcional: la cuota que paga este depósito; esa cuota queda saldada. «Ninguna» solo suma a lo pagado. Las cuotas ya pagadas no se pueden elegir."
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, installment_id: e.target.value } }))}>
                   <option value="">NINGUNA — solo suma a lo pagado</option>
                   {(pagoExp.cuotas || []).map(q => {
@@ -2118,10 +2146,12 @@ export default function FichaLote() {
                 </select>
               </label>
               <label className="span2">Voucher del cliente <span className="muted small">(opcional: es plata vieja, puede no estar)</span>
-                <input type="file" accept="image/*,.pdf" onChange={e => setPagoExpFile(e.target.files[0] || null)} />
+                <input type="file" accept="image/*,.pdf" onChange={e => setPagoExpFile(e.target.files[0] || null)}
+                  data-ayuda="Opcional: sube el voucher del depósito (foto o PDF) si lo tienes. Queda guardado junto al pago." />
               </label>
               <label className="span2">¿De dónde sale este pago? <span className="muted small">(obligatorio, queda en bitácora)</span>
                 <textarea className="u-tt-n" rows="2" value={pagoExp.f.observation}
+                  data-ayuda="Obligatorio: explica de dónde sale este pago (ej. voucher que estaba en el Drive y nunca se subió). Queda en la bitácora junto al pago."
                   placeholder="Ej: voucher de la cuota 04 que estaba en el Drive y nunca se subió"
                   onChange={e => setPagoExp(p => ({ ...p, f: { ...p.f, observation: e.target.value } }))} required />
               </label>
@@ -2159,17 +2189,20 @@ export default function FichaLote() {
               </p>
             )}
             <label>Tipo de cambio
-              <select value={titModo} onChange={e => setTitModo(e.target.value)}>
+              <select value={titModo} onChange={e => setTitModo(e.target.value)}
+                data-ayuda="Corrección: el lote siempre fue de la nueva persona y sus pagos también pasan a su nombre. Transferencia: el lote pasa a otra persona y los pagos de antes quedan con el titular anterior.">
                 <option value="correccion">CORRECCION — el lote siempre fue de esta persona (los pagos tambien pasan)</option>
                 <option value="transferencia">TRANSFERENCIA — pasa a otra persona (los pagos historicos quedan con el anterior)</option>
               </select>
             </label>
             <label>Nuevo titular
               <Buscador opciones={(clientes || []).filter(c => c.id !== sale.client_id).map(c => ({ id: c.id, label: c.full_name, sub: c.doc_number || '' }))}
-                valor={titNew} onChange={setTitNew} placeholder={clientes ? 'Busca por nombre o DNI…' : 'Cargando clientes…'} />
+                valor={titNew} onChange={setTitNew} placeholder={clientes ? 'Busca por nombre o DNI…' : 'Cargando clientes…'}
+                ayuda="Busca y elige al cliente que queda como nuevo titular de la venta (por nombre o DNI). Debe estar registrado antes en Clientes." />
             </label>
             <label>Motivo (obligatorio)
               <textarea value={titReason} onChange={e => setTitReason(e.target.value)}
+                data-ayuda="Explica por qué cambia el titular (mínimo 5 letras). Queda en la bitácora junto con el titular de antes y el nuevo."
                 style={{ textTransform: 'none', minHeight: 54 }} placeholder="Ej: el lote se registro a nombre del hermano por error" />
             </label>
             {uMsg && <p className={uMsg.ok ? 'ok' : 'error'}>{uMsg.t}</p>}
@@ -2192,14 +2225,16 @@ export default function FichaLote() {
               Los pagos conservan su fecha, voucher y N° de operacion.
             </p>
             <label>Lote que se queda (destino)
-              <select value={consDest} onChange={e => setConsDest(e.target.value)}>
+              <select value={consDest} onChange={e => setConsDest(e.target.value)}
+                data-ayuda="Elige el otro lote del mismo cliente (con venta activa en este proyecto) que se queda. Todo lo pagado aquí pasa a ese lote y se aplica a sus cuotas pendientes, de la más antigua a la más nueva.">
                 <option value="">- elegir -</option>
                 {consOpts.map(o => <option key={o.id} value={o.id}>MZ {o.lot.mz} LT {o.lot.lt}</option>)}
               </select>
             </label>
             {!consOpts.length && <p className="error">Este cliente no tiene otro lote con venta activa en este proyecto. Primero registra la venta del lote que se queda.</p>}
             <label>Que pasa con MZ {sel.mz} LT {sel.lt}
-              <select value={consFate} onChange={e => setConsFate(e.target.value)}>
+              <select value={consFate} onChange={e => setConsFate(e.target.value)}
+                data-ayuda="Qué pasa con este lote al soltarlo: disponible vuelve a la venta; expropiado guarda el histórico de que el cliente lo tuvo; eliminado es para un lote que ya no existe en el plano.">
                 <option value="disponible">DISPONIBLE — vuelve a estar en venta</option>
                 <option value="expropiado">EXPROPIADO — queda el historico de que lo tuvo</option>
                 <option value="eliminado">ELIMINADO — el lote ya no existe</option>
@@ -2207,6 +2242,7 @@ export default function FichaLote() {
             </label>
             <label>Motivo (obligatorio)
               <textarea value={consReason} onChange={e => setConsReason(e.target.value)}
+                data-ayuda="Explica por qué se juntan los pagos en un solo lote (mínimo 5 letras; ej. el cliente decidió quedarse con uno). Queda registrado con el cambio."
                 style={{ textTransform: 'none', minHeight: 54 }} placeholder="Ej: el cliente decidio quedarse solo con un lote y juntar todo su pago ahi" />
             </label>
             {uMsg && <p className={uMsg.ok ? 'ok' : 'error'}>{uMsg.t}</p>}

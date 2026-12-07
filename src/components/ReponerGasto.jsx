@@ -69,7 +69,8 @@ export default function ReponerGasto({ pidOp, gastos, inicial, opcionesPersonas,
         <div className="form-grid">
           <label className="span2">¿A quién se le devuelve?
             <input list="personas-reposicion" value={persona} autoFocus={!persona} style={{ textTransform: 'uppercase' }}
-              placeholder="quien pagó con su dinero" onChange={e => cambiarPersona(e.target.value)} />
+              placeholder="quien pagó con su dinero" onChange={e => cambiarPersona(e.target.value)}
+              data-ayuda="Nombre de quien pagó gastos con su propio dinero y a quien se le devuelve. Al elegirlo se marcan solos los gastos que esa persona adelantó." />
             <datalist id="personas-reposicion">
               {opcionesPersonas.map(([n]) => <option key={n} value={n} />)}
             </datalist>
@@ -81,7 +82,8 @@ export default function ReponerGasto({ pidOp, gastos, inicial, opcionesPersonas,
         <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 8 }}>
           {visibles.map(g => (
             <label key={g.id} style={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-start', textAlign: 'left', gap: 8, alignItems: 'center', padding: '.4rem .6rem', margin: 0, borderBottom: '1px solid var(--line)', cursor: 'pointer', fontWeight: 400 }}>
-              <input type="checkbox" checked={sel.has(g.id)} onChange={() => alternar(g.id)} style={{ width: 'auto', margin: 0, flex: 'none' }} />
+              <input type="checkbox" checked={sel.has(g.id)} onChange={() => alternar(g.id)} style={{ width: 'auto', margin: 0, flex: 'none' }}
+                data-ayuda="Márcalo si esta transferencia devuelve este gasto. El total a reponer es la suma de los gastos marcados; al registrar, salen de “falta reponer”." />
               <b style={{ minWidth: 82 }}>{numeroDe(g)}</b>
               <span className="muted small" style={{ minWidth: 76 }}>{g.issue_date || ''}</span>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={g.description || ''}>
@@ -101,16 +103,20 @@ export default function ReponerGasto({ pidOp, gastos, inicial, opcionesPersonas,
 
         <div className="form-grid">
           <label>Fecha de la transferencia
-            <input type="date" value={fecha} max={hoy()} onChange={e => setFecha(e.target.value)} />
+            <input type="date" value={fecha} max={hoy()} onChange={e => setFecha(e.target.value)}
+              data-ayuda="Fecha en que se hizo la transferencia de la reposición. No puede ser una fecha futura." />
           </label>
           <label>N° de operación <span className="muted small">(opcional)</span>
-            <input value={operacion} onChange={e => setOperacion(e.target.value)} />
+            <input value={operacion} onChange={e => setOperacion(e.target.value)}
+              data-ayuda="Opcional: número de operación que figura en el voucher de la reposición." />
           </label>
           <label className="span2">Voucher de la reposición
-            <input type="file" accept="image/*,.pdf" onChange={e => setArchivo(e.target.files[0] || null)} />
+            <input type="file" accept="image/*,.pdf" onChange={e => setArchivo(e.target.files[0] || null)}
+              data-ayuda="Sube la foto o el PDF del voucher con que se le devolvió el dinero. Es obligatorio para registrar la reposición." />
           </label>
           <label className="span2">Nota <span className="muted small">(opcional)</span>
-            <input className="u-tt-n" value={nota} onChange={e => setNota(e.target.value)} placeholder="ej. transferencia desde la cuenta de la socia" />
+            <input className="u-tt-n" value={nota} onChange={e => setNota(e.target.value)} placeholder="ej. transferencia desde la cuenta de la socia"
+              data-ayuda="Comentario opcional sobre la reposición, por ejemplo desde qué cuenta salió el dinero." />
           </label>
         </div>
 

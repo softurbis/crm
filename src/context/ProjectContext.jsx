@@ -190,7 +190,9 @@ export function ProjectPicker({ withGeneral = false, generalLabel = 'GENERAL (to
   return (
     <div className="pp" ref={caja}>
       <button type="button" className={`pp-trigger ${open ? 'open' : ''}`} style={{ '--pc': colorSel }}
-        onClick={() => setOpen(o => !o)} title="Cambiar de proyecto">
+        onClick={() => setOpen(o => !o)} data-ayuda={withGeneral
+          ? 'Elige el proyecto con el que trabajas; queda recordado en esta PC para todo el panel. “' + generalLabel + '” o “Todo CENTURY/URBIS” suman varios proyectos.'
+          : 'Elige el proyecto sobre el que trabaja esta pantalla; queda recordado en esta PC para todo el panel. Aquí no hay vista general: es un proyecto a la vez.'}>
         <span className="pp-dot" />
         <span className="pp-label">{etiqueta}</span>
         <span className={`pp-caret ${open ? 'open' : ''}`}>&#9662;</span>

@@ -57,21 +57,22 @@ export default function Projects() {
   // API oficial de Meta: ya no hay QR ni celular que vincular (Baileys apagado).
   const [sesiones, setSesiones] = useState([])
 
+  // [columna, etiqueta, obligatorio, clase, ayuda al pasar el mouse]
   const CAMPOS = [
-    ['name', 'Nombre del proyecto', true],
-    ['description', 'Descripcion del proyecto', true, 'span2'],
-    ['how_to_arrive', 'Como llegar (referencia escrita)', true, 'span2'],
-    ['latitude', 'Latitud (ej. -8.3456)', true],
-    ['longitude', 'Longitud (ej. -74.5678)', true],
-    ['maps_url', 'Link de Google Maps', true],
-    ['facebook_url', 'Link de Facebook', false],
-    ['instagram_url', 'Link de Instagram', false],
-    ['partida_number', 'Partida registral N.', true],
-    ['titular_name', 'Titular (vendedor en contratos)', true],
-    ['titular_dni', 'DNI del titular', true],
-    ['titular_phone', 'WhatsApp oficial', true],
-    ['vista360_url', 'Link vista 360 (tour virtual)', false],
-    ['office_address', 'Direccion de oficina', true, 'span2'],
+    ['name', 'Nombre del proyecto', true, '', 'Escribe el nombre comercial del proyecto, ej. LAS PRADERAS DE CASHIBO. Se guarda en mayúsculas y es el que sale en el menú, el selector, los contratos y la web.'],
+    ['description', 'Descripcion del proyecto', true, 'span2', 'Escribe en pocas líneas qué es el proyecto (ubicación, servicios, atractivos). Sale en la tarjeta de esta pantalla y la usa el agente de ventas para presentarlo.'],
+    ['how_to_arrive', 'Como llegar (referencia escrita)', true, 'span2', 'Escribe cómo llegar con referencias, ej. "Km 12 de la Federico Basadre, entrando por el grifo". Sale como COMO LLEGAR en la tarjeta del proyecto.'],
+    ['latitude', 'Latitud (ej. -8.3456)', true, '', 'Latitud del proyecto en grados decimales, con signo menos (ej. -8.3456). Cópiala de Google Maps; si no hay link de Maps, con ella y la longitud se arma la ubicación.'],
+    ['longitude', 'Longitud (ej. -74.5678)', true, '', 'Longitud del proyecto en grados decimales, con signo menos (ej. -74.5678). Cópiala de Google Maps junto con la latitud.'],
+    ['maps_url', 'Link de Google Maps', true, '', 'Pega el link de Google Maps del terreno (Compartir → Copiar vínculo). El agente de ventas lo manda como ubicación y sale como 📍 MAPS en la tarjeta.'],
+    ['facebook_url', 'Link de Facebook', false, '', 'Opcional. Pega el link de la página de Facebook del proyecto; sale como enlace FACEBOOK en la tarjeta.'],
+    ['instagram_url', 'Link de Instagram', false, '', 'Opcional. Pega el link del perfil de Instagram del proyecto; sale como enlace INSTAGRAM en la tarjeta.'],
+    ['partida_number', 'Partida registral N.', true, '', 'Escribe el número de partida registral (SUNARP) del terreno, tal como figura en la copia literal. Se cita en los contratos de compraventa.'],
+    ['titular_name', 'Titular (vendedor en contratos)', true, '', 'Nombre completo del dueño del terreno, como en su DNI. Aparece como el vendedor en los contratos que genera el sistema.'],
+    ['titular_dni', 'DNI del titular', true, '', 'DNI del titular del terreno (8 dígitos). Va junto a su nombre en los contratos.'],
+    ['titular_phone', 'WhatsApp oficial', true, '', 'Número de WhatsApp oficial del proyecto, con código de país, ej. 51960487000. Se muestra en la ficha del contrato.'],
+    ['vista360_url', 'Link vista 360 (tour virtual)', false, '', 'Opcional. Pega el link del recorrido 360° o tour virtual del proyecto para tenerlo a mano en su ficha.'],
+    ['office_address', 'Direccion de oficina', true, 'span2', 'Dirección de la oficina de ventas. El agente de ventas la da como punto de encuentro para las visitas y sale en la tarjeta del proyecto.'],
   ]
 
   async function load() {
@@ -235,10 +236,10 @@ export default function Projects() {
     <form className="glass form-card" onSubmit={guardar}>
       <p><b>{edit === 'nuevo' ? 'NUEVO PROYECTO' : 'EDITAR PROYECTO'}</b> — todos los campos marcados son obligatorios.</p>
       <div className="form-grid">
-        {CAMPOS.map(([k, label, req, cls]) => (
+        {CAMPOS.map(([k, label, req, cls, ayuda]) => (
           <label key={k} className={cls || ''}>
             {label} {req && <b className="bad">*</b>}
-            <input value={f[k] ?? ''} required={req}
+            <input value={f[k] ?? ''} required={req} data-ayuda={ayuda}
               style={k.includes('url') ? { textTransform: 'none' } : {}}
               onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} />
           </label>
@@ -251,7 +252,7 @@ export default function Projects() {
                 className={`color-op ${(f.color || '').toLowerCase() === c.toLowerCase() ? 'on' : ''}`}
                 style={{ '--co': c }} onClick={() => setF(x => ({ ...x, color: c }))} />
             ))}
-            <input type="color" value={f.color || '#8fd16f'} title="Otro color"
+            <input type="color" value={f.color || '#8fd16f'} data-ayuda="Elige un color distinto a los de la paleta. Ese color identifica al proyecto en el menú izquierdo y en el selector de proyecto."
               onChange={e => setF(x => ({ ...x, color: e.target.value }))} className="color-libre" />
             {f.color && <button type="button" className="link-btn" onClick={() => setF(x => ({ ...x, color: '' }))}>quitar</button>}
           </div>
@@ -259,7 +260,7 @@ export default function Projects() {
         {/* la empresa: separa la lista de proyectos del menú en CENTURY y URBIS (sql/200) */}
         {'empresa' in (pcur || projects[0] || {}) && (
           <label>Empresa <span className="muted small">(agrupa la lista de proyectos del menú)</span>
-            <input list="empresas-proyecto" value={f.empresa || ''} placeholder="URBIS"
+            <input list="empresas-proyecto" value={f.empresa || ''} placeholder="URBIS" data-ayuda="Escribe o elige la empresa dueña de la marca: URBIS o CENTURY. Agrupa la lista de proyectos del menú; entre 2 y 40 letras, si lo dejas vacío queda URBIS."
               onChange={e => setF(x => ({ ...x, empresa: e.target.value }))} />
             <datalist id="empresas-proyecto">
               {[...new Set(['URBIS', 'CENTURY', ...projects.map(x => x.empresa).filter(Boolean)])].map(e => <option key={e} value={e} />)}
@@ -267,58 +268,58 @@ export default function Projects() {
           </label>
         )}
         <label>Partida / copia literal (PDF o foto) {edit === 'nuevo' && <b className="bad">*</b>}
-          <input type="file" accept="image/*,.pdf" onChange={e => setFLiteral(e.target.files[0] || null)} />
-          <input className="u-tt-n u-mt-4" value={f.copia_literal_note || ''} placeholder="nota / comentario del documento"
+          <input type="file" accept="image/*,.pdf" data-ayuda="Sube la copia literal o partida registral vigente (PDF o foto). Es obligatoria al crear el proyecto; si subes otra, reemplaza a la anterior." onChange={e => setFLiteral(e.target.files[0] || null)} />
+          <input className="u-tt-n u-mt-4" value={f.copia_literal_note || ''} placeholder="nota / comentario del documento" data-ayuda="Opcional. Anota algo sobre la partida, ej. de qué fecha es o qué falta tramitar."
             onChange={e => setF(x => ({ ...x, copia_literal_note: e.target.value }))} />
         </label>
         <label>Vencimiento de la partida <b className="bad">*</b>
-          <input type="date" value={f.copia_literal_expiry || ''} required
+          <input type="date" value={f.copia_literal_expiry || ''} required data-ayuda="Fecha en que vence la copia literal. Es obligatoria: con ella el chip PARTIDA se pone en ámbar 30 días antes y en rojo cuando ya venció."
             onChange={e => setF(x => ({ ...x, copia_literal_expiry: e.target.value }))} />
         </label>
         <label>Carta poder (si aplica)
-          <input type="file" accept="image/*,.pdf" onChange={e => setFPoder(e.target.files[0] || null)} />
-          <input className="u-tt-n u-mt-4" value={f.carta_poder_note || ''} placeholder="nota / comentario del documento"
+          <input type="file" accept="image/*,.pdf" data-ayuda="Solo si alguien firma con poder del titular: sube la carta poder (PDF o foto). Si la subes, la vigencia del poder se vuelve obligatoria." onChange={e => setFPoder(e.target.files[0] || null)} />
+          <input className="u-tt-n u-mt-4" value={f.carta_poder_note || ''} placeholder="nota / comentario del documento" data-ayuda="Opcional. Anota algo sobre la carta poder, ej. a quién se otorgó o ante qué notaría."
             onChange={e => setF(x => ({ ...x, carta_poder_note: e.target.value }))} />
         </label>
         <label>Vigencia del poder
-          <input type="date" value={f.poder_expiry || ''}
+          <input type="date" value={f.poder_expiry || ''} data-ayuda="Fecha hasta la que vale la carta poder. Obligatoria si hay carta poder; activa el chip PODER que avisa cuando está por vencer o vencido."
             onChange={e => setF(x => ({ ...x, poder_expiry: e.target.value }))} />
         </label>
         <p className="span2 u-m-800"><b>✍ CONTRATO CON PODER</b> — si se llena, al generar el contrato se elige: el de siempre (firma el titular) o el de su apoderado, que firma por él.</p>
         <label>Apoderado que firma (nombre)
-          <input value={f.representante_nombre || ''} placeholder="ej. JOSE MACEDO SANCHEZ"
+          <input value={f.representante_nombre || ''} placeholder="ej. JOSE MACEDO SANCHEZ" data-ayuda="Nombre completo del apoderado que firma por el titular. Si lo llenas, al generar el contrato se podrá elegir el formato “con poder”; vacío, ese formato no se ofrece."
             onChange={e => setF(x => ({ ...x, representante_nombre: e.target.value }))} />
         </label>
         <label>DNI del apoderado
-          <input value={f.representante_dni || ''}
+          <input value={f.representante_dni || ''} data-ayuda="DNI del apoderado (8 dígitos). Se usa en el contrato con poder."
             onChange={e => setF(x => ({ ...x, representante_dni: e.target.value }))} />
         </label>
         <label className="span2">Texto que va después de "debidamente representada por" (datos del apoderado y de su poder)
-          <textarea className="u-tt-n" rows={3} value={f.representante_texto || ''}
+          <textarea className="u-tt-n" rows={3} value={f.representante_texto || ''} data-ayuda="Texto que se pega en el contrato con poder justo después de “debidamente representada por”: datos del apoderado, su DNI, domicilio y la escritura del poder."
             placeholder="el Sr. ..., peruano, identificado con DNI N.º ..., con domicilio en ..., según otorgamiento de poder por escritura pública N.º ..."
             onChange={e => setF(x => ({ ...x, representante_texto: e.target.value }))} />
         </label>
         <label>Logo del proyecto (para el contrato) {pcur?.logo_url && <a className="u-tt-n" href={pcur.logo_url} target="_blank" rel="noreferrer">ver actual</a>}
-          <input type="file" accept="image/*" onChange={e => setFLogo(e.target.files[0] || null)} />
+          <input type="file" accept="image/*" data-ayuda="Sube el logo del proyecto en imagen (PNG o JPG). Se usa en el encabezado del contrato." onChange={e => setFLogo(e.target.files[0] || null)} />
         </label>
         <p className="span2 u-m-800"><b>📎 MATERIAL DEL BOT (WhatsApp)</b> — el agente lo envía en la conversación cuando el cliente pide plano, fotos o video.</p>
         <label>Plano actualizado (imagen o PDF) {pcur?.plano_url && <a className="u-tt-n" href={pcur.plano_url} target="_blank" rel="noreferrer">ver actual</a>}
-          <input type="file" accept="image/*,.pdf" onChange={e => setFPlano(e.target.files[0] || null)} />
+          <input type="file" accept="image/*,.pdf" data-ayuda="Sube el plano de lotes actualizado (imagen o PDF). El agente de WhatsApp lo envía cuando el cliente pide el plano." onChange={e => setFPlano(e.target.files[0] || null)} />
         </label>
         <label>Brochure (PDF o imagen) {pcur?.brochure_url && <a href={pcur.brochure_url} target="_blank" rel="noreferrer">ver actual</a>}
-          <input type="file" accept="image/*,.pdf" onChange={e => setFBrochure(e.target.files[0] || null)} />
+          <input type="file" accept="image/*,.pdf" data-ayuda="Sube el brochure del proyecto (PDF o imagen). El agente de WhatsApp lo comparte con los interesados." onChange={e => setFBrochure(e.target.files[0] || null)} />
         </label>
         <label>Foto 1 {pcur?.foto1_url && <a href={pcur.foto1_url} target="_blank" rel="noreferrer">ver</a>}
-          <input type="file" accept="image/*" onChange={e => setFFoto1(e.target.files[0] || null)} />
+          <input type="file" accept="image/*" data-ayuda="Sube una foto del proyecto (JPG o PNG). El agente de WhatsApp la envía cuando el cliente pide fotos." onChange={e => setFFoto1(e.target.files[0] || null)} />
         </label>
         <label>Foto 2 {pcur?.foto2_url && <a href={pcur.foto2_url} target="_blank" rel="noreferrer">ver</a>}
-          <input type="file" accept="image/*" onChange={e => setFFoto2(e.target.files[0] || null)} />
+          <input type="file" accept="image/*" data-ayuda="Sube una segunda foto del proyecto (JPG o PNG). El agente de WhatsApp la envía cuando el cliente pide fotos." onChange={e => setFFoto2(e.target.files[0] || null)} />
         </label>
         <label>Foto 3 {pcur?.foto3_url && <a href={pcur.foto3_url} target="_blank" rel="noreferrer">ver</a>}
-          <input type="file" accept="image/*" onChange={e => setFFoto3(e.target.files[0] || null)} />
+          <input type="file" accept="image/*" data-ayuda="Sube una tercera foto del proyecto (JPG o PNG). El agente de WhatsApp la envía cuando el cliente pide fotos." onChange={e => setFFoto3(e.target.files[0] || null)} />
         </label>
         <label>Video (MP4, máx. 15 MB) {pcur?.video_url && <a href={pcur.video_url} target="_blank" rel="noreferrer">ver</a>}
-          <input type="file" accept="video/mp4,video/*" onChange={e => setFVideo(e.target.files[0] || null)} />
+          <input type="file" accept="video/mp4,video/*" data-ayuda="Sube un video corto del proyecto en MP4, de 15 MB como máximo (límite de WhatsApp). El agente lo comparte cuando el cliente pide video." onChange={e => setFVideo(e.target.files[0] || null)} />
         </label>
       </div>
       {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
@@ -444,15 +445,15 @@ export default function Projects() {
             ))}
             {canEdit && (
               <div className="form-grid">
-                <label>Banco/billetera <input value={na.name || ''} onChange={e => setNa(x => ({ ...x, name: e.target.value }))} /></label>
+                <label>Banco/billetera <input value={na.name || ''} data-ayuda="Escribe el banco o la billetera, ej. BCP, BBVA, YAPE. Sin este nombre la cuenta no se agrega; queda como cuenta de cobro del proyecto." onChange={e => setNa(x => ({ ...x, name: e.target.value }))} /></label>
                 <label>Tipo
-                  <select value={na.type || 'bank'} onChange={e => setNa(x => ({ ...x, type: e.target.value }))}>
+                  <select value={na.type || 'bank'} data-ayuda="Elige BANCO si es una cuenta bancaria o BILLETERA DIGITAL si es Yape, Plin u otra app de pagos." onChange={e => setNa(x => ({ ...x, type: e.target.value }))}>
                     <option value="bank">BANCO</option><option value="digital_wallet">BILLETERA DIGITAL</option>
                   </select>
                 </label>
-                <label>N cuenta <input value={na.account_number || ''} onChange={e => setNa(x => ({ ...x, account_number: e.target.value }))} /></label>
-                <label>CCI <input value={na.cci || ''} onChange={e => setNa(x => ({ ...x, cci: e.target.value }))} /></label>
-                <label>Titular <input value={na.holder || ''} onChange={e => setNa(x => ({ ...x, holder: e.target.value }))} /></label>
+                <label>N cuenta <input value={na.account_number || ''} data-ayuda="Número de la cuenta o del celular de la billetera, tal como lo verá el cliente para depositar. Opcional." onChange={e => setNa(x => ({ ...x, account_number: e.target.value }))} /></label>
+                <label>CCI <input value={na.cci || ''} data-ayuda="Código de cuenta interbancario (20 dígitos), para transferencias desde otros bancos. Opcional." onChange={e => setNa(x => ({ ...x, cci: e.target.value }))} /></label>
+                <label>Titular <input value={na.holder || ''} data-ayuda="Nombre del titular de la cuenta, como figura en el banco. Se guarda en mayúsculas. Opcional." onChange={e => setNa(x => ({ ...x, holder: e.target.value }))} /></label>
                 <div><button className="btn-ghost" type="button" onClick={() => agregarCuenta(p.id)}>+ Agregar cuenta</button></div>
               </div>
             )}

@@ -22,6 +22,28 @@ function inicial(c) {
   return v
 }
 
+// Explicación al pasar el mouse (data-ayuda, components/AyudaCampos.jsx). Manda la que
+// pase quien llama: `ayudaMouse` (solo burbuja) o `ayuda` (que además sale escrita bajo
+// el campo). Si no viene ninguna, se arma con la etiqueta o el mensaje del diálogo y
+// una pista según el tipo de campo.
+const PISTA_TIPO = {
+  fecha: 'Elige la fecha en el calendario.',
+  monto: 'Escribe el monto en soles, sin S/ (ej. 150.50).',
+  numero: 'Escribe solo el número.',
+  largo: 'Puedes escribir varias líneas.',
+  opcion: 'Elige una opción de la lista.',
+  texto: 'Escribe el dato y acepta con Enter o con el botón.',
+}
+function textoAyuda(c, d) {
+  const propia = String(c.ayudaMouse || c.ayuda || '').trim()
+  if (propia) return propia
+  const pista = PISTA_TIPO[c.tipo] || PISTA_TIPO.texto
+  let base = String(c.etiqueta || d.mensaje || d.titulo || '').trim().replace(/\s+/g, ' ')
+  if (base.length > 150) base = base.slice(0, 147).trimEnd() + '…'
+  if (base && !/[.?!:…]$/.test(base)) base += '.'
+  return [base, c.obligatorio ? 'Es obligatorio.' : '', pista].filter(Boolean).join(' ')
+}
+
 function Dialogo({ d }) {
   const [vals, setVals] = useState(() => Object.fromEntries(d.campos.map(c => [c.clave, inicial(c)])))
   const [err, setErr] = useState('')
@@ -72,7 +94,7 @@ function Dialogo({ d }) {
 
   const campo = c => {
     const comun = {
-      'data-campo': c.clave, value: vals[c.clave], 'aria-label': c.etiqueta ? undefined : d.mensaje,
+      'data-campo': c.clave, 'data-ayuda': textoAyuda(c, d), value: vals[c.clave], 'aria-label': c.etiqueta ? undefined : d.mensaje,
       onChange: e => { setErr(''); setVals(v => ({ ...v, [c.clave]: e.target.value })) },
       placeholder: c.placeholder || undefined,
     }

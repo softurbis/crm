@@ -124,6 +124,7 @@ export default function Cartas() {
             </button>
           ))}
           <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar cliente, lote o N°…"
+            data-ayuda="Busca en las cartas de esta vista por nombre del cliente, lote, DNI o N° de carta."
             style={{ maxWidth: 240, textTransform: 'none' }} />
         </div>
         {cartas === null && <p className="muted">Cargando…</p>}
@@ -320,17 +321,18 @@ function CrearCarta({ saleId, onCerrar, onCreada }) {
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end', marginBottom: 8 }}>
             <label style={{ flex: '1 1 260px' }}>Tipo de carta
-              <select value={tpl} onChange={e => { const t = plantillas.find(x => x.id === e.target.value); if (t) elegir(t) }}>
+              <select value={tpl} onChange={e => { const t = plantillas.find(x => x.id === e.target.value); if (t) elegir(t) }}
+                data-ayuda="Elige la plantilla de carta (solo salen las activas). Al cambiarla se vuelve a llenar el texto con los datos del cliente y su plazo.">
                 {!plantillas.length && <option value="">— no hay plantillas —</option>}
                 {plantillas.map(t => <option key={t.id} value={t.id}>{t.nombre}{t.project_id ? '' : ' (general)'}</option>)}
               </select>
             </label>
             <label style={{ width: 130 }}>Plazo (días)
-              <input type="number" min="1" max="90" value={plazo} onChange={e => setPlazo(e.target.value)} />
+              <input type="number" min="1" max="90" value={plazo} onChange={e => setPlazo(e.target.value)} data-ayuda="Días que tiene el cliente para pagar, contados desde que se le entrega la carta (1 a 90). Si lo cambias, corrígelo también en el texto." />
             </label>
           </div>
           <label>El texto de la carta (lo puedes corregir antes de mandarlo a firmar)
-            <textarea className="carta-texto" value={texto} onChange={e => setTexto(e.target.value)} />
+            <textarea className="carta-texto" value={texto} onChange={e => setTexto(e.target.value)} data-ayuda="Texto de la carta ya llenado con los datos del cliente. Corrígelo antes de mandarlo a firmar; el membrete, la firma de la socia y el código se agregan solos al PDF." />
           </label>
           <p className="muted small u-tt-n">
             El membrete del proyecto, la firma de la socia y el código de verificación se agregan solos al PDF.
@@ -383,7 +385,7 @@ function DetalleCarta({ c, proyecto, profile, esFact, onCerrar, onCambio }) {
   }
 
   async function anular() {
-    const m = await pedir('¿Por qué se anula la carta N° ' + c.numero + '?', { tipo: 'largo', obligatorio: true, titulo: 'Anular carta', aceptar: 'Anular', peligro: true })
+    const m = await pedir('¿Por qué se anula la carta N° ' + c.numero + '?', { tipo: 'largo', obligatorio: true, titulo: 'Anular carta', aceptar: 'Anular', peligro: true, ayudaMouse: 'Explica por qué se anula esta carta de cobranza; es obligatorio y queda guardado con la carta anulada.' })
     if (m === null) return
     await rpc('carta_anular', { p_id: c.id, p_motivo: m }, '✅ Carta N° ' + c.numero + ' anulada.')
   }
@@ -423,7 +425,7 @@ function DetalleCarta({ c, proyecto, profile, esFact, onCerrar, onCambio }) {
 
         {/* ---- la hoja ---- */}
         {editando
-          ? <textarea className="carta-texto" value={texto} onChange={e => setTexto(e.target.value)} autoFocus />
+          ? <textarea className="carta-texto" value={texto} onChange={e => setTexto(e.target.value)} autoFocus data-ayuda="Corrige el texto de la carta mientras espera la firma de la socia. Se guarda con “Guardar el texto”; una vez firmada ya no se cambia." />
           : (
             <div className="carta-hoja">
               {c.cuerpo}
@@ -520,14 +522,14 @@ function EntregaPapel({ c, busy, rpc, onListo }) {
       <b>📄 Entrega en papel</b>
       <div className="u-d-f u-g-10 u-fwr u-mt-6">
         <label style={{ flex: '1 1 240px' }}>¿Quién la recibió?
-          <input className="u-tt-n" value={recibio} onChange={e => setRecibio(e.target.value)} placeholder="El titular, su esposa María…, nadie: bajo la puerta" />
+          <input className="u-tt-n" value={recibio} onChange={e => setRecibio(e.target.value)} placeholder="El titular, su esposa María…, nadie: bajo la puerta" data-ayuda="Quién recibió la carta en papel (mínimo 3 letras): el titular, un familiar con su nombre, o si se dejó bajo la puerta. Queda en el historial de la carta." />
         </label>
         <label style={{ width: 160 }}>Fecha
-          <input type="date" value={fecha} max={hoyPe()} onChange={e => setFecha(e.target.value)} />
+          <input type="date" value={fecha} max={hoyPe()} onChange={e => setFecha(e.target.value)} data-ayuda="Día en que se entregó la carta (no puede ser futuro). Desde esa fecha corren los días de plazo." />
         </label>
       </div>
       <label className="u-mt-6">Foto del cargo (la copia con la firma de quien la recibió)
-        <input type="file" accept="image/*,.pdf" onChange={e => setFoto(e.target.files[0] || null)} />
+        <input type="file" accept="image/*,.pdf" onChange={e => setFoto(e.target.files[0] || null)} data-ayuda="Foto o PDF del cargo: la copia de la carta con la firma de quien la recibió. Es la prueba de la entrega; si no la subes, te pide confirmar." />
       </label>
       <button className="btn-primary u-mt-8" disabled={busy || subiendo || recibio.trim().length < 3} onClick={guardar}>
         {subiendo ? 'Subiendo la foto…' : busy ? 'Guardando…' : 'Registrar la entrega'}</button>
@@ -564,14 +566,14 @@ function EnviarWsp({ c, proyecto, onCambio, onListo }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
         {tels.length > 1 && (
           <label>Número del cliente
-            <select value={tels.includes(tel) ? tel : ''} onChange={e => setTel(e.target.value)}>
+            <select value={tels.includes(tel) ? tel : ''} onChange={e => setTel(e.target.value)} data-ayuda="Elige uno de los celulares registrados del cliente, u “otro…” para escribir un número distinto abajo.">
               {tels.map(t => <option key={t} value={t}>{t}</option>)}
               <option value="">otro…</option>
             </select>
           </label>
         )}
         <label style={{ flex: '1 1 180px' }}>Celular
-          <input value={tel} onChange={e => setTel(e.target.value)} inputMode="tel" placeholder="9 dígitos" />
+          <input value={tel} onChange={e => setTel(e.target.value)} inputMode="tel" placeholder="9 dígitos" data-ayuda="Celular al que sale el PDF firmado por el WhatsApp del proyecto, 9 dígitos. Al enviarla, la carta cuenta como entregada." />
         </label>
         <button className="btn-primary" disabled={busy || String(tel).replace(/\D/g, '').length < 9} onClick={enviar}>{busy ? 'Preparando…' : 'Enviar'}</button>
       </div>
@@ -603,16 +605,17 @@ function Resultado({ c, busy, rpc, onListo }) {
       {r === 'acuerdo' && (
         <div className="u-d-f u-g-10 u-fwr">
           <label style={{ width: 170 }}>Pagará hasta el
-            <input type="date" value={fecha} onChange={e => setFecha(e.target.value)} />
+            <input type="date" value={fecha} onChange={e => setFecha(e.target.value)} data-ayuda="Fecha hasta la que el cliente se compromete a pagar en el acuerdo. Queda anotada en el resultado de la carta." />
           </label>
           <label style={{ width: 170 }}>Monto que se compromete
-            <input type="number" min="0" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} />
+            <input type="number" min="0" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} data-ayuda="Monto en soles que el cliente se compromete a pagar en el acuerdo. Solo se anota: el cronograma se cambia aparte en la ficha del lote." />
           </label>
         </div>
       )}
       {r && (
         <label className="u-mt-6">Nota{['otro', 'expropiar', 'acuerdo'].includes(r) ? ' (obligatoria)' : ''}
           <textarea className="u-tt-n" rows="2" value={nota} onChange={e => setNota(e.target.value)}
+            data-ayuda="Detalle del resultado: qué dijo el cliente o qué se acordó. Es obligatoria en acuerdo, expropiar y otro."
             placeholder={r === 'acuerdo' ? 'Ej: paga 2 cuotas el 30/10 y el resto en noviembre; se reprograma el cronograma' : ''} />
         </label>
       )}
@@ -655,26 +658,26 @@ function Plantillas({ pid, projects }) {
       <b>{ed.id ? 'Editar plantilla' : 'Nueva plantilla'}</b>
       <div className="u-d-f u-g-10 u-fwr u-mt-8">
         <label style={{ flex: '1 1 260px' }}>Nombre (tipo de carta)
-          <input className="u-tt-n" value={ed.nombre} onChange={e => setEd({ ...ed, nombre: e.target.value })} placeholder="Carta de requerimiento de pago" />
+          <input className="u-tt-n" value={ed.nombre} onChange={e => setEd({ ...ed, nombre: e.target.value })} placeholder="Carta de requerimiento de pago" data-ayuda="Nombre del tipo de carta (ej: Carta de requerimiento de pago). Es el que se elige en “Tipo de carta” al crear una nueva." />
         </label>
         <label style={{ flex: '1 1 200px' }}>Proyecto
-          <select value={ed.project_id || ''} onChange={e => setEd({ ...ed, project_id: e.target.value || null })}>
+          <select value={ed.project_id || ''} onChange={e => setEd({ ...ed, project_id: e.target.value || null })} data-ayuda="Proyecto que usa esta plantilla. “Todos los proyectos” la vuelve general: sirve para los que no tienen una propia.">
             <option value="">Todos los proyectos</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
         <label style={{ width: 120 }}>Plazo (días)
-          <input type="number" min="1" max="90" value={ed.plazo_dias} onChange={e => setEd({ ...ed, plazo_dias: e.target.value })} />
+          <input type="number" min="1" max="90" value={ed.plazo_dias} onChange={e => setEd({ ...ed, plazo_dias: e.target.value })} data-ayuda="Días de plazo que trae por defecto esta carta (1 a 90). Se puede cambiar en cada carta al crearla." />
         </label>
         <label style={{ width: 120, display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="checkbox" checked={ed.activa !== false} onChange={e => setEd({ ...ed, activa: e.target.checked })} style={{ width: 'auto' }} /> Activa
+          <input type="checkbox" checked={ed.activa !== false} onChange={e => setEd({ ...ed, activa: e.target.checked })} style={{ width: 'auto' }} data-ayuda="Marcada: la plantilla se puede elegir al crear cartas. Desmárcala para dejar de usarla sin borrarla." /> Activa
         </label>
       </div>
       <label>Resumen (se ve en la lista de cartas)
-        <input className="u-tt-n" value={ed.asunto || ''} onChange={e => setEd({ ...ed, asunto: e.target.value })} />
+        <input className="u-tt-n" value={ed.asunto || ''} onChange={e => setEd({ ...ed, asunto: e.target.value })} data-ayuda="Resumen corto de la carta, el que se ve en la lista de cartas (ej: Requerimiento de pago de cuotas vencidas)." />
       </label>
       <label>Texto de la carta
-        <textarea className="carta-texto" value={ed.cuerpo} onChange={e => setEd({ ...ed, cuerpo: e.target.value })} />
+        <textarea className="carta-texto" value={ed.cuerpo} onChange={e => setEd({ ...ed, cuerpo: e.target.value })} data-ayuda="Texto modelo de la carta. Escribe entre llaves los datos que se llenan solos, como {cliente} o {deuda}; mira la lista de abajo." />
       </label>
       <details style={{ margin: '6px 0' }}>
         <summary className="small">Datos que se llenan solos (escríbelos entre llaves)</summary>

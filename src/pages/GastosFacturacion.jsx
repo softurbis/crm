@@ -123,7 +123,7 @@ export default function GastosFacturacion() {
   // SUBIR LO QUE FALTA (sql/147, 14 oct): el RH o la factura (o uno más) y el voucher de un
   // gasto ya pagado que no lo tiene. Nunca reemplaza ni borra: eso es del superusuario.
   async function subirDoc(g, file, campo) {
-    const nota = await pedir(campo === 'receipt_url' ? 'N° del RH o de la factura (opcional, ej.: E001-9):' : 'Nota del voucher (opcional, ej.: BCP · OP 123456):', { valor: '' })
+    const nota = await pedir(campo === 'receipt_url' ? 'N° del RH o de la factura (opcional, ej.: E001-9):' : 'Nota del voucher (opcional, ej.: BCP · OP 123456):', { valor: '', ayudaMouse: 'Dato opcional que acompaña al archivo: el N° del RH o factura (ej. E001-9) o el banco y N° de operación del voucher. Se guarda en mayúsculas.' })
     if (nota === null) return
     try {
       const url = await upload((campo === 'receipt_url' ? 'gastos/rh/' : 'gastos/sustentos/') + g.id, file)
@@ -134,7 +134,10 @@ export default function GastosFacturacion() {
     } catch (e) { setMsg({ ok: false, t: e.message || String(e) }) }
   }
   const subirBtn = (g, campo, texto, cls) => (
-    <label className={'upload-btn ' + (cls || '')} style={{ fontSize: 12 }}>{texto}
+    <label className={'upload-btn ' + (cls || '')} style={{ fontSize: 12 }}
+      data-ayuda={campo === 'receipt_url'
+        ? 'Sube el RH o la factura de quien recibió el dinero (foto o PDF). Te pide el N° del comprobante, opcional (ej. E001-9). Se agrega sin borrar lo ya subido.'
+        : 'Sube el voucher del pago de este gasto ya pagado (foto o PDF). Te pide una nota opcional, ej. BCP · OP 123456.'}>{texto}
       <input type="file" accept="image/*,.pdf" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) subirDoc(g, f, campo) }} />
     </label>
   )
@@ -241,12 +244,14 @@ export default function GastosFacturacion() {
 
       <div className="toolbar">
         {proyectos.length > 1 && (
-          <select value={proy} onChange={e => setProy(e.target.value)}>
+          <select value={proy} onChange={e => setProy(e.target.value)}
+            data-ayuda="Filtra los gastos por proyecto. Con “todos mis proyectos” ves los gastos de todos los proyectos que tienes asignados.">
             <option value="todos">TODOS MIS PROYECTOS</option>
             {proyectos.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         )}
-        <select value={fest} onChange={e => setFest(e.target.value)}>
+        <select value={fest} onChange={e => setFest(e.target.value)}
+          data-ayuda="Filtra por en qué va cada gasto: sin pagar, por pagar (falta el voucher), por firmar, por aprobar, hoja en papel por subir, pagados, pagados sin RH o rechazados.">
           {ESTADOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
         {filtrada.length > 0 && <button className="btn-ghost" onClick={imprimirLista}>🖨 Imprimir {filtrada.length === 1 ? 'esta' : 'las ' + filtrada.length}</button>}

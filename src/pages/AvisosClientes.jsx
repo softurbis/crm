@@ -323,7 +323,7 @@ export function ClientesYAvisos() {
         <span className="muted small" style={{ alignSelf: 'center' }}>|</span>
         {[['todos', 'Reciben y no'], ['si', '✅ Sí se les escribe'], ['no', '🚫 No se les escribe']].map(([v, t]) => <button key={v} className={`chip ${recibe === v ? 'on' : ''}`} onClick={() => setRecibe(v)}>{t}</button>)}
         {proyectos.length > 1 && (
-          <select value={proy} onChange={e => setProy(e.target.value)}>
+          <select data-ayuda="Muestra solo un proyecto (⏸ = tiene avisos o agente apagados). Al elegir uno aparecen sus interruptores y el botón de número propio." value={proy} onChange={e => setProy(e.target.value)}>
             <option value="todos">Todos los proyectos</option>
             {proyectos.map(([id, n]) => <option key={id} value={id}>{n}{cfgDe(id).avisos && cfgDe(id).agente ? '' : ' ⏸'}</option>)}
           </select>
@@ -350,7 +350,7 @@ export function ClientesYAvisos() {
         })()}
         <span className="muted small" style={{ alignSelf: 'center' }}>|</span>
         {[['todos', 'Todo'], ['agente', '🤖 Con agente'], ['respondio', '✅ Respondió'], ['sin_respuesta', '⏳ Sin respuesta'], ['revisar', '🚦 Por revisar']].map(([v, t]) => <button key={v} className={`chip ${resp === v ? 'on' : ''}`} onClick={() => setResp(v)}>{t}</button>)}
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Nombre, lote (A1, G-7), celular…" style={{ flex: '1 1 220px', maxWidth: 360 }} />
+        <input data-ayuda="Busca por nombre, lote (A1, G-7), celular o proyecto. No importan las tildes ni mayúsculas." value={q} onChange={e => setQ(e.target.value)} placeholder="Nombre, lote (A1, G-7), celular…" style={{ flex: '1 1 220px', maxWidth: 360 }} />
       </div>
 
       {verNumero && fNum && proy !== 'todos' && (
@@ -360,10 +360,10 @@ export function ClientesYAvisos() {
             Sus avisos y el agente salen por este número, con esta marca y con sus propias plantillas. El número tiene que estar en la <b>misma cuenta de WhatsApp de Meta</b> que el 960 (conectado por C-Soft). Vacío = sale por el 960 como Urbis Group.
           </p>
           <div className="form-grid">
-            <label>Identificador del número en Meta (phone_number_id)<input value={fNum.phone_number_id} onChange={e => setFNum(f => ({ ...f, phone_number_id: e.target.value }))} placeholder="575708528962509" disabled={!puede} /></label>
-            <label>Número visible (51 + 9 dígitos)<input value={fNum.numero} onChange={e => setFNum(f => ({ ...f, numero: e.target.value }))} placeholder="51987654321" disabled={!puede} /></label>
-            <label>Marca (cómo se presenta)<input value={fNum.marca} onChange={e => setFNum(f => ({ ...f, marca: e.target.value }))} placeholder="Century Proyectos Inmobiliarios" disabled={!puede} /></label>
-            <label>Prefijo de sus plantillas en Meta<input value={fNum.plantilla_prefijo} onChange={e => setFNum(f => ({ ...f, plantilla_prefijo: e.target.value }))} placeholder="century_cobranza" disabled={!puede} /></label>
+            <label>Identificador del número en Meta (phone_number_id)<input data-ayuda="Identificador del número en Meta (phone_number_id), solo dígitos. Vacío = el proyecto sale por el 960 como Urbis Group." value={fNum.phone_number_id} onChange={e => setFNum(f => ({ ...f, phone_number_id: e.target.value }))} placeholder="575708528962509" disabled={!puede} /></label>
+            <label>Número visible (51 + 9 dígitos)<input data-ayuda="Número que ve el cliente, 51 + 9 dígitos (ej. 51987654321). Debe estar en la misma cuenta de WhatsApp de Meta que el 960." value={fNum.numero} onChange={e => setFNum(f => ({ ...f, numero: e.target.value }))} placeholder="51987654321" disabled={!puede} /></label>
+            <label>Marca (cómo se presenta)<input data-ayuda="Nombre con el que se presentan los avisos y el agente de este proyecto (ej. Century Proyectos Inmobiliarios)." value={fNum.marca} onChange={e => setFNum(f => ({ ...f, marca: e.target.value }))} placeholder="Century Proyectos Inmobiliarios" disabled={!puede} /></label>
+            <label>Prefijo de sus plantillas en Meta<input data-ayuda="Prefijo de las plantillas de este número en Meta (ej. century_cobranza). Mientras no estén aprobadas, los avisos del proyecto no salen." value={fNum.plantilla_prefijo} onChange={e => setFNum(f => ({ ...f, plantilla_prefijo: e.target.value }))} placeholder="century_cobranza" disabled={!puede} /></label>
           </div>
           <p className="muted small" style={{ margin: '.4rem 0' }}>Las plantillas con ese prefijo se crean una vez con <code>node cobranza_meta.js crear_plantillas century</code> y Meta las aprueba; mientras no estén aprobadas, los avisos de este proyecto no salen.</p>
           <div className="u-d-f u-g-8">
@@ -400,7 +400,7 @@ export function ClientesYAvisos() {
         <div className="glass table-wrap">
           <table>
             <thead><tr>
-              {puede && <th style={{ width: 28 }}><input type="checkbox" checked={todasVisibles} onChange={toggleTodas} title="Seleccionar todo lo que se ve" /></th>}
+              {puede && <th style={{ width: 28 }}><input data-ayuda="Marca o desmarca todas las filas que se ven con el filtro actual, para cambiarlas juntas (avisos o agente)." type="checkbox" checked={todasVisibles} onChange={toggleTodas} title="Seleccionar todo lo que se ve" /></th>}
               <th>Tipo</th><th>Proyecto · lote</th><th>Nombre</th><th>Celular</th>
               <th>Próximo aviso</th><th>Último aviso · ¿respondió?</th><th>Seguimiento</th><th>Agente</th><th>¿Avisos?</th>
             </tr></thead>
@@ -463,7 +463,7 @@ function FilaConGrupo({ f, grupo, puede, busy, cols, marcado, onSel, onMarcar, o
     <>
       {grupo && <tr><td colSpan={cols} style={{ background: 'rgba(255,255,255,.04)', fontWeight: 700, letterSpacing: '.3px' }}>🏗️ {grupo}</td></tr>}
       <tr style={!f.recibe ? { opacity: .6 } : undefined}>
-        {puede && <td><input type="checkbox" checked={marcado} onChange={onSel} /></td>}
+        {puede && <td><input data-ayuda="Selecciona esta fila para cambiarla junto con otras: sí o no escribirle, agente ON u OFF." type="checkbox" checked={marcado} onChange={onSel} /></td>}
         <td className="small u-nw">
           {f.tipo === 'cliente'
             ? <span className="badge" style={{ background: '#5fd38d' }}>Cliente</span>
@@ -623,28 +623,28 @@ function PanelSeguimiento({ f, puede, setMsg, cerrar, alGuardar, onAgente }) {
               <div className="chips" style={{ margin: '.4rem 0' }}>
                 {Object.entries(RESULTADOS).map(([k, [ic, t]]) => <button key={k} className={`chip ${n.resultado === k ? 'on' : ''}`} onClick={() => setN(x => ({ ...x, resultado: k }))}>{ic} {t}</button>)}
               </div>
-              <textarea className="u-w-100 u-tt-n" value={n.nota} onChange={e => setN(x => ({ ...x, nota: e.target.value }))} rows={2}
+              <textarea data-ayuda="Qué se habló con el cliente o qué pasó. Es obligatoria si eliges “nota”; queda en el historial de seguimiento." className="u-w-100 u-tt-n" value={n.nota} onChange={e => setN(x => ({ ...x, nota: e.target.value }))} rows={2}
                 placeholder={n.resultado === 'no_contesta' ? 'Ej. llamé 2 veces, no contesta (opcional)' : n.resultado === 'numero_equivocado' ? 'Quién contestó / qué número es el correcto (opcional)' : 'Qué se habló'} />
               {conFecha && (
                 <div className="u-d-f u-g-8 u-fwr u-mt-6">
                   <label className="small">{n.resultado === 'promesa' ? 'Pagará el' : 'Pagó el'}{' '}
-                    <input type="date" value={n.fecha} min={n.resultado === 'promesa' ? hoy : undefined} max={n.resultado === 'pago' ? hoy : undefined} onChange={e => setN(x => ({ ...x, fecha: e.target.value }))} />
+                    <input data-ayuda="Promesa: fecha en que dijo que pagará (de hoy en adelante), queda en Promesas. Pago: fecha en que pagó (hasta hoy)." type="date" value={n.fecha} min={n.resultado === 'promesa' ? hoy : undefined} max={n.resultado === 'pago' ? hoy : undefined} onChange={e => setN(x => ({ ...x, fecha: e.target.value }))} />
                   </label>
                   <label className="small">Monto S/{' '}
-                    <input type="number" min="0" step="0.01" value={n.monto} onChange={e => setN(x => ({ ...x, monto: e.target.value }))} style={{ width: 110 }} />
+                    <input data-ayuda="Monto en soles, sin S/ (ej. 450). En una promesa es lo que dijo que pagará; si subes voucher es obligatorio." type="number" min="0" step="0.01" value={n.monto} onChange={e => setN(x => ({ ...x, monto: e.target.value }))} style={{ width: 110 }} />
                   </label>
                 </div>
               )}
               {n.resultado === 'pago' && (
                 <div className="u-mt-6">
-                  <label className="btn-ghost u-cp u-d-ib">
+                  <label className="btn-ghost u-cp u-d-ib" data-ayuda="Sube la foto o PDF del voucher que mandó el cliente. Pide monto y fecha, y queda en Por validar; recién al aprobarlo suma en Cuotas.">
                     📎 {archivo ? archivo.name : 'Subir voucher (foto o PDF)'}
                     <input className="u-d-n" type="file" accept="image/*,application/pdf" onChange={e => { setArchivo(e.target.files?.[0] || null); e.target.value = '' }} />
                   </label>
                   {archivo && (
                     <div className="u-d-f u-g-8 u-fwr u-mt-6">
-                      <input value={n.op} onChange={e => setN(x => ({ ...x, op: e.target.value }))} placeholder="N° de operación" style={{ flex: '1 1 140px' }} />
-                      <input value={n.banco} onChange={e => setN(x => ({ ...x, banco: e.target.value }))} placeholder="Banco / billetera" style={{ flex: '1 1 140px' }} />
+                      <input data-ayuda="Número de operación del voucher. Se guarda con el pago para validarlo en Por validar." value={n.op} onChange={e => setN(x => ({ ...x, op: e.target.value }))} placeholder="N° de operación" style={{ flex: '1 1 140px' }} />
+                      <input data-ayuda="Banco o billetera desde donde pagó el cliente (ej. BCP, Yape)." value={n.banco} onChange={e => setN(x => ({ ...x, banco: e.target.value }))} placeholder="Banco / billetera" style={{ flex: '1 1 140px' }} />
                     </div>
                   )}
                   <p className="muted small" style={{ margin: '.3rem 0 0' }}>Con voucher queda en <b>Por validar</b>: se aprueba ahí y recién suma en Cuotas.</p>
@@ -676,12 +676,12 @@ function PanelSeguimiento({ f, puede, setMsg, cerrar, alGuardar, onAgente }) {
         <div className="form-card">
           <b className="small">✍️ Mensaje propio de este cliente</b>
           <label className="small u-d-b u-mt-6">Instrucciones para el agente
-            <textarea className="u-w-100 u-tt-n" value={instr} disabled={!puede} onChange={e => setInstr(e.target.value)} rows={3}
+            <textarea data-ayuda="Lo que el agente debe tener en cuenta con este cliente (ej. “paga los días 30, no insistir antes”). Las lee antes de contestarle; el cliente no las ve." className="u-w-100 u-tt-n" value={instr} disabled={!puede} onChange={e => setInstr(e.target.value)} rows={3}
               placeholder='Ej. "Tiene acuerdo de pagar los días 30, no insistir antes." · "No mencionar el contrato." · "Tratarlo de usted."' />
           </label>
           <p className="muted small" style={{ margin: '.2rem 0 .6rem' }}>El agente las lee antes de contestarle a este cliente. No se las muestra al cliente.</p>
           <label className="small u-d-b">Texto del próximo aviso
-            <textarea className="u-w-100 u-tt-n" value={texto} disabled={!puede} onChange={e => setTexto(e.target.value)} rows={3}
+            <textarea data-ayuda="Texto que reemplaza al próximo aviso, una sola vez. Sale tal cual solo si el cliente escribió en las últimas 24 h; si no, sale la plantilla. Vacío = plantilla." className="u-w-100 u-tt-n" value={texto} disabled={!puede} onChange={e => setTexto(e.target.value)} rows={3}
               placeholder="Vacío = sale la plantilla de siempre." />
           </label>
           <p className="muted small" style={{ margin: '.2rem 0 .6rem' }}>

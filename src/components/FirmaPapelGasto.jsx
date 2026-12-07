@@ -83,15 +83,18 @@ export function SubirHojaFirmada({ gasto: g, onCerrar, onHecho, onImprimir }) {
             <p className="small u-tt-n u-m-006"><b>¿Qué firmas tiene la hoja?</b></p>
             {faltan.map(l => (
               <label key={l} className="inline-check u-d-f u-g-8 u-ai-fs u-m-008 u-tt-n">
-                <input type="checkbox" checked={lados.includes(l)} onChange={e => marcar(l, e.target.checked)} />
+                <input type="checkbox" checked={lados.includes(l)} onChange={e => marcar(l, e.target.checked)}
+                  data-ayuda="Márcalo si la hoja que subes tiene la firma a mano de esta persona: al subirla, esa firma queda puesta. La aprobación (derecha) no va sin la firma de la izquierda." />
                 <span><b>{personaDe(g, l)}</b><br /><span className="muted small">{LADO[l].t} — {LADO[l].sub}</span></span>
               </label>
             ))}
             <label className="u-mt-6">Foto o PDF de la hoja firmada
-              <input type="file" accept="image/*,.pdf" onChange={e => setFile(e.target.files[0] || null)} />
+              <input type="file" accept="image/*,.pdf" onChange={e => setFile(e.target.files[0] || null)}
+                data-ayuda="Sube la foto o el PDF de la constancia impresa ya firmada a mano. Revisa que se lean las firmas, los nombres y el monto: esta hoja cuenta como la firma." />
             </label>
             <label>Nota (opcional)
-              <input className="u-tt-n" value={nota} onChange={e => setNota(e.target.value)} placeholder="Ej.: firmó en su casa el martes" />
+              <input className="u-tt-n" value={nota} onChange={e => setNota(e.target.value)} placeholder="Ej.: firmó en su casa el martes"
+                data-ayuda="Comentario opcional sobre la hoja firmada (dónde o cuándo se firmó). Se guarda junto con el registro de la firma." />
             </label>
             {err && <p className="error">{err}</p>}
             <div className="u-d-f u-g-8 u-mt-10 u-fwr">
@@ -175,10 +178,12 @@ export function CambiarFirma({ gasto: g, proyecto, opcionesPersonas = [], onCerr
                 <div className="form-grid u-m0">
                   <label>¿Quién firma la hoja?
                     <input list="personas-cambiar-firma" value={nombre} placeholder={g.sender || 'JOSE MACEDO SANCHEZ'}
+                      data-ayuda="Nombre completo de quien firma a mano la hoja como REMITENTE (quien entrega el dinero). Su firma en papel es la aprobación. Si lo eliges de la lista, el DNI se llena solo."
                       onChange={e => { const v = e.target.value, d = dniDe(v); setNombre(v); if (d) setDni(d) }} />
                   </label>
                   <label>DNI
-                    <input value={dni} inputMode="numeric" onChange={e => setDni(e.target.value)} />
+                    <input value={dni} inputMode="numeric" onChange={e => setDni(e.target.value)}
+                      data-ayuda="DNI de quien firma la hoja (8 dígitos). Sale debajo de su firma como REMITENTE." />
                   </label>
                   <datalist id="personas-cambiar-firma">
                     {opcionesPersonas.map(([n, d]) => <option key={n} value={n}>{d ? 'DNI ' + d : ''}</option>)}

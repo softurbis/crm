@@ -175,7 +175,7 @@ function Pases({ puede, profile, setMsg }) {
   return (
     <>
       <div className="toolbar">
-        <label className="inline-check"><input type="checkbox" checked={verPruebas} onChange={e => setVerPruebas(e.target.checked)} /> Ver las pruebas</label>
+        <label className="inline-check"><input data-ayuda="Marcado: muestra solo los pases que salieron de Probar Bot (pruebas). Desmarcado: solo los pases reales." type="checkbox" checked={verPruebas} onChange={e => setVerPruebas(e.target.checked)} /> Ver las pruebas</label>
       </div>
       <p className="hint u-tt-n">
         {abiertos.length
@@ -359,32 +359,32 @@ function Proyectos({ puede, profile, setMsg }) {
           <p className="u-mb-4"><b>Quién atiende</b></p>
           <div className="form-grid">
             <label>Los que escriben a este proyecto
-              <select value={f.modo} onChange={campo('modo')} disabled={!puede}>
+              <select data-ayuda="Bot de siempre: atiende el bot. Solo en Probar Bot: el agente responde únicamente en pruebas. Sin bot: el agente contesta a todos desde el primer mensaje." value={f.modo} onChange={campo('modo')} disabled={!puede}>
                 {Object.entries(MODOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
               </select>
             </label>
-            <label>Nombre del asesor <span className="muted small">(el agente lo nombra al pasar)</span><input className="u-tt-n" value={f.asesor_nombre} onChange={campo('asesor_nombre')} disabled={!puede} /></label>
-            <label>Celular del asesor <span className="muted small">(le llegan los pases, solo por Telegram)</span><input value={f.asesor_phone} onChange={campo('asesor_phone')} disabled={!puede} placeholder="51987654321" /></label>
+            <label>Nombre del asesor <span className="muted small">(el agente lo nombra al pasar)</span><input data-ayuda="Nombre del asesor que recibe los pases. El agente lo menciona al cliente cuando le pasa la conversación." className="u-tt-n" value={f.asesor_nombre} onChange={campo('asesor_nombre')} disabled={!puede} /></label>
+            <label>Celular del asesor <span className="muted small">(le llegan los pases, solo por Telegram)</span><input data-ayuda="Celular del asesor, 51 + 9 dígitos (ej. 51987654321). Ahí le llegan los pases por Telegram. Obligatorio si el agente atiende el proyecto." value={f.asesor_phone} onChange={campo('asesor_phone')} disabled={!puede} placeholder="51987654321" /></label>
           </div>
           {!manualDe(sel) && f.modo !== 'bot' && <p className="small error u-tt-n">⚠ Este proyecto no tiene manual: el agente solo tendría la ficha de la landing. Cárgalo en 📘 Manual.</p>}
 
           <p className="u-mb-4"><b>Cómo se arma la cuota</b></p>
           <div className="form-grid">
-            <label>Número de cuotas<input type="number" min="1" max="120" value={f.cuotas} onChange={campo('cuotas')} disabled={!puede} /></label>
+            <label>Número de cuotas<input data-ayuda="En cuántas cuotas mensuales (1 a 120) se divide el saldo después de la inicial. Con esto el agente calcula la cuota que ofrece." type="number" min="1" max="120" value={f.cuotas} onChange={campo('cuotas')} disabled={!puede} /></label>
             <label>Redondeo de la cuota (hacia arriba)
-              <select value={f.redondeo_cuota} onChange={campo('redondeo_cuota')} disabled={!puede}>
+              <select data-ayuda="A qué se redondea la cuota hacia arriba: céntimo, décimo o sol entero. La diferencia se descuenta de la última cuota." value={f.redondeo_cuota} onChange={campo('redondeo_cuota')} disabled={!puede}>
                 <option value="0.01">Al céntimo (S/0.01)</option>
                 <option value="0.1">Al décimo (S/0.10)</option>
                 <option value="1">Al sol (S/1)</option>
               </select>
             </label>
-            <label>Separación (S/)<input type="number" min="0" value={f.separacion} onChange={campo('separacion')} disabled={!puede} /></label>
+            <label>Separación (S/)<input data-ayuda="Monto de la separación que el agente informa para reservar el lote, en soles, sin S/ (ej. 100)." type="number" min="0" value={f.separacion} onChange={campo('separacion')} disabled={!puede} /></label>
           </div>
 
           <p className="u-mb-4"><b>Escalonamiento</b> <span className="muted small">(el agente solo lo explica si el cliente pregunta si va a subir)</span></p>
           <div className="form-grid">
-            <label>Sube por m² con cada meta (S/)<input type="number" min="0" value={f.subida_m2} onChange={campo('subida_m2')} disabled={!puede} /></label>
-            <label>Siguiente meta<input className="u-tt-n" value={f.siguiente_meta} onChange={campo('siguiente_meta')} disabled={!puede} placeholder="la construcción del pozo de agua" /></label>
+            <label>Sube por m² con cada meta (S/)<input data-ayuda="Cuántos soles sube el precio por m² al cumplirse cada meta del proyecto. El agente solo lo explica si el cliente pregunta. 0 = no sube." type="number" min="0" value={f.subida_m2} onChange={campo('subida_m2')} disabled={!puede} /></label>
+            <label>Siguiente meta<input data-ayuda="La próxima obra del proyecto tras la cual sube el precio (ej. “la construcción del pozo de agua”). El agente la nombra al explicar el escalonamiento." className="u-tt-n" value={f.siguiente_meta} onChange={campo('siguiente_meta')} disabled={!puede} placeholder="la construcción del pozo de agua" /></label>
           </div>
           {sube > 0 && (
             <p className="small muted u-tt-n">
@@ -393,7 +393,7 @@ function Proyectos({ puede, profile, setMsg }) {
           )}
 
           <label className="u-d-b u-mt-8">Lotes que NO se ofrecen <span className="muted small">(separados por coma: G-5, H-10)</span>
-            <input className="u-w-100" value={f.no_ofrecer} onChange={campo('no_ofrecer')} disabled={!puede} />
+            <input data-ayuda="Lotes que el agente no debe ofrecer aunque estén disponibles, separados por coma (ej. G-5, H-10). Acepta “Mz G Lt 5” o “G5”." className="u-w-100" value={f.no_ofrecer} onChange={campo('no_ofrecer')} disabled={!puede} />
           </label>
           {noEstan.length > 0 && <p className="small muted u-tt-n">No están disponibles hoy (no cambia nada): {noEstan.join(', ')}</p>}
 
@@ -586,25 +586,25 @@ function Manual({ cfg, puede, profile, setMsg }) {
             {cambiado && <span className="small error">● cambios sin guardar</span>}
           </div>
           <div className="form-grid">
-            <label>Título<input className="u-tt-n" value={f.titulo} onChange={e => setF(x => ({ ...x, titulo: e.target.value }))} disabled={!puede} /></label>
+            <label>Título<input data-ayuda="Nombre del manual para reconocerlo en la lista (ej. “Manual de venta Praderas v5”). Si cargas un Word y está vacío, toma el nombre del archivo." className="u-tt-n" value={f.titulo} onChange={e => setF(x => ({ ...x, titulo: e.target.value }))} disabled={!puede} /></label>
           </div>
           <p className="small" style={{ margin: '8px 0 4px' }}><b>Sirve a</b></p>
           <div className="u-d-f u-g-12 u-fwr">
             {conBot.map(p => (
               <label key={p.id} className="inline-check">
-                <input type="checkbox" disabled={!puede} checked={f.proyectos.includes(p.id)}
+                <input data-ayuda="Marca los proyectos que usan este manual. El agente lo lee al atender a quienes escriben por esos proyectos." type="checkbox" disabled={!puede} checked={f.proyectos.includes(p.id)}
                   onChange={e => setF(x => ({ ...x, proyectos: e.target.checked ? [...x.proyectos, p.id] : x.proyectos.filter(id => id !== p.id) }))} /> {p.name}
               </label>
             ))}
           </div>
           {puede && (
             <div className="u-d-f u-g-6 u-fwr u-mt-10 u-ai-c">
-              <button className="btn-ghost" disabled={leyendo} onClick={() => archivo.current?.click()}>{leyendo ? 'Leyendo el Word…' : '📄 Cargar desde Word (.docx)'}</button>
+              <button className="btn-ghost" disabled={leyendo} onClick={() => archivo.current?.click()} data-ayuda="Elige un archivo Word .docx (no .doc) y su texto reemplaza al del manual; las tablas quedan fila por fila. Revísalo y dale Guardar manual.">{leyendo ? 'Leyendo el Word…' : '📄 Cargar desde Word (.docx)'}</button>
               <input className="u-d-n" ref={archivo} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={deWord} />
               <span className="small muted">o pega el texto abajo</span>
             </div>
           )}
-          <textarea rows="24" value={f.texto} readOnly={!puede} onChange={e => setF(x => ({ ...x, texto: e.target.value }))}
+          <textarea data-ayuda="Texto del manual: rol del agente, entorno, respuestas a objeciones, lo prohibido. Las cifras (precio, inicial, cuota) siempre salen de la base." rows="24" value={f.texto} readOnly={!puede} onChange={e => setF(x => ({ ...x, texto: e.target.value }))}
             style={{ width: '100%', marginTop: 8, textTransform: 'none', fontFamily: 'inherit' }}
             placeholder={'El manual de ventas: el rol del agente, qué debe entender el cliente, el entorno, las respuestas a objeciones, lo prohibido…\n\nLas tablas de precios pueden ir, pero las cifras que dice el agente salen siempre de la base.'} />
           {puede && (
@@ -654,7 +654,7 @@ function Resultados({ cfg }) {
         El experimento solo corre en los proyectos que siguen con bot: de cada 10 leads que piden asesor, algunos los atiende el agente. Los proyectos sin bot no entran aquí.
       </p>
       <div className="toolbar u-fwr u-g-8">
-        <label className="small">Desde <input type="date" value={desde} onChange={e => setDesde(e.target.value)} /></label>
+        <label className="small">Desde <input data-ayuda="Cuenta solo los leads repartidos desde esta fecha. Vacío = desde el inicio del experimento." type="date" value={desde} onChange={e => setDesde(e.target.value)} /></label>
         <button className="btn-ghost" onClick={cargar}>Actualizar</button>
       </div>
       {error && <p className="error">ERROR: {error}</p>}
@@ -708,7 +708,7 @@ function Leads() {
   return (
     <>
       <div className="toolbar">
-        <label className="inline-check"><input type="checkbox" checked={verPruebas} onChange={e => setVerPruebas(e.target.checked)} /> Ver las pruebas</label>
+        <label className="inline-check"><input data-ayuda="Marcado: muestra solo los leads de prueba del agente (de Probar Bot). Desmarcado: solo los leads reales." type="checkbox" checked={verPruebas} onChange={e => setVerPruebas(e.target.checked)} /> Ver las pruebas</label>
       </div>
       {!lista.length && <p className="hint">{verPruebas ? 'No hay pruebas.' : 'El agente todavía no atiende leads reales.'}</p>}
       {lista.length > 0 && (
@@ -792,24 +792,24 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
       <form className="glass form-card u-mxw-n" onSubmit={guardarForm}>
         <p><b>El agente</b></p>
         <div className="form-grid">
-          <label>Nombre con el que se presenta <span className="muted small">(vacío = "del equipo de ventas")</span><input className="u-tt-n" value={f.nombre_agente || ''} onChange={campo('nombre_agente')} disabled={!puede} /></label>
+          <label>Nombre con el que se presenta <span className="muted small">(vacío = "del equipo de ventas")</span><input data-ayuda="Nombre con el que el agente se presenta a los clientes (ej. “Lucía”). Vacío = se presenta como “del equipo de ventas”." className="u-tt-n" value={f.nombre_agente || ''} onChange={campo('nombre_agente')} disabled={!puede} /></label>
           <label>Modelo
-            <select value={f.modelo} onChange={campo('modelo')} disabled={!puede}>
+            <select data-ayuda="Modelo de Claude que usa el agente: Opus es el más capaz y caro, Haiku el más barato. Cambia el costo por respuesta." value={f.modelo} onChange={campo('modelo')} disabled={!puede}>
               {MODELOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
           </label>
           <label>Esfuerzo al pensar <span className="muted small">(Haiku lo ignora)</span>
-            <select value={f.esfuerzo} onChange={campo('esfuerzo')} disabled={!puede}>
+            <select data-ayuda="Cuánto piensa el agente antes de responder: bajo es más rápido y barato, alto razona mejor. Haiku lo ignora." value={f.esfuerzo} onChange={campo('esfuerzo')} disabled={!puede}>
               <option value="low">Bajo: más rápido y barato</option>
               <option value="medium">Medio</option>
               <option value="high">Alto (recomendado para empezar)</option>
             </select>
           </label>
-          <label>Contesta desde (Lima)<input type="time" value={f.hora_inicio} onChange={campo('hora_inicio')} disabled={!puede} /></label>
-          <label>…hasta<input type="time" value={f.hora_fin} onChange={campo('hora_fin')} disabled={!puede} /></label>
-          <label>Espera antes de contestar: mínimo (seg)<input type="number" min="0" max="300" value={f.lectura_min_seg} onChange={campo('lectura_min_seg')} disabled={!puede} /></label>
-          <label>…máximo (seg)<input type="number" min="0" max="600" value={f.lectura_max_seg} onChange={campo('lectura_max_seg')} disabled={!puede} /></label>
-          <label>Celular del dueño <span className="muted small">(alarmas del agente)</span><input value={f.aviso_phone || ''} onChange={campo('aviso_phone')} disabled={!puede} placeholder="51924947651" /></label>
+          <label>Contesta desde (Lima)<input data-ayuda="Hora de Lima desde la que el agente contesta. Lo que llega fuera de horario lo contesta al abrir." type="time" value={f.hora_inicio} onChange={campo('hora_inicio')} disabled={!puede} /></label>
+          <label>…hasta<input data-ayuda="Hora de Lima hasta la que el agente contesta. Lo que llega después lo contesta al abrir." type="time" value={f.hora_fin} onChange={campo('hora_fin')} disabled={!puede} /></label>
+          <label>Espera antes de contestar: mínimo (seg)<input data-ayuda="Segundos mínimos que espera antes de contestar, para parecer una persona. La espera real se elige al azar entre el mínimo y el máximo." type="number" min="0" max="300" value={f.lectura_min_seg} onChange={campo('lectura_min_seg')} disabled={!puede} /></label>
+          <label>…máximo (seg)<input data-ayuda="Segundos máximos de espera antes de contestar. Si es menor que el mínimo, se guarda igual al mínimo." type="number" min="0" max="600" value={f.lectura_max_seg} onChange={campo('lectura_max_seg')} disabled={!puede} /></label>
+          <label>Celular del dueño <span className="muted small">(alarmas del agente)</span><input data-ayuda="Celular del dueño, 51 + 9 dígitos (ej. 51924947651). Ahí llegan las alarmas del agente. Si lo dejas vacío, se usa el 51924947651." value={f.aviso_phone || ''} onChange={campo('aviso_phone')} disabled={!puede} placeholder="51924947651" /></label>
         </div>
         <p className="small muted u-tt-n">
           Para parecer una persona: espera un rato al azar antes de contestar (y si el cliente sigue escribiendo, espera a que termine), muestra "escribiendo…" según el largo del mensaje y parte las respuestas en mensajes cortos.
@@ -817,19 +817,19 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
         </p>
 
         <label className="u-mt-10 u-d-b">Indicaciones para el agente <span className="muted small">(mandan sobre el manual: una oferta de este mes CONFIRMADA, un cambio de horario de visitas, qué no decir…)</span>
-          <textarea className="u-tt-n" rows="6" value={f.notas || ''} onChange={campo('notas')} disabled={!puede}
+          <textarea data-ayuda="Indicaciones que mandan sobre el manual: una oferta del mes confirmada, cambios de horario de visitas, qué no decir. Una idea por línea." className="u-tt-n" rows="6" value={f.notas || ''} onChange={campo('notas')} disabled={!puede}
             placeholder={'Ej: Las visitas salen de la oficina de Pucallpa a las 9 y a las 3.\nEste sábado la oficina está cerrada.'} />
         </label>
 
         <p className="u-mt-16"><b>Experimento contra el supervisor</b> <span className="muted small">(solo proyectos que siguen con bot)</span></p>
         <label className="inline-check" style={{ display: 'flex', margin: '6px 0' }}>
-          <input type="checkbox" disabled={!puede} checked={!!cfg.activo} onChange={e => interruptor(e.target.checked)} />
+          <input data-ayuda="Marcado: en los proyectos que siguen con bot, parte de los leads que piden asesor los atiende el agente en vez del supervisor, para comparar resultados." type="checkbox" disabled={!puede} checked={!!cfg.activo} onChange={e => interruptor(e.target.checked)} />
           🧪 Repartir los leads que piden asesor entre el agente y el supervisor
         </label>
         <div className="form-grid">
-          <label>De cada 10 leads, cuántos al agente<input type="number" min="0" max="10" value={f.ia_por_cada_10} onChange={campo('ia_por_cada_10')} disabled={!puede} /></label>
-          <label>Encargado de sus visitas (sale en Visitas)<input value={f.encargado_nombre || ''} onChange={campo('encargado_nombre')} disabled={!puede} placeholder="CESAR" /></label>
-          <label>Punto de encuentro para las visitas<input className="u-tt-n" value={f.punto_encuentro || ''} onChange={campo('punto_encuentro')} disabled={!puede} /></label>
+          <label>De cada 10 leads, cuántos al agente<input data-ayuda="De cada 10 leads que piden asesor, cuántos (0 a 10) atiende el agente; el resto va al supervisor. Solo aplica con el experimento prendido." type="number" min="0" max="10" value={f.ia_por_cada_10} onChange={campo('ia_por_cada_10')} disabled={!puede} /></label>
+          <label>Encargado de sus visitas (sale en Visitas)<input data-ayuda="Nombre de quien lleva las visitas que agenda el agente (ej. CESAR). Sale como encargado en la pantalla Visitas." value={f.encargado_nombre || ''} onChange={campo('encargado_nombre')} disabled={!puede} placeholder="CESAR" /></label>
+          <label>Punto de encuentro para las visitas<input data-ayuda="Lugar donde se encuentran con el cliente para la visita (ej. “oficina de Pucallpa”). El agente lo dice al agendar." className="u-tt-n" value={f.punto_encuentro || ''} onChange={campo('punto_encuentro')} disabled={!puede} /></label>
         </div>
         {puede && <button className="btn-primary u-mt-10">Guardar configuración</button>}
       </form>

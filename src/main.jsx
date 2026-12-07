@@ -8,6 +8,7 @@ import App from './App'
 import { AuthProvider } from './context/AuthContext'
 import { ProjectProvider } from './context/ProjectContext'
 import Dialogos from './components/Dialogos'
+import AyudaCampos from './components/AyudaCampos'
 import './styles/global.css'
 import { aplicarPreferencias } from './components/Preferencias'
 
@@ -51,6 +52,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       {/* avisos, confirmaciones y pedidos de datos de TODO el panel (lib/dialogos.js):
           va aquí, por fuera de las rutas, para cubrir también el login y las públicas */}
       <Dialogos />
+      {/* la explicación de cada campo al pasar el mouse (data-ayuda="…"): todo el panel */}
+      <AyudaCampos />
     </BrowserRouter>
   </React.StrictMode>
 )

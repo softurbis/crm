@@ -7,7 +7,9 @@ import { consultarDoc } from '../lib/consultaDoc'
 // extranjería (9 a 12 dígitos) se acepta, pero el nombre se escribe a mano.
 export const dniValido = v => /^[0-9]{8,12}$/.test(String(v || '').replace(/\D/g, ''))
 
-export default function CampoDni({ valor, onCambio, onNombre, autoFocus }) {
+const AYUDA_DNI = 'Escribe el DNI de la persona (8 dígitos, sin espacios). Al completar los 8 dígitos el sistema busca su nombre en RENIEC y llena el nombre solo. Un carné de extranjería (9 a 12 dígitos) se acepta, pero el nombre va a mano.'
+
+export default function CampoDni({ valor, onCambio, onNombre, autoFocus, ayuda = AYUDA_DNI }) {
   const [estado, setEstado] = useState(null)   // null | { t, ok }
   const ultimo = useRef('')
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function CampoDni({ valor, onCambio, onNombre, autoFocus }) {
   return (
     <label>DNI (obligatorio)
       <input inputMode="numeric" value={valor || ''} required autoFocus={autoFocus}
-        placeholder="8 dígitos" pattern="[0-9 ]{8,14}" title="DNI de 8 dígitos (o carné de extranjería)"
+        placeholder="8 dígitos" pattern="[0-9 ]{8,14}" title="DNI de 8 dígitos (o carné de extranjería)" data-ayuda={ayuda}
         onChange={e => onCambio(e.target.value)} />
       {estado && <span className={'small u-tt-n ' + (estado.ok ? 'muted' : 'warn')}>{estado.t}</span>}
     </label>

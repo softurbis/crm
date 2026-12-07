@@ -149,9 +149,9 @@ function EnviosDelDia({ setMsg }) {
     <>
       <div className="toolbar">
         <h2 style={{ margin: 0, flex: 1, fontSize: '1.05rem' }}>📨 Envíos del día</h2>
-        <label className="small">Día <input type="date" value={dia} onChange={e => setDia(e.target.value)} max={hoyLima()} /></label>
+        <label className="small">Día <input data-ayuda="Elige el día a revisar: salen los avisos de cobranza que se enviaron ese día, si llegaron y si el cliente respondió. No acepta días futuros." type="date" value={dia} onChange={e => setDia(e.target.value)} max={hoyLima()} /></label>
         {dias.length > 0 && (
-          <select value={dias.some(d => d.dia === dia) ? dia : ''} onChange={e => e.target.value && setDia(e.target.value)} title="Días con envíos (últimos 60)">
+          <select value={dias.some(d => d.dia === dia) ? dia : ''} onChange={e => e.target.value && setDia(e.target.value)} data-ayuda="Atajo: lista los días de los últimos 60 que tuvieron envíos, con la cantidad de avisos. Elige uno para saltar a ese día.">
             <option value="">días con envíos…</option>
             {dias.map(d => <option key={d.dia} value={d.dia}>{fCorta(d.dia)} · {d.n}</option>)}
           </select>
@@ -190,7 +190,7 @@ function EnviosDelDia({ setMsg }) {
       )}
       {filas && filas.length > 0 && (
         <div className="chips">
-          <select value={proy} onChange={e => setProy(e.target.value)}>
+          <select data-ayuda="Filtra la lista de avisos de abajo a un solo proyecto. El resumen de arriba siempre muestra todo el día." value={proy} onChange={e => setProy(e.target.value)}>
             <option value="todos">Todos los proyectos</option>
             {proyectos.map(([id, n]) => <option key={id || 'sin'} value={id}>{n}</option>)}
           </select>
@@ -307,7 +307,7 @@ function Consumo({ cfg, puede, setMsg, recargar }) {
     <>
       <div className="toolbar">
         <h2 style={{ margin: 0, flex: 1, fontSize: '1.05rem' }}>💲 Consumo de mensajes</h2>
-        <label className="small">Mes <input type="month" value={mes} max={mesLima()} onChange={e => setMes(e.target.value)} /></label>
+        <label className="small">Mes <input data-ayuda="Elige el mes a calcular: cuenta las plantillas, textos y mensajes de clientes de ese mes y estima cuánto va costando (Meta + IA)." type="month" value={mes} max={mesLima()} onChange={e => setMes(e.target.value)} /></label>
         <button className="btn-ghost" onClick={cargar}>↻</button>
       </div>
       <p className="muted small" style={{ margin: '-.4rem 0 .8rem', textTransform: 'none' }}>
@@ -358,8 +358,8 @@ function Consumo({ cfg, puede, setMsg, recargar }) {
         </details>
       )}
       <div className="glass" style={{ padding: '.8rem 1rem', display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end', textTransform: 'none' }}>
-        <label className="small">Tarifa por plantilla (US$)<input type="number" step="0.001" min="0" value={tarifa} onChange={e => setTarifa(e.target.value)} disabled={!puede} style={{ width: 110 }} /></label>
-        <label className="small">Tipo de cambio (S/ por US$)<input type="number" step="0.01" min="1" value={tc} onChange={e => setTc(e.target.value)} disabled={!puede} style={{ width: 110 }} /></label>
+        <label className="small">Tarifa por plantilla (US$)<input data-ayuda="Lo que cobra Meta por cada plantilla, en dólares (ej. 0.02). Es de referencia para el estimado; con “Guardar tarifa” queda guardada para todos." type="number" step="0.001" min="0" value={tarifa} onChange={e => setTarifa(e.target.value)} disabled={!puede} style={{ width: 110 }} /></label>
+        <label className="small">Tipo de cambio (S/ por US$)<input data-ayuda="Soles por cada dólar (ej. 3.75). Solo sirve para mostrar el estimado en soles; se guarda junto con la tarifa." type="number" step="0.01" min="1" value={tc} onChange={e => setTc(e.target.value)} disabled={!puede} style={{ width: 110 }} /></label>
         {puede && <button className="btn-ghost" onClick={guardarTarifa}>Guardar tarifa</button>}
         <span className="muted small">IA: Claude Haiku, US$ {PRECIO.in}/M tokens de entrada, US$ {PRECIO.out}/M de salida.</span>
       </div>
@@ -493,12 +493,13 @@ function TarjetaPago({ r, puede, abierto, abrir, alTerminar }) {
   }
 
   async function rechazar(avisar) {
-    const motivo = await pedir('¿Por qué se rechaza este voucher? (queda en bitácora' + (avisar ? '; el mensaje al cliente se arma con esto' : ', el cliente no lo ve') + ')', { tipo: 'largo', obligatorio: true })
+    const motivo = await pedir('¿Por qué se rechaza este voucher? (queda en bitácora' + (avisar ? '; el mensaje al cliente se arma con esto' : ', el cliente no lo ve') + ')', { tipo: 'largo', obligatorio: true, ayudaMouse: 'Motivo del rechazo del voucher (mínimo 4 letras), ej. foto borrosa o monto no coincide. Queda en la bitácora.' })
     if (!motivo || motivo.trim().length < 4) return
     let aviso = null
     if (avisar) {
       aviso = await pedir('Mensaje para el cliente (Cancelar = rechazar sin avisar):', {
         tipo: 'largo', aceptar: 'Rechazar y enviar',
+        ayudaMouse: 'Mensaje que se le enviará al cliente al rechazar su voucher. Puedes corregirlo; si cancelas, se rechaza sin avisarle.',
         valor: `Hola ${nombre || ''}, no pudimos validar su voucher: ${motivo.trim()}. ¿Nos envía una foto más clara o el comprobante correcto? Gracias.`,
       })
     } else if (!await confirmar('¿Rechazar este voucher SIN avisarle al cliente? (queda solo en la bitácora)', { titulo: 'Rechazar internamente' })) return
@@ -560,32 +561,32 @@ function TarjetaPago({ r, puede, abierto, abrir, alTerminar }) {
         {puede && abierto && (
           <div className="form-grid u-mt-8">
             <label>Lote
-              <select value={f.sale} onChange={campo('sale')}>
+              <select data-ayuda="Elige el lote al que se aplica este pago. Salen las ventas en proceso o pagadas del cliente; si tiene una sola en proceso se elige sola." value={f.sale} onChange={campo('sale')}>
                 <option value="">- elegir -</option>
                 {ventas.map(v => <option key={v.id} value={v.id}>{loteDe(v)} · {v.lot?.project?.name}{v.status === 'pagado' ? ' (ya pagado)' : ''}</option>)}
               </select>
             </label>
-            <label>Monto S/<input type="number" step="0.01" value={f.monto} onChange={campo('monto')} /></label>
-            <label>Fecha del pago<input type="date" value={f.fecha} max={hoyLima()} onChange={campo('fecha')} /></label>
-            <label>N° de operación<input className="u-tt-n" value={f.op} onChange={campo('op')} /></label>
+            <label>Monto S/<input data-ayuda="Monto real del voucher, en soles, sin S/ (ej. 450.00). Se aplica desde la cuota pendiente más antigua y no puede superar la deuda del lote." type="number" step="0.01" value={f.monto} onChange={campo('monto')} /></label>
+            <label>Fecha del pago<input data-ayuda="Fecha en que el cliente pagó, según el voucher. Con esa fecha queda registrado el pago en Cuotas; no puede ser futura." type="date" value={f.fecha} max={hoyLima()} onChange={campo('fecha')} /></label>
+            <label>N° de operación<input data-ayuda="Número de operación que figura en el voucher. Corrígelo si el agente lo leyó mal; queda guardado con el pago." className="u-tt-n" value={f.op} onChange={campo('op')} /></label>
             <label>Tipo
-              <select value={f.tipo} onChange={campo('tipo')}>{TIPOS_OP.map(t => <option key={t}>{t}</option>)}</select>
+              <select data-ayuda="Cómo pagó: transferencia, depósito en ventanilla o agente, billetera digital (Yape, Plin…) o “por confirmar” si no está claro." value={f.tipo} onChange={campo('tipo')}>{TIPOS_OP.map(t => <option key={t}>{t}</option>)}</select>
             </label>
             <label>Banco de origen <span className="muted small">(con qué pagó)</span>
-              <select value={f.origen} onChange={campo('origen')}>
+              <select data-ayuda="Banco o billetera desde donde pagó el cliente (el que sale en el voucher). Se guarda con el pago registrado." value={f.origen} onChange={campo('origen')}>
                 <option value="">- elegir -</option>
                 {opcionesBanco(f.origen).map(b => <option key={b}>{b}</option>)}
               </select>
             </label>
             <label>Cuenta destino (la que recibió)
-              <select value={f.cuenta} onChange={campo('cuenta')}>
+              <select data-ayuda="Cuenta del proyecto que recibió el dinero. Salen solo las cuentas activas del proyecto del lote; puedes dejarla sin especificar." value={f.cuenta} onChange={campo('cuenta')}>
                 <option value="">- sin especificar -</option>
                 {cuentas.map(c => <option key={c.id} value={c.id}>{c.name}{c.account_number ? ' · ' + c.account_number : ''}</option>)}
               </select>
             </label>
-            <label className="span2">Observación (opcional)<input value={f.obs} onChange={campo('obs')} /></label>
+            <label className="span2">Observación (opcional)<input data-ayuda="Nota interna opcional que queda junto al pago registrado (ej. “pagó con dos vouchers”). El cliente no la ve." value={f.obs} onChange={campo('obs')} /></label>
             <label className="span2">Mensaje al cliente si eliges "Aprobar y avisar"{!ventana && <span className="warn"> · ventana de 24 h cerrada: no se puede enviar</span>}
-              <textarea className="u-tt-n" rows="2" value={f.aviso} onChange={campo('aviso')} disabled={!ventana} />
+              <textarea data-ayuda="Mensaje que le llega al cliente por WhatsApp si usas “Aprobar y avisar”. Solo se puede mandar si el cliente escribió en las últimas 24 h." className="u-tt-n" rows="2" value={f.aviso} onChange={campo('aviso')} disabled={!ventana} />
             </label>
             <div className="span2 small u-tt-n">
               {reparto.partes.length
@@ -658,7 +659,7 @@ function Promesas({ puede, setMsg }) {
                   {/* 29 oct: el texto largo se envuelve dentro de su columna (antes se montaba sobre las de al lado) */}
                   <td className="small" style={{ textTransform: 'none', whiteSpace: 'normal', minWidth: 220, maxWidth: 420, lineHeight: 1.35 }}>{p.texto_cliente || '—'}{p.origen === 'secretaria' ? ' (secretaria)' : ''}</td>
                   <td className="u-nw">
-                    <input type="number" min="0" max="15" disabled={!puede} defaultValue={p.avisar_dias_antes ?? ''} placeholder="config" style={{ width: 80, minWidth: 80 }}
+                    <input data-ayuda="Cuántos días antes de la fecha prometida se le recuerda al cliente (0 a 15). Vacío = usa lo de Configuración. Se guarda al salir del campo." type="number" min="0" max="15" disabled={!puede} defaultValue={p.avisar_dias_antes ?? ''} placeholder="config" style={{ width: 80, minWidth: 80 }}
                       onBlur={e => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== (p.avisar_dias_antes ?? null)) cambiar(p, { avisar_dias_antes: v }, 'RECORDATORIO AJUSTADO') }} /> días
                   </td>
                   <td className="small u-nw">{p.aviso_enviado_at ? '✅ ' + fHora(p.aviso_enviado_at) : 'pendiente'}</td>
@@ -829,7 +830,7 @@ function VincularChat({ chat, puede, nombre, setMsg, alTerminar }) {
             <>
               <p className="muted small" style={{ margin: '4px 0' }}>Pregúntale su nombre o DNI y vincúlalo a su ficha. Desde ahí el sistema lo reconoce siempre.</p>
               <div className="u-d-f u-g-6">
-                <input className="u-f1" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar cliente por nombre, DNI o celular…" />
+                <input data-ayuda="Escribe al menos 3 letras del nombre, o 6 o más dígitos del DNI o celular. Luego toca “Vincular” en el cliente correcto para unir este chat a su ficha." className="u-f1" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar cliente por nombre, DNI o celular…" />
                 {cambiar && <button className="btn-ghost" onClick={() => setCambiar(false)}>Cancelar</button>}
               </div>
               {res.map(c => (
@@ -842,7 +843,7 @@ function VincularChat({ chat, puede, nombre, setMsg, alTerminar }) {
               {!esLead && (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 8, paddingTop: 6, borderTop: '1px dashed rgba(255,255,255,.12)' }}>
                   <span className="small">¿No es cliente sino un interesado?</span>
-                  <select className="u-fs-12" value={proy} onChange={e => setProy(e.target.value)}>
+                  <select data-ayuda="Proyecto por el que pregunta el interesado. Al pasarlo a ventas se le avisa por Telegram al asesor de ese proyecto." className="u-fs-12" value={proy} onChange={e => setProy(e.target.value)}>
                     <option value="">— proyecto —</option>
                     {proys.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
@@ -927,7 +928,7 @@ function Conversaciones({ puede, profile, setMsg }) {
   return (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'stretch' }}>
       <div className="glass" style={{ flex: '1 1 260px', maxWidth: 380, maxHeight: '72vh', overflowY: 'auto', padding: 8 }}>
-        <select className="u-w-100 u-mb-6" value={filtro} onChange={e => setFiltro(e.target.value)}>
+        <select data-ayuda="Filtra las conversaciones: todas, las que atiende la secretaria, las que atiende el agente o las de nombre de usuario que falta vincular a un cliente." className="u-w-100 u-mb-6" value={filtro} onChange={e => setFiltro(e.target.value)}>
           <option value="todos">Todas ({chats.length})</option>
           <option value="humano">👩 Para la secretaria ({paraSecretaria})</option>
           <option value="agente">🤖 Con el agente</option>
@@ -974,7 +975,7 @@ function Conversaciones({ puede, profile, setMsg }) {
               : puede && (ventanaAbierta(chat)
               ? (
                 <form className="u-d-f u-g-6 u-mt-6" onSubmit={enviar}>
-                  <input className="u-f1 u-tt-n" value={txt} onChange={e => setTxt(e.target.value)} placeholder="Escribir al cliente (el agente se calla en este chat)" />
+                  <input data-ayuda="Mensaje que le llega al cliente por WhatsApp como de la secretaria. Al escribir desde aquí el agente se calla en este chat." className="u-f1 u-tt-n" value={txt} onChange={e => setTxt(e.target.value)} placeholder="Escribir al cliente (el agente se calla en este chat)" />
                   <button className="btn-primary">Enviar</button>
                 </form>
               )
@@ -1046,7 +1047,7 @@ function Probar({ puede, vivo, setMsg }) {
       </p>
       <div className="glass form-card u-mxw-n">
         <label>Cliente
-          <input value={q} onChange={e => { setQ(e.target.value); setCli(null) }} placeholder="Busca por nombre (mínimo 3 letras)" />
+          <input data-ayuda="Escribe al menos 3 letras del nombre y elige al cliente. La prueba usa sus datos reales, pero no se le envía nada por WhatsApp." value={q} onChange={e => { setQ(e.target.value); setCli(null) }} placeholder="Busca por nombre (mínimo 3 letras)" />
         </label>
         {!cli && opciones.map(c => (
           <div key={c.id} className="small" style={{ padding: '4px 0', cursor: 'pointer' }} onClick={() => { setCli(c); setQ(c.full_name) }}>
@@ -1064,9 +1065,9 @@ function Probar({ puede, vivo, setMsg }) {
           </div>
           <Burbujas msgs={msgs} />
           <form className="u-d-f u-g-6 u-mt-6 u-fwr" onSubmit={enviarTxt}>
-            <input value={txt} onChange={e => setTxt(e.target.value)} placeholder='Ej: "cuánto debo", "no podré pagar el 30, pago el 15"' style={{ flex: 1, minWidth: 200, textTransform: 'none' }} />
+            <input data-ayuda="Escribe como si fueras el cliente y el agente responde con sus datos reales. Es solo una prueba: nada sale por WhatsApp." value={txt} onChange={e => setTxt(e.target.value)} placeholder='Ej: "cuánto debo", "no podré pagar el 30, pago el 15"' style={{ flex: 1, minWidth: 200, textTransform: 'none' }} />
             <button className="btn-primary">Enviar</button>
-            <label className="btn-ghost u-cp">{subiendo ? 'Subiendo…' : '📷 Voucher'}
+            <label className="btn-ghost u-cp" data-ayuda="Sube una foto o PDF de voucher como si lo mandara el cliente, para ver cómo lo lee el agente. Es de prueba: no aparece en “Por validar”.">{subiendo ? 'Subiendo…' : '📷 Voucher'}
               <input type="file" accept="image/*,.pdf" hidden disabled={subiendo} onChange={e => e.target.files[0] && subir(e.target.files[0])} />
             </label>
           </form>
@@ -1155,11 +1156,11 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
       <div className="glass form-card u-mxw-n">
         <p><b>Interruptores</b></p>
         <label className="inline-check" style={{ display: 'flex', margin: '6px 0' }}>
-          <input type="checkbox" disabled={!puede} checked={!!cfg.agente_activo} onChange={e => interruptor('agente_activo', e.target.checked)} />
+          <input data-ayuda="Marcado: el agente IA contesta a todos los clientes que escriben al número de cobranza. Desmarcado: no contesta nadie automáticamente." type="checkbox" disabled={!puede} checked={!!cfg.agente_activo} onChange={e => interruptor('agente_activo', e.target.checked)} />
           🤖 <b>Agente</b>: contesta a los clientes que escriben al número de cobranza
         </label>
         <label className="inline-check" style={{ display: 'flex', margin: '6px 0' }}>
-          <input type="checkbox" disabled={!puede} checked={!!cfg.avisos_activos} onChange={e => interruptor('avisos_activos', e.target.checked)} />
+          <input data-ayuda="Marcado: salen solas las plantillas de recordatorio y pago vencido a la hora configurada. Necesita al menos un nombre de plantilla guardado." type="checkbox" disabled={!puede} checked={!!cfg.avisos_activos} onChange={e => interruptor('avisos_activos', e.target.checked)} />
           📨 <b>Avisos</b>: plantillas automáticas antes y después del vencimiento
         </label>
         <p className="small muted u-tt-n">
@@ -1172,45 +1173,45 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
       <form className="glass form-card u-mxw-n" onSubmit={guardarForm}>
         <p><b>Avisos y promesas</b></p>
         <div className="form-grid">
-          <label>Recordatorio: días ANTES de vencer (0 = "vence hoy")<input value={f.dias_antes} onChange={campo('dias_antes')} disabled={!puede} placeholder="3, 0" /></label>
-          <label>Pago vencido: días DESPUÉS de la cuota más antigua<input value={f.dias_despues} onChange={campo('dias_despues')} disabled={!puede} placeholder="2, 5" /></label>
-          <label>Pago vencido: después, repetir cada (días)<input type="number" min="1" value={f.repetir_cada} onChange={campo('repetir_cada')} disabled={!puede} /></label>
-          <label>Hora de envío (Lima)<input type="time" value={f.hora_avisos} onChange={campo('hora_avisos')} disabled={!puede} /></label>
-          <label>Tope de avisos por día<input type="number" min="0" value={f.tope_diario} onChange={campo('tope_diario')} disabled={!puede} /></label>
-          <label>Promesa: recordar N días antes<input type="number" min="0" max="15" value={f.promesa_avisar_dias} onChange={campo('promesa_avisar_dias')} disabled={!puede} /></label>
-          <label>Promesa: el agente acepta hasta (días)<input type="number" min="1" max="120" value={f.promesa_max_dias} onChange={campo('promesa_max_dias')} disabled={!puede} /></label>
-          <label>Idioma de las plantillas<input className="u-tt-n" value={f.plantilla_idioma || ''} onChange={campo('plantilla_idioma')} disabled={!puede} /></label>
-          <label>Número de cobranzas (el 960 de Praderas, único para todos los proyectos; solo informativo)<input value={f.numero_cobranza || ''} onChange={campo('numero_cobranza')} disabled={!puede} placeholder="51960487000" /></label>
+          <label>Recordatorio: días ANTES de vencer (0 = "vence hoy")<input data-ayuda="Días antes del vencimiento en que sale el recordatorio, separados por coma (ej. 3, 0). El 0 manda el aviso “vence hoy”." value={f.dias_antes} onChange={campo('dias_antes')} disabled={!puede} placeholder="3, 0" /></label>
+          <label>Pago vencido: días DESPUÉS de la cuota más antigua<input data-ayuda="Días después de la cuota vencida más antigua en que sale el aviso de pago vencido, separados por coma (ej. 2, 5)." value={f.dias_despues} onChange={campo('dias_despues')} disabled={!puede} placeholder="2, 5" /></label>
+          <label>Pago vencido: después, repetir cada (días)<input data-ayuda="Pasados los días de la lista anterior, cada cuántos días se repite el aviso de pago vencido mientras siga debiendo." type="number" min="1" value={f.repetir_cada} onChange={campo('repetir_cada')} disabled={!puede} /></label>
+          <label>Hora de envío (Lima)<input data-ayuda="Hora de Lima a la que empiezan a salir los avisos automáticos del día." type="time" value={f.hora_avisos} onChange={campo('hora_avisos')} disabled={!puede} /></label>
+          <label>Tope de avisos por día<input data-ayuda="Máximo de avisos que se envían en un día. Déjalo por debajo de 250, el límite de Meta mientras el negocio no esté verificado." type="number" min="0" value={f.tope_diario} onChange={campo('tope_diario')} disabled={!puede} /></label>
+          <label>Promesa: recordar N días antes<input data-ayuda="Cuántos días antes de la fecha prometida se le recuerda al cliente su promesa de pago (0 a 15). En Promesas se puede ajustar cada una." type="number" min="0" max="15" value={f.promesa_avisar_dias} onChange={campo('promesa_avisar_dias')} disabled={!puede} /></label>
+          <label>Promesa: el agente acepta hasta (días)<input data-ayuda="Plazo máximo, en días, que el agente acepta cuando un cliente promete pagar más adelante (1 a 120)." type="number" min="1" max="120" value={f.promesa_max_dias} onChange={campo('promesa_max_dias')} disabled={!puede} /></label>
+          <label>Idioma de las plantillas<input data-ayuda="Código de idioma con que Meta aprobó las plantillas (ej. es). Debe coincidir con el de Meta. Vacío = es." className="u-tt-n" value={f.plantilla_idioma || ''} onChange={campo('plantilla_idioma')} disabled={!puede} /></label>
+          <label>Número de cobranzas (el 960 de Praderas, único para todos los proyectos; solo informativo)<input data-ayuda="Número de cobranza, 51 + 9 dígitos (ej. 51960487000). Es solo informativo: no cambia desde qué número salen los mensajes." value={f.numero_cobranza || ''} onChange={campo('numero_cobranza')} disabled={!puede} placeholder="51960487000" /></label>
         </div>
         <p className="small muted u-tt-n">Meta pone un tope de 250 conversaciones iniciadas por día mientras el negocio no esté verificado: deja el tope por debajo.</p>
 
         {'avisos_dias_habiles' in cfg && <>
           <label className="inline-check" style={{ display: 'flex', margin: '10px 0 4px' }}>
-            <input type="checkbox" disabled={!puede} checked={!!f.avisos_dias_habiles} onChange={e => setF(x => ({ ...x, avisos_dias_habiles: e.target.checked }))} />
+            <input data-ayuda="Marcado: no salen avisos sábados, domingos, feriados ni después de las 8 p.m. (Ley 29571); lo que tocaba esos días sale el siguiente día hábil." type="checkbox" disabled={!puede} checked={!!f.avisos_dias_habiles} onChange={e => setF(x => ({ ...x, avisos_dias_habiles: e.target.checked }))} />
             📅 <b>Solo días hábiles</b>: ni sábados, ni domingos, ni feriados, ni después de las 8 p.m.
           </label>
           <p className="small muted u-tt-n u-mt-0">
             Es la ley, no una preferencia: el art. 62 de la Ley 29571 considera cobranza abusiva comunicarse esos días u horas. Lo que le tocaba a un cliente el sábado sale el lunes.
           </p>
           <label>Feriados <span className="muted small">(YYYY-MM-DD separados por coma — hay que actualizarlos cada año)</span>
-            <textarea className="u-tt-n" rows="2" value={f.feriados || ''} onChange={campo('feriados')} disabled={!puede} placeholder="2026-12-25, 2027-01-01" />
+            <textarea data-ayuda="Fechas sin avisos, en formato AAAA-MM-DD separadas por coma (ej. 2026-12-25, 2027-01-01). Actualízalas cada año; las mal escritas se ignoran." className="u-tt-n" rows="2" value={f.feriados || ''} onChange={campo('feriados')} disabled={!puede} placeholder="2026-12-25, 2027-01-01" />
           </label>
         </>}
 
         <p><b>Nombres de las plantillas aprobadas en Meta</b> <span className="muted small">(exactos; vacío = ese aviso no sale)</span></p>
         <div className="form-grid">
-          <label>1 · Recordatorio<input className="u-tt-n" value={f.plantilla_recordatorio || ''} onChange={campo('plantilla_recordatorio')} disabled={!puede} placeholder="urbis_cobranza_recordatorio" /></label>
-          <label>2 · Vence hoy<input className="u-tt-n" value={f.plantilla_vence_hoy || ''} onChange={campo('plantilla_vence_hoy')} disabled={!puede} placeholder="urbis_cobranza_vence_hoy" /></label>
-          <label>3 · Pago vencido<input className="u-tt-n" value={f.plantilla_vencida || ''} onChange={campo('plantilla_vencida')} disabled={!puede} placeholder="urbis_cobranza_pago_vencido" /></label>
+          <label>1 · Recordatorio<input data-ayuda="Nombre exacto de la plantilla aprobada en Meta para el recordatorio antes de vencer. Vacío = ese aviso no sale." className="u-tt-n" value={f.plantilla_recordatorio || ''} onChange={campo('plantilla_recordatorio')} disabled={!puede} placeholder="urbis_cobranza_recordatorio" /></label>
+          <label>2 · Vence hoy<input data-ayuda="Nombre exacto de la plantilla aprobada en Meta para el día del vencimiento (día 0). Vacío = ese aviso no sale." className="u-tt-n" value={f.plantilla_vence_hoy || ''} onChange={campo('plantilla_vence_hoy')} disabled={!puede} placeholder="urbis_cobranza_vence_hoy" /></label>
+          <label>3 · Pago vencido<input data-ayuda="Nombre exacto de la plantilla aprobada en Meta para el aviso de pago vencido. Vacío = ese aviso no sale." className="u-tt-n" value={f.plantilla_vencida || ''} onChange={campo('plantilla_vencida')} disabled={!puede} placeholder="urbis_cobranza_pago_vencido" /></label>
           {'grave_desde_cuotas' in cfg && <>
-            <label>4 · Aviso por contrato <span className="muted small">(reemplaza al 3)</span><input className="u-tt-n" value={f.plantilla_vencida_grave || ''} onChange={campo('plantilla_vencida_grave')} disabled={!puede} placeholder="urbis_cobranza_aviso_contrato" /></label>
-            <label>…desde cuántas cuotas vencidas<input type="number" min="2" max="12" value={f.grave_desde_cuotas ?? 4} onChange={campo('grave_desde_cuotas')} disabled={!puede} /></label>
+            <label>4 · Aviso por contrato <span className="muted small">(reemplaza al 3)</span><input data-ayuda="Nombre exacto de la plantilla que menciona la resolución del contrato. Reemplaza al aviso de pago vencido desde la cantidad de cuotas indicada." className="u-tt-n" value={f.plantilla_vencida_grave || ''} onChange={campo('plantilla_vencida_grave')} disabled={!puede} placeholder="urbis_cobranza_aviso_contrato" /></label>
+            <label>…desde cuántas cuotas vencidas<input data-ayuda="Desde cuántas cuotas vencidas (2 a 12) el cliente recibe el aviso por contrato en vez del de pago vencido. Nunca recibe los dos." type="number" min="2" max="12" value={f.grave_desde_cuotas ?? 4} onChange={campo('grave_desde_cuotas')} disabled={!puede} /></label>
           </>}
           {'plazo_contrato_dias' in cfg && <>
-            <label>…se repite cada (días)<input type="number" min="1" max="30" value={f.repetir_contrato_dias ?? 7} onChange={campo('repetir_contrato_dias')} disabled={!puede} /></label>
-            <label>…plazo para comunicarse (días)<input type="number" min="1" max="60" value={f.plazo_contrato_dias ?? 7} onChange={campo('plazo_contrato_dias')} disabled={!puede} /></label>
+            <label>…se repite cada (días)<input data-ayuda="Cada cuántos días (1 a 30) se repite el aviso por contrato mientras el cliente siga con esas cuotas vencidas." type="number" min="1" max="30" value={f.repetir_contrato_dias ?? 7} onChange={campo('repetir_contrato_dias')} disabled={!puede} /></label>
+            <label>…plazo para comunicarse (días)<input data-ayuda="Días (1 a 60) que tiene el cliente para comunicarse. Si pasan sin que escriba, sale en el resumen diario de Telegram para evaluar la carta notarial." type="number" min="1" max="60" value={f.plazo_contrato_dias ?? 7} onChange={campo('plazo_contrato_dias')} disabled={!puede} /></label>
           </>}
-          <label>5 · Promesa de pago<input className="u-tt-n" value={f.plantilla_promesa || ''} onChange={campo('plantilla_promesa')} disabled={!puede} placeholder="urbis_cobranza_promesa" /></label>
+          <label>5 · Promesa de pago<input data-ayuda="Nombre exacto de la plantilla aprobada en Meta para recordar una promesa de pago. Vacío = ese aviso no sale." className="u-tt-n" value={f.plantilla_promesa || ''} onChange={campo('plantilla_promesa')} disabled={!puede} placeholder="urbis_cobranza_promesa" /></label>
         </div>
         {'grave_desde_cuotas' in cfg && <p className="small muted u-tt-n">
           Al llegar a esa cantidad de cuotas vencidas, el cliente recibe el aviso que menciona la <b>resolución del contrato</b> en vez del de pago vencido (nunca los dos).
@@ -1219,7 +1220,7 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
         </p>}
 
         <label className="u-mt-10 u-d-b">Indicaciones para el agente <span className="muted small">(horario de atención, cómo se llama la secretaria, avisos del mes…)</span>
-          <textarea className="u-tt-n" rows="4" value={f.notas_agente || ''} onChange={campo('notas_agente')} disabled={!puede}
+          <textarea data-ayuda="Indicaciones que el agente tiene en cuenta al contestar: horario de atención, nombre de la secretaria, avisos del mes. Escríbelas en frases simples." className="u-tt-n" rows="4" value={f.notas_agente || ''} onChange={campo('notas_agente')} disabled={!puede}
             placeholder="Ej: La secretaria de cobranzas atiende de lunes a sábado de 8 a 6. En feriados no se validan pagos hasta el día hábil siguiente." />
         </label>
         {puede && <button className="btn-primary u-mt-10">Guardar configuración</button>}

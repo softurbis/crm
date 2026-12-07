@@ -185,6 +185,7 @@ export default function Login() {
             <div className="lg-input">
               <IcoUsuario />
               <input id="lg-usuario" type="text" inputMode="email" autoCapitalize="none" spellCheck={false}
+                data-ayuda="Escribe tu correo del panel, o tu celular de 9 dígitos si eres vendedor (ej. 987654321, con o sin espacios ni +51)."
                 value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.com o 9XX XXX XXX"
                 autoComplete="username" required autoFocus />
             </div>
@@ -194,6 +195,7 @@ export default function Login() {
             <div className="lg-input">
               <IcoCandado />
               <input id="lg-clave" type={verClave ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+                data-ayuda="Tu contraseña del panel; distingue mayúsculas y minúsculas (te avisa si Bloq Mayús está activado). El ojo de al lado la muestra u oculta."
                 onKeyDown={mirarMayus} onKeyUp={mirarMayus} onBlur={() => setMayus(false)}
                 placeholder="Tu contraseña" autoComplete="current-password" required />
               <button type="button" className="lg-ojo" onClick={() => setVerClave(v => !v)}

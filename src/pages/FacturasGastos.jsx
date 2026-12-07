@@ -143,16 +143,22 @@ export default function FacturasGastos() {
           <p><b>{emisores?.some(e => e.ruc === form.ruc) ? 'Cambiar a ' + form.nombre : 'Agregar quién factura gastos'}</b></p>
           <div className="form-grid">
             <label>RUC <input value={form.ruc} inputMode="numeric" maxLength={11} disabled={emisores?.some(e => e.ruc === form.ruc)}
+              data-ayuda="RUC de quien emite las facturas de gastos (11 dígitos, solo números). Se revisa el dígito verificador. Ya guardado, no se cambia."
               onChange={e => setForm(f => ({ ...f, ruc: e.target.value.replace(/\D/g, '') }))} /></label>
             <label>Nombre corto <span className="muted small">(el del botón)</span>
-              <input value={form.nombre} placeholder="VICTOR" onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} /></label>
+              <input value={form.nombre} placeholder="VICTOR" onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
+                data-ayuda="Nombre corto que sale en el botón para elegir quién emite la factura y en esta lista. Ej.: VICTOR." /></label>
             <label className="span2">Razón social <span className="muted small">(tal cual la ficha RUC)</span>
-              <input value={form.razon_social} onChange={e => setForm(f => ({ ...f, razon_social: e.target.value }))} /></label>
+              <input value={form.razon_social} onChange={e => setForm(f => ({ ...f, razon_social: e.target.value }))}
+                data-ayuda="Nombre del emisor tal como figura en su ficha RUC. Es lo que se ve en el panel y en el PDF de la factura." /></label>
             <label className="span2">Domicilio fiscal <span className="muted small">(tal cual la ficha RUC)</span>
-              <input value={form.direccion || ''} onChange={e => setForm(f => ({ ...f, direccion: e.target.value }))} /></label>
-            <label>Serie de factura <input value={form.serie} maxLength={4} onChange={e => setForm(f => ({ ...f, serie: e.target.value.toUpperCase() }))} /></label>
+              <input value={form.direccion || ''} onChange={e => setForm(f => ({ ...f, direccion: e.target.value }))}
+                data-ayuda="Domicilio fiscal tal como figura en su ficha RUC. Sale en el PDF de la factura." /></label>
+            <label>Serie de factura <input value={form.serie} maxLength={4} onChange={e => setForm(f => ({ ...f, serie: e.target.value.toUpperCase() }))}
+              data-ayuda="Serie de sus facturas: 4 caracteres que empiezan con F (ej. F001). Las facturas salen numeradas F001-1, F001-2…" /></label>
             <label className="inline-check" style={{ alignSelf: 'end' }}>
-              <input type="checkbox" checked={!!form.activo} onChange={e => setForm(f => ({ ...f, activo: e.target.checked }))} /> Puede emitir</label>
+              <input type="checkbox" checked={!!form.activo} onChange={e => setForm(f => ({ ...f, activo: e.target.checked }))}
+                data-ayuda="Marcado: aparece como opción al emitir la factura de un gasto. Desmarcado: queda apagado y nadie puede emitir con su RUC." /> Puede emitir</label>
           </div>
           <p className="muted small u-tt-n">
             La razón social y el domicilio tienen que decir lo mismo que el archivo de su RUC en el servidor: eso es lo que viaja a SUNAT. Aquí es lo que se ve en el panel y en el PDF.
@@ -165,8 +171,10 @@ export default function FacturasGastos() {
       )}
 
       <div className="toolbar">
-        <label className="inline-check">Mes <input type="month" value={mes} max={mesActual()} onChange={e => e.target.value && setMes(e.target.value)} /></label>
-        <select value={quien} onChange={e => setQuien(e.target.value)}>
+        <label className="inline-check">Mes <input type="month" value={mes} max={mesActual()} onChange={e => e.target.value && setMes(e.target.value)}
+          data-ayuda="Elige el mes de emisión de las facturas que quieres ver. También define el total del mes de cada emisor y el Excel." /></label>
+        <select value={quien} onChange={e => setQuien(e.target.value)}
+          data-ayuda="Filtra la lista por quién emitió la factura (Victor, Alex…). El Excel del mes baja lo que se ve con este filtro.">
           <option value="todos">TODOS LOS EMISORES</option>
           {(emisores || []).map(e => <option key={e.ruc} value={e.ruc}>{e.nombre}</option>)}
         </select>

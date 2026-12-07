@@ -160,10 +160,10 @@ export default function Lots() {
       titulo: '🏷 MARCAR LOTES EN BLOQUE', aceptar: 'Revisar',
       mensaje: 'Escribe manzanas (H, L, P, T) o lotes (A-1, A-2). Solo cambian los lotes que no tienen cliente.',
       campos: [
-        { clave: 'que', etiqueta: 'Manzanas o lotes', obligatorio: true, placeholder: 'H, L, P, T' },
-        { clave: 'estado', etiqueta: 'Pasan a', tipo: 'opcion', valor: 'reservado', opciones: [{ valor: 'reservado', etiqueta: 'Reservado (apartado)' }, { valor: 'aporte', etiqueta: 'Aporte / parque (no se vende)' }, { valor: 'disponible', etiqueta: 'Disponible (se libera)' }] },
-        { clave: 'motivo', etiqueta: 'Motivo', placeholder: 'Apartado para la institución…, aporte reglamentario…' },
-        { clave: 'inst', etiqueta: 'Institución (si es para un convenio)', tipo: 'opcion', valor: '', opciones: [{ valor: '', etiqueta: '— Ninguna —' }, ...(ins || []).filter(i => !i.project_id || i.project_id === pidOp).map(i => ({ valor: i.id, etiqueta: i.nombre }))] },
+        { clave: 'que', etiqueta: 'Manzanas o lotes', obligatorio: true, placeholder: 'H, L, P, T', ayudaMouse: 'Manzanas enteras (H, L) o lotes sueltos (A-1, A-2), separados por coma. Solo cambian los lotes sin venta, separación ni reserva.' },
+        { clave: 'estado', etiqueta: 'Pasan a', tipo: 'opcion', valor: 'reservado', opciones: [{ valor: 'reservado', etiqueta: 'Reservado (apartado)' }, { valor: 'aporte', etiqueta: 'Aporte / parque (no se vende)' }, { valor: 'disponible', etiqueta: 'Disponible (se libera)' }], ayudaMouse: 'Nuevo estado de esos lotes: Reservado (apartado), Aporte / parque (no se vende) o Disponible (se liberan para la venta).' },
+        { clave: 'motivo', etiqueta: 'Motivo', placeholder: 'Apartado para la institución…, aporte reglamentario…', ayudaMouse: 'Por qué se apartan esos lotes, ej. aporte reglamentario. Se guarda en cada lote; al pasarlos a Disponible se borra.' },
+        { clave: 'inst', etiqueta: 'Institución (si es para un convenio)', tipo: 'opcion', valor: '', opciones: [{ valor: '', etiqueta: '— Ninguna —' }, ...(ins || []).filter(i => !i.project_id || i.project_id === pidOp).map(i => ({ valor: i.id, etiqueta: i.nombre }))], ayudaMouse: 'Si los lotes se reservan para el convenio de una institución, elígela aquí. Solo se guarda cuando pasan a Reservado.' },
       ],
     })
     if (!d) return
@@ -409,12 +409,12 @@ export default function Lots() {
             </div>
             <p className="muted small">Crea los lotes en tanda para el proyecto actual. Los numeros que ya existan en la manzana se saltan. Luego puedes editar area/precio de cada lote individual.</p>
             <div className="form-grid">
-              <label>Manzana <input value={cf.mz} onChange={e => setCf(f => ({ ...f, mz: e.target.value }))} placeholder="A" required /></label>
-              <label>Lote desde <input type="number" min="1" value={cf.desde} onChange={e => setCf(f => ({ ...f, desde: e.target.value }))} required /></label>
-              <label>Lote hasta <input type="number" min="1" value={cf.hasta} onChange={e => setCf(f => ({ ...f, hasta: e.target.value }))} required /></label>
-              <label>Area (m2) <input type="number" step="0.01" min="1" value={cf.area} onChange={e => setCf(f => ({ ...f, area: e.target.value }))} required /></label>
-              <label>Precio por m2 (S/) <input type="number" step="0.01" min="0.01" value={cf.ppm2} onChange={e => setCf(f => ({ ...f, ppm2: e.target.value }))} required /></label>
-              <label>Pago inicial por defecto (S/) <input type="number" step="0.01" min="0" value={cf.inicial} onChange={e => setCf(f => ({ ...f, inicial: e.target.value }))} /></label>
+              <label>Manzana <input value={cf.mz} onChange={e => setCf(f => ({ ...f, mz: e.target.value }))} placeholder="A" required data-ayuda="Escribe la letra o código de la manzana (ej. A, K, R-7). Se guarda en mayúsculas y todos los lotes de esta tanda quedan en esa manzana." /></label>
+              <label>Lote desde <input type="number" min="1" value={cf.desde} onChange={e => setCf(f => ({ ...f, desde: e.target.value }))} required data-ayuda="Número del primer lote a crear en la manzana (ej. 1). Los números que ya existan se saltan." /></label>
+              <label>Lote hasta <input type="number" min="1" value={cf.hasta} onChange={e => setCf(f => ({ ...f, hasta: e.target.value }))} required data-ayuda="Número del último lote a crear (ej. 20). Se crean todos los lotes desde «Lote desde» hasta este, ambos incluidos." /></label>
+              <label>Area (m2) <input type="number" step="0.01" min="1" value={cf.area} onChange={e => setCf(f => ({ ...f, area: e.target.value }))} required data-ayuda="Área de cada lote en metros cuadrados (ej. 200 o 187.50). Todos los lotes de la tanda llevan esta área; luego puedes corregir cada uno." /></label>
+              <label>Precio por m2 (S/) <input type="number" step="0.01" min="0.01" value={cf.ppm2} onChange={e => setCf(f => ({ ...f, ppm2: e.target.value }))} required data-ayuda="Precio por metro cuadrado en soles, sin S/ (ej. 45). El precio de cada lote es área × precio por m²." /></label>
+              <label>Pago inicial por defecto (S/) <input type="number" step="0.01" min="0" value={cf.inicial} onChange={e => setCf(f => ({ ...f, inicial: e.target.value }))} data-ayuda="Inicial sugerida en soles, sin S/ (ej. 500). Se guarda en cada lote como inicial sugerida: sale propuesta al cobrar la inicial y se puede cambiar ahí." /></label>
             </div>
             {cf.area && cf.ppm2 && (
               <p className="hint">Cada lote: {Number(cf.area)} m2 x S/ {Number(cf.ppm2).toFixed(2)} = <b>S/ {(Number(cf.area) * Number(cf.ppm2)).toLocaleString('es-PE', { minimumFractionDigits: 2 })}</b>

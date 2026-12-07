@@ -79,12 +79,12 @@ export default function Precios() {
   }
   async function etapa(e) {
     const d = await pedirDatos({ titulo: e ? '✎ ' + e.nombre : '＋ ETAPA', aceptar: 'Guardar', campos: [
-      { clave: 'nombre', etiqueta: 'Etapa', obligatorio: true, valor: e?.nombre || '', placeholder: 'Etapa 1' },
-      { clave: 'orden', etiqueta: 'Orden', tipo: 'numero', valor: e?.orden ?? etapas.length + 1 },
-      { clave: 'estado', etiqueta: 'Estado', tipo: 'opcion', valor: e?.estado || 'en_venta', opciones: ESTADOS_P.map(([v, t]) => ({ valor: v, etiqueta: t })) },
-      { clave: 'mzs', etiqueta: 'Manzanas (separadas por coma)', valor: (e?.manzanas || []).join(', ') },
-      { clave: 'legal', etiqueta: 'Estado legal', tipo: 'opcion', valor: e?.estado_legal || '', opciones: LEGAL.map(([v, t]) => ({ valor: v, etiqueta: t })) },
-      { clave: 'nota', etiqueta: 'Nota', valor: e?.nota || '' },
+      { clave: 'nombre', etiqueta: 'Etapa', obligatorio: true, valor: e?.nombre || '', placeholder: 'Etapa 1', ayudaMouse: 'Nombre de la etapa, ej. Etapa 1. Es obligatorio y se guarda en mayúsculas.' },
+      { clave: 'orden', etiqueta: 'Orden', tipo: 'numero', valor: e?.orden ?? etapas.length + 1, ayudaMouse: 'Número de orden de la etapa en la lista (1, 2, 3…).' },
+      { clave: 'estado', etiqueta: 'Estado', tipo: 'opcion', valor: e?.estado || 'en_venta', opciones: ESTADOS_P.map(([v, t]) => ({ valor: v, etiqueta: t })), ayudaMouse: 'Estado comercial de esta etapa: Preventa, En venta, Agotado o En espera.' },
+      { clave: 'mzs', etiqueta: 'Manzanas (separadas por coma)', valor: (e?.manzanas || []).join(', '), ayudaMouse: 'Letras de las manzanas que forman esta etapa, separadas por coma, ej. A, B, C.' },
+      { clave: 'legal', etiqueta: 'Estado legal', tipo: 'opcion', valor: e?.estado_legal || '', opciones: LEGAL.map(([v, t]) => ({ valor: v, etiqueta: t })), ayudaMouse: 'Situación legal de esta etapa: No inscrito, Inscrito, Titulación en proceso o Titulado. Déjalo en — si no aplica.' },
+      { clave: 'nota', etiqueta: 'Nota', valor: e?.nota || '', ayudaMouse: 'Opcional. Un dato corto de la etapa; sale junto a ella en la lista.' },
     ] })
     if (!d) return
     const fila = { project_id: pidOp, nombre: d.nombre.trim().toUpperCase(), orden: parseInt(d.orden) || 1, estado: d.estado, estado_legal: d.legal || null, nota: d.nota || null,
@@ -96,13 +96,13 @@ export default function Precios() {
 
   async function bono(b) {
     const d = await pedirDatos({ titulo: b ? '✎ ' + b.nombre : '🎁 BONO O CAMPAÑA', aceptar: 'Guardar', campos: [
-      { clave: 'nombre', etiqueta: 'Nombre', obligatorio: true, valor: b?.nombre || '', placeholder: 'Campaña navideña' },
-      { clave: 'tipo', etiqueta: 'Qué da', tipo: 'opcion', valor: b?.tipo || 'descuento_total', opciones: TIPO_BONO.map(([v, t]) => ({ valor: v, etiqueta: t })) },
-      { clave: 'valor', etiqueta: 'Valor (S/ o %)', tipo: 'monto', valor: b?.valor ?? '' },
-      { clave: 'desde', etiqueta: 'Desde', tipo: 'fecha', obligatorio: true, valor: b?.desde || hoy() },
-      { clave: 'hasta', etiqueta: 'Hasta (vacío = sin fin)', tipo: 'fecha', valor: b?.hasta || '' },
-      { clave: 'clases', etiqueta: 'Solo para los m² de (vacío = todos)', valor: (b?.precios_m2 || []).join(', '), placeholder: precios.slice(0, 4).join(', ') },
-      { clave: 'cond', etiqueta: 'Condiciones (las lee el asesor y el agente)', tipo: 'largo', valor: b?.condiciones || '', placeholder: 'Separando hasta el 31/12, con la inicial completa…' },
+      { clave: 'nombre', etiqueta: 'Nombre', obligatorio: true, valor: b?.nombre || '', placeholder: 'Campaña navideña', ayudaMouse: 'Nombre del bono o campaña, ej. Campaña navideña. El agente de ventas lo menciona con este nombre.' },
+      { clave: 'tipo', etiqueta: 'Qué da', tipo: 'opcion', valor: b?.tipo || 'descuento_total', opciones: TIPO_BONO.map(([v, t]) => ({ valor: v, etiqueta: t })), ayudaMouse: 'Elige qué da: soles menos en el precio, en la inicial o por m², un % menos del precio, o un regalo sin monto.' },
+      { clave: 'valor', etiqueta: 'Valor (S/ o %)', tipo: 'monto', valor: b?.valor ?? '', ayudaMouse: 'Cuánto da, solo el número: soles si es descuento en S/, o el porcentaje si es % menos. Para un regalo déjalo vacío.' },
+      { clave: 'desde', etiqueta: 'Desde', tipo: 'fecha', obligatorio: true, valor: b?.desde || hoy(), ayudaMouse: 'Día desde el que vale el bono. Es obligatorio.' },
+      { clave: 'hasta', etiqueta: 'Hasta (vacío = sin fin)', tipo: 'fecha', valor: b?.hasta || '', ayudaMouse: 'Último día del bono. Vacío = sin fecha de fin. No puede ser antes de Desde.' },
+      { clave: 'clases', etiqueta: 'Solo para los m² de (vacío = todos)', valor: (b?.precios_m2 || []).join(', '), placeholder: precios.slice(0, 4).join(', '), ayudaMouse: 'Precios por m² a los que aplica, separados por coma, ej. 60, 70. Vacío = vale para todos los lotes.' },
+      { clave: 'cond', etiqueta: 'Condiciones (las lee el asesor y el agente)', tipo: 'largo', valor: b?.condiciones || '', placeholder: 'Separando hasta el 31/12, con la inicial completa…', ayudaMouse: 'Condiciones del bono. Las lee el asesor y el agente de ventas, que se las explica al cliente.' },
     ] })
     if (!d) return
     if (d.hasta && d.hasta < d.desde) { await avisar('La fecha "hasta" es antes de "desde".'); return }
@@ -119,15 +119,15 @@ export default function Precios() {
     const d = await pedirDatos({ titulo: '📈 SUBIDA DE PRECIOS PROGRAMADA', aceptar: 'Programar',
       mensaje: 'Se aplica a lo que se vende: disponibles, reservados y los separados de URBIS GROUP sin cliente. Lo vendido conserva su precio.',
       campos: [
-        { clave: 'nombre', etiqueta: 'Nombre', obligatorio: true, placeholder: 'Subida por el afirmado de vías' },
-        { clave: 'cond', etiqueta: 'Cuándo', tipo: 'opcion', valor: 'fecha', opciones: [{ valor: 'fecha', etiqueta: 'En una fecha (la aplica el agente ese día)' }, { valor: 'meta_obra', etiqueta: 'Al cumplir una meta de obra (botón "Aplicar")' }] },
-        { clave: 'fecha', etiqueta: 'Fecha (si es por fecha)', tipo: 'fecha' },
-        { clave: 'meta', etiqueta: 'Meta de obra (si es por meta)', placeholder: 'Afirmado de la Av. principal terminado' },
-        { clave: 'modo', etiqueta: 'Cómo sube', tipo: 'opcion', valor: porClase ? 'clase' : 'porcentaje', opciones: [...(porClase ? [{ valor: 'clase', etiqueta: 'Precio nuevo por clase (abajo)' }] : []), { valor: 'porcentaje', etiqueta: '% a todos' }, { valor: 'mas_m2', etiqueta: 'S/ más por m² a todos' }] },
-        { clave: 'valor', etiqueta: '% o S/ por m² (si es a todos)', tipo: 'monto' },
+        { clave: 'nombre', etiqueta: 'Nombre', obligatorio: true, placeholder: 'Subida por el afirmado de vías', ayudaMouse: 'Nombre de la subida, ej. Subida por el afirmado de vías. Queda en el historial de precios.' },
+        { clave: 'cond', etiqueta: 'Cuándo', tipo: 'opcion', valor: 'fecha', opciones: [{ valor: 'fecha', etiqueta: 'En una fecha (la aplica el agente ese día)' }, { valor: 'meta_obra', etiqueta: 'Al cumplir una meta de obra (botón "Aplicar")' }], ayudaMouse: 'En una fecha: el agente la aplica solo ese día. Por meta de obra: se aplica cuando le das al botón Aplicar.' },
+        { clave: 'fecha', etiqueta: 'Fecha (si es por fecha)', tipo: 'fecha', ayudaMouse: 'Día en que sube el precio. Obligatoria si elegiste En una fecha.' },
+        { clave: 'meta', etiqueta: 'Meta de obra (si es por meta)', placeholder: 'Afirmado de la Av. principal terminado', ayudaMouse: 'Obra que, al terminarse, sube el precio. Obligatoria si elegiste meta de obra.' },
+        { clave: 'modo', etiqueta: 'Cómo sube', tipo: 'opcion', valor: porClase ? 'clase' : 'porcentaje', opciones: [...(porClase ? [{ valor: 'clase', etiqueta: 'Precio nuevo por clase (abajo)' }] : []), { valor: 'porcentaje', etiqueta: '% a todos' }, { valor: 'mas_m2', etiqueta: 'S/ más por m² a todos' }], ayudaMouse: 'Precio nuevo por clase: pones el m² nuevo de cada precio actual. % a todos o S/ más por m²: un solo valor para todos los lotes.' },
+        { clave: 'valor', etiqueta: '% o S/ por m² (si es a todos)', tipo: 'monto', ayudaMouse: 'Solo si sube a todos: el porcentaje o los soles más por m², solo el número.' },
         ...(porClase ? precios.flatMap((p, i) => [
-          { clave: 'm2_' + i, etiqueta: 'Clase S/ ' + p + ' el m² → nuevo m²', tipo: 'monto', placeholder: 'vacío = no cambia' },
-          { clave: 'ini_' + i, etiqueta: '… y su inicial nueva', tipo: 'monto', placeholder: 'vacío = la misma' },
+          { clave: 'm2_' + i, etiqueta: 'Clase S/ ' + p + ' el m² → nuevo m²', tipo: 'monto', placeholder: 'vacío = no cambia', ayudaMouse: 'Nuevo precio por m² para los lotes de esta clase, en soles. Vacío = no cambia.' },
+          { clave: 'ini_' + i, etiqueta: '… y su inicial nueva', tipo: 'monto', placeholder: 'vacío = la misma', ayudaMouse: 'Nueva inicial para los lotes de esta clase, en soles. Vacío = queda la misma.' },
         ]) : []),
       ] })
     if (!d) return
@@ -173,14 +173,14 @@ export default function Precios() {
             <h3 className="u-m0 u-mb-8">🏗 Estado del proyecto</h3>
             <div className="u-d-f u-fwr u-g-10 u-ai-c">
               <label className="small">Comercial{' '}
-                <select value={proy.estado_comercial || 'en_venta'} disabled={!edita} onChange={e => guardarProyecto({ estado_comercial: e.target.value })}>
+                <select value={proy.estado_comercial || 'en_venta'} disabled={!edita} data-ayuda="Estado comercial del proyecto: Preventa, En venta, Agotado o En espera. Se guarda al elegir. Ojo: una vez que sales de Preventa, la preventa queda cerrada y ya no se puede volver a elegir." onChange={e => guardarProyecto({ estado_comercial: e.target.value })}>
                   {ESTADOS_P.map(([v, t]) => <option key={v} value={v} disabled={v === 'preventa' && !!proy.preventa_cerrada_at && proy.estado_comercial !== 'preventa'}>{t}</option>)}
                 </select></label>
               <label className="small">Legal{' '}
-                <select value={proy.estado_legal || ''} disabled={!edita} onChange={e => guardarProyecto({ estado_legal: e.target.value || null })}>
+                <select value={proy.estado_legal || ''} disabled={!edita} data-ayuda="Situación legal del terreno del proyecto: No inscrito, Inscrito, Titulación en proceso o Titulado. Se guarda al elegir; el detalle va en ✎ nota legal." onChange={e => guardarProyecto({ estado_legal: e.target.value || null })}>
                   {LEGAL.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select></label>
-              {edita && <button className="link-btn" onClick={async () => { const t = await pedirDatos({ titulo: 'Nota legal', aceptar: 'Guardar', campos: [{ clave: 'n', etiqueta: 'Partida, resolución, en qué va la titulación…', tipo: 'largo', valor: proy.legal_nota || '' }] }); if (t) guardarProyecto({ legal_nota: t.n || null }) }}>✎ nota legal</button>}
+              {edita && <button className="link-btn" onClick={async () => { const t = await pedirDatos({ titulo: 'Nota legal', aceptar: 'Guardar', campos: [{ clave: 'n', etiqueta: 'Partida, resolución, en qué va la titulación…', tipo: 'largo', valor: proy.legal_nota || '', ayudaMouse: 'Detalle legal del proyecto: partida, resolución o en qué va la titulación. Vacío la borra.' }] }); if (t) guardarProyecto({ legal_nota: t.n || null }) }}>✎ nota legal</button>}
             </div>
             {proy.preventa_cerrada_at && <p className="muted small u-mb-4">La preventa se cerró el {fecha(new Date(new Date(proy.preventa_cerrada_at).getTime() - 5 * 3600e3).toISOString())}: no se reabre.</p>}
             {proy.legal_nota && <p className="small u-mb-4 u-tt-n">{proy.legal_nota}</p>}

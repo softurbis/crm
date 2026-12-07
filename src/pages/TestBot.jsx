@@ -140,14 +140,14 @@ export default function TestBot() {
 
           {(perfil === 'lead' || perfil === 'cliente') && (<>
             <b className="u-fs-13">2 · {perfil === 'cliente' ? 'Proyecto (filtra clientes)' : 'Proyecto de contexto'}</b>
-            <select value={projectId} onChange={e => setProjectId(e.target.value)} style={{ width: '100%', margin: '8px 0 14px' }}>
+            <select data-ayuda="Lead: el proyecto por el que escribe el interesado (contexto del bot). Cliente: filtra la lista de abajo a los clientes con venta en ese proyecto." value={projectId} onChange={e => setProjectId(e.target.value)} style={{ width: '100%', margin: '8px 0 14px' }}>
               {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </>)}
 
           {perfil === 'cliente' && (<>
             <b className="u-fs-13">3 · Cliente a emular</b>
-            <select value={clienteId} onChange={e => setClienteId(e.target.value)} style={{ width: '100%', margin: '8px 0 4px' }}>
+            <select data-ayuda="Elige el cliente real a emular: el bot le responde como si escribiera desde su celular al número de leads." value={clienteId} onChange={e => setClienteId(e.target.value)} style={{ width: '100%', margin: '8px 0 4px' }}>
               <option value="">— elige un cliente —</option>
               {clientesProj.map(c => <option key={c.id} value={c.id}>{c.full_name}</option>)}
             </select>
@@ -159,7 +159,7 @@ export default function TestBot() {
 
           {perfil === 'secretaria' && (<>
             <b className="u-fs-13">2 · Secretaria a emular</b>
-            <select value={secId} onChange={e => setSecId(e.target.value)} style={{ width: '100%', margin: '8px 0 8px' }}>
+            <select data-ayuda="Elige la secretaria real a emular: ves su pase de lista con sus tareas de hoy y puedes responder como ella." value={secId} onChange={e => setSecId(e.target.value)} style={{ width: '100%', margin: '8px 0 8px' }}>
               <option value="">— elige una secretaria —</option>
               {secs.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
             </select>
@@ -200,7 +200,7 @@ export default function TestBot() {
           </div>
 
           <div className="wa-reply u-mt-8">
-            <input className="u-tt-n" value={input} onChange={e => setInput(e.target.value)} placeholder={`Escribe como ${perfil}…`}
+            <input data-ayuda="Escribe como el perfil elegido y presiona Enter o Enviar. El bot responde en este chat de prueba, no por WhatsApp." className="u-tt-n" value={input} onChange={e => setInput(e.target.value)} placeholder={`Escribe como ${perfil}…`}
               onKeyDown={e => { if (e.key === 'Enter') enviar() }} />
             <button className="wa-btn wa-solid" onClick={enviar}>➤ ENVIAR</button>
           </div>

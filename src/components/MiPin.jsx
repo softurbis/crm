@@ -40,15 +40,17 @@ export default function MiPin({ email, tienePin, onListo, onCancelar }) {
   return (
     <form className="u-d-f u-fd-c u-g-10 u-ta-l" onSubmit={guardar}>
       <label>Tu contraseña actual
-        <input className="u-tt-n" type="password" value={pass} onChange={e => setPass(e.target.value)} required
+        <input className="u-tt-n" type="password" data-ayuda="Escribe la contraseña con la que entras al panel. Se pide para que nadie que encuentre tu PC abierta pueda ponerle un PIN a tu cuenta." value={pass} onChange={e => setPass(e.target.value)} required
           autoComplete="current-password" />
       </label>
       <label>{tienePin ? 'PIN nuevo' : 'PIN'} (4 a 6 números)
         <input type="password" inputMode="numeric" autoComplete="off" value={pin}
+          data-ayuda="De 4 a 6 números (solo se aceptan dígitos). Con este PIN desbloqueas el panel cuando se bloquea tras 30 minutos sin uso, sin volver a iniciar sesión."
           onChange={e => setPin(soloNum(e.target.value))} required />
       </label>
       <label>Repite el PIN
         <input type="password" inputMode="numeric" autoComplete="off" value={pin2}
+          data-ayuda="Escribe otra vez el mismo PIN para confirmar que no te equivocaste. Si no coinciden, no se guarda."
           onChange={e => setPin2(soloNum(e.target.value))} required />
       </label>
       {err && <p className="error u-m0">{err}</p>}

@@ -70,13 +70,16 @@ export function confirmar(mensaje, o = {}) {
 
 // Reemplaza prompt() con EL MISMO contrato: null si se cancela, el texto si se
 // acepta (tal cual se escribió; '' si se aceptó vacío y no era obligatorio).
-// Opciones: { titulo, valor, tipo, obligatorio, ayuda, placeholder, aceptar, cancelar, peligro }
+// Opciones: { titulo, valor, tipo, obligatorio, ayuda, ayudaMouse, placeholder, aceptar, cancelar, peligro }
+//   ayuda      = texto chico bajo el campo, que además sale en la burbuja al pasar el mouse
+//   ayudaMouse = solo la burbuja al pasar el mouse (data-ayuda); sin ninguna de las dos,
+//                la burbuja usa el mensaje del diálogo y una pista según el tipo
 //   tipo 'texto' (por defecto) · 'largo' (textarea: motivos, notas) ·
 //        'fecha' (calendario; devuelve 'AAAA-MM-DD') · 'monto' / 'numero' (teclado numérico)
 export function pedir(mensaje, o = {}) {
   return encolar({
     clase: 'pide', mensaje: String(mensaje ?? ''), titulo: o.titulo || '', peligro: !!o.peligro,
-    campos: [{ clave: 'v', tipo: o.tipo || 'texto', valor: o.valor, obligatorio: !!o.obligatorio, ayuda: o.ayuda, placeholder: o.placeholder }],
+    campos: [{ clave: 'v', tipo: o.tipo || 'texto', valor: o.valor, obligatorio: !!o.obligatorio, ayuda: o.ayuda, ayudaMouse: o.ayudaMouse, placeholder: o.placeholder }],
     aceptar: o.aceptar || 'Aceptar', cancelar: o.cancelar || 'Cancelar',
     siAcepta: vals => vals.v, siCancela: null,
   })
@@ -84,7 +87,8 @@ export function pedir(mensaje, o = {}) {
 
 // Varios datos en UN solo diálogo, para lo que antes eran dos o más prompt()
 // seguidos (fecha y después motivo…). Devuelve { clave: texto } o null si se cancela.
-//   campos: [{ clave, etiqueta, tipo, valor, obligatorio, ayuda, placeholder, opciones }]
+//   campos: [{ clave, etiqueta, tipo, valor, obligatorio, ayuda, ayudaMouse, placeholder, opciones }]
+//   (ayuda / ayudaMouse: igual que en pedir(); sin ellas la burbuja usa la etiqueta)
 //   tipo 'opcion' con opciones: [{ valor, etiqueta }] es una lista desplegable.
 export function pedirDatos({ titulo, mensaje, campos, aceptar, cancelar, peligro } = {}) {
   return encolar({

@@ -137,17 +137,18 @@ export default function LandingEditor({ pr, setPub, avisar }) {
 
   const copiar = async () => {
     try { await navigator.clipboard.writeText(link); avisar('✅ Link copiado') }
-    catch { await pedir('Copia el link:', { valor: link, aceptar: 'Listo' }) }
+    catch { await pedir('Copia el link:', { valor: link, aceptar: 'Listo', ayudaMouse: 'Link público de esta landing. Selecciónalo y cópialo con Ctrl+C; al dar Listo no se cambia nada.' }) }
   }
 
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }
   const bloque = { display: 'grid', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.08)' }
   const titulo = t => <b style={{ fontSize: 13, letterSpacing: '.04em' }}>{t}</b>
-  const campo = (k, etiqueta, ph, props = {}) => (
-    <label>{etiqueta}<input value={l[k] || ''} placeholder={ph} onChange={e => set(k, e.target.value)} {...props} /></label>
+  // ayuda = explicación que sale al pasar el mouse por el campo (AyudaCampos.jsx)
+  const campo = (k, etiqueta, ph, ayuda, props = {}) => (
+    <label>{etiqueta}<input value={l[k] || ''} placeholder={ph} data-ayuda={ayuda} onChange={e => set(k, e.target.value)} {...props} /></label>
   )
-  const area = (k, etiqueta, ph, filas = 3) => (
-    <label>{etiqueta}<textarea rows={filas} value={l[k] || ''} placeholder={ph} onChange={e => set(k, e.target.value)} /></label>
+  const area = (k, etiqueta, ph, filas = 3, ayuda) => (
+    <label>{etiqueta}<textarea rows={filas} value={l[k] || ''} placeholder={ph} data-ayuda={ayuda} onChange={e => set(k, e.target.value)} /></label>
   )
 
   return (
@@ -155,7 +156,7 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       {/* estado + link */}
       <div className="u-d-f u-g-10 u-ai-c u-fwr">
         <label style={{ flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'inherit', fontWeight: 700 }}>
-          <input type="checkbox" checked={!!l.landing_activa} onChange={e => activar(e.target.checked)} /> Página pública activa
+          <input type="checkbox" checked={!!l.landing_activa} data-ayuda="Marca para publicar la landing: cualquiera con el link la ve. Desmarcada queda en borrador y solo la ve quien tiene sesión en el panel. Se guarda al toque, sin darle a Guardar." onChange={e => activar(e.target.checked)} /> Página pública activa
         </label>
         <span className="muted u-fs-12">
           {l.landing_activa ? '🟢 Cualquiera con el link la ve.' : '⚪ Borrador: el link solo muestra una vista previa a quien tiene sesión.'} Se guarda al marcar.
@@ -163,7 +164,7 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       </div>
       <div className="u-d-f u-g-8 u-ai-c u-fwr">
         <span className="muted u-fs-12">{linkLanding('')}</span>
-        <input value={l.slug || ''} placeholder={slugify(pr.name)} onChange={e => set('slug', limpiarSlug(e.target.value))} style={{ width: 230 }} />
+        <input value={l.slug || ''} placeholder={slugify(pr.name)} data-ayuda="Final del link de la landing (/p/…): solo minúsculas, números y guiones, ej. praderas-de-cashibo. Vacío usa el nombre del proyecto; no puede repetir el de otro proyecto." onChange={e => set('slug', limpiarSlug(e.target.value))} style={{ width: 230 }} />
         {link && <button type="button" className="btn-ghost" onClick={copiar}>🔗 Copiar link</button>}
         {link && <a className="btn-ghost" href={l.landing_activa ? link : linkVistaPrevia(slug)} target="_blank" rel="noreferrer">👁️ Abrir</a>}
         <button type="button" className="btn u-ml-a" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : '💾 Guardar landing'}</button>
@@ -173,15 +174,15 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       <div style={bloque}>
         {titulo('PORTADA')}
         <div style={grid}>
-          {campo('titular', 'Frase grande', 'Tu refugio frente a la laguna')}
-          {campo('marca', 'Quién firma', 'Urbis Group')}
+          {campo('titular', 'Frase grande', 'Tu refugio frente a la laguna', 'Título grande de la portada de la landing. Si lo dejas vacío sale el nombre del proyecto.')}
+          {campo('marca', 'Quién firma', 'Urbis Group', 'Marca que presenta el proyecto, ej. Urbis Group. Sale en la pestaña del navegador, en el pie de página (©) y sobre el título si no hay logo.')}
         </div>
-        {area('subtitulo', 'Bajada (una o dos líneas)', 'Lotes a aproximadamente 1 km de la laguna…', 2)}
+        {area('subtitulo', 'Bajada (una o dos líneas)', 'Lotes a aproximadamente 1 km de la laguna…', 2, 'Una o dos líneas debajo de la frase grande. También es la descripción que muestran Google y WhatsApp al compartir el link.')}
         <div className="u-d-f u-g-10 u-ai-c u-fwr u-fs-12">
           <label style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>Color de marca
-            <input type="color" value={l.color || pr.color || '#0f6b4f'} onChange={e => set('color', e.target.value)} style={{ width: 44, height: 30, padding: 2 }} />
+            <input type="color" value={l.color || pr.color || '#0f6b4f'} data-ayuda="Elige el color de la landing (botones y detalles). Si no eliges uno, usa el color del proyecto." onChange={e => set('color', e.target.value)} style={{ width: 44, height: 30, padding: 2 }} />
           </label>
-          <label className="btn-ghost" style={{ cursor: 'pointer', flexDirection: 'row' }}>🏷️ Logo (PNG sin fondo)<input className="u-d-n" type="file" accept="image/*" onChange={subirLogo} /></label>
+          <label className="btn-ghost" style={{ cursor: 'pointer', flexDirection: 'row' }} data-ayuda="Sube el logo del proyecto, mejor en PNG sin fondo. Sale en la cabecera de la landing y se guarda al instante.">🏷️ Logo (PNG sin fondo)<input className="u-d-n" type="file" accept="image/*" onChange={subirLogo} /></label>
           {(l.logo_url || pr.logo_url) && <img src={l.logo_url || pr.logo_url} alt="" style={{ height: 34, background: '#2a3a31', borderRadius: 6, padding: 3 }} />}
           <span className="muted">La portada es la foto marcada con ★ en la galería (o la de 🖼️ Foto de portada).</span>
         </div>
@@ -190,12 +191,12 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       {/* proyecto */}
       <div style={bloque}>
         {titulo('EL PROYECTO')}
-        {area('descripcion', 'Descripción', 'Qué es, dónde está y para quién es', 3)}
+        {area('descripcion', 'Descripción', 'Qué es, dónde está y para quién es', 3, 'Texto de la sección del proyecto en la landing: qué es, dónde está y para quién es. Si no hay bajada, también se usa al compartir el link.')}
         <span className="muted u-fs-12">Razones para elegirlo (hasta 6 tarjetas):</span>
         {beneficios.map((b, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px, 1fr) minmax(200px, 2fr) auto', gap: 6 }}>
-            <input value={b.titulo || ''} placeholder="Título" onChange={e => setBen(i, 'titulo', e.target.value)} />
-            <input value={b.texto || ''} placeholder="Texto corto" onChange={e => setBen(i, 'texto', e.target.value)} />
+            <input value={b.titulo || ''} placeholder="Título" data-ayuda="Título corto de esta razón para elegir el proyecto, ej. Título inscrito. Sale como tarjeta en la landing (hasta 6)." onChange={e => setBen(i, 'titulo', e.target.value)} />
+            <input value={b.texto || ''} placeholder="Texto corto" data-ayuda="Una o dos frases que explican el título de la tarjeta. Las tarjetas sin título ni texto se descartan al guardar." onChange={e => setBen(i, 'texto', e.target.value)} />
             <button type="button" className="btn-ghost" onClick={() => set('beneficios', beneficios.filter((_, j) => j !== i))} title="Quitar">✕</button>
           </div>
         ))}
@@ -206,7 +207,7 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       <div style={bloque}>
         <div className="u-d-f u-g-10 u-ai-c u-fwr">
           {titulo(`GALERÍA (${galeria.length})`)}
-          <label className="btn-ghost" style={{ cursor: 'pointer', flexDirection: 'row' }}>📷 Subir fotos<input className="u-d-n" type="file" accept="image/*" multiple onChange={subirFotos} /></label>
+          <label className="btn-ghost" style={{ cursor: 'pointer', flexDirection: 'row' }} data-ayuda="Elige una o varias fotos originales en alta (JPG, PNG…). Se convierten solas a tamaños livianos para web y se agregan a la galería al instante.">📷 Subir fotos<input className="u-d-n" type="file" accept="image/*" multiple onChange={subirFotos} /></label>
           {subiendo && <span className="u-fs-12">{subiendo}</span>}
           <span className="muted u-fs-12">Sube la foto original en alta: se convierte sola a 4 tamaños para web y la página abre rápido en celular. Se guarda al instante.</span>
         </div>
@@ -223,11 +224,11 @@ export default function LandingEditor({ pr, setPub, avisar }) {
                   <span style={{ position: 'absolute', top: 4, left: 4, background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 11, padding: '1px 6px', borderRadius: 10 }}>{l.foto_url === g.url ? '★ portada' : i + 1}</span>
                   {g.video && <span style={{ position: 'absolute', top: 4, right: 4, background: '#1faa59', color: '#fff', fontSize: 11, padding: '1px 6px', borderRadius: 10 }}>▶ testimonio</span>}
                 </div>
-                <input value={g.titulo || ''} placeholder="Descripción (opcional)" onChange={e => set('galeria', galeria.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))}
+                <input value={g.titulo || ''} placeholder="Descripción (opcional)" data-ayuda="Pie de esta foto. Si dice ruta, acceso o cómo llegar, la foto va a la sección Cómo llegar. Para guardarlo dale a Guardar landing." onChange={e => set('galeria', galeria.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))}
                   style={{ width: '100%', fontSize: 12, padding: '4px 6px', borderRadius: 0 }} />
                 {!g.video && (
-                  <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, fontSize: 12, padding: '4px 6px', cursor: 'pointer' }} title="Imagen 3D, no foto real: sale en &quot;Así se verá&quot; con la nota de imagen referencial">
-                    <input type="checkbox" checked={!!g.ref} onChange={e => guardarGaleria(galeria.map((x, j) => (j === i ? { ...x, ref: e.target.checked || undefined } : x)))} style={{ width: 'auto' }} />
+                  <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 6, fontSize: 12, padding: '4px 6px', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!g.ref} data-ayuda="Marca si es un render (imagen 3D, no foto real): sale aparte en “Así se verá” con la nota de imagen referencial. Se guarda al instante." onChange={e => guardarGaleria(galeria.map((x, j) => (j === i ? { ...x, ref: e.target.checked || undefined } : x)))} style={{ width: 'auto' }} />
                     Render (imagen referencial)
                   </label>
                 )}
@@ -247,13 +248,13 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       <div style={bloque}>
         {titulo('CÓMO PAGAS')}
         <div style={grid}>
-          {campo('inicial_desde', 'Inicial desde', 'S/ 500')}
-          {campo('cuotas_txt', 'Cuotas', '48 cuotas sin intereses')}
-          {campo('precio_desde_txt', 'Precio desde (si lo dejas vacío sale el menor de tus lotes)', '20100')}
+          {campo('inicial_desde', 'Inicial desde', 'S/ 500', 'Inicial mínima que se anuncia, ej. S/ 500. Ojo: si hay lotes disponibles con inicial, la página muestra la más baja de ellos y este texto no sale.')}
+          {campo('cuotas_txt', 'Cuotas', '48 cuotas sin intereses', 'Texto de cuotas que se muestra en la landing, ej. 48 cuotas sin intereses.')}
+          {campo('precio_desde_txt', 'Precio desde (si lo dejas vacío sale el menor de tus lotes)', '20100', 'Precio en soles, sin S/ (20100 sale como S/ 20,100). Ojo: si hay lotes disponibles, la página muestra el menor precio de ellos; este valor sale cuando no hay.')}
         </div>
         <span className="muted u-fs-12">Si escribes un precio, ese manda (20100 se muestra como S/ 20,100). Si lo dejas vacío, la página muestra el menor precio de tus lotes disponibles. Los contadores siempre van en vivo.</span>
         <label style={{ flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-          <input type="checkbox" checked={l.mostrar_stock !== false} onChange={e => set('mostrar_stock', e.target.checked)} /> Mostrar lotes disponibles y vendidos
+          <input type="checkbox" checked={l.mostrar_stock !== false} data-ayuda="Marcada, la landing muestra en vivo cuántos lotes quedan disponibles y cuántos se vendieron. Desmárcala para ocultar esos contadores." onChange={e => set('mostrar_stock', e.target.checked)} /> Mostrar lotes disponibles y vendidos
         </label>
       </div>
 
@@ -261,13 +262,13 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       <div style={bloque}>
         {titulo('WHATSAPP')}
         <div style={grid}>
-          {campo('whatsapp', 'Número que recibe', telSesion ? `Vacío = el vinculado (${telSesion})` : '51 9XX XXX XXX', { inputMode: 'tel' })}
-          {campo('wa_texto', 'Mensaje que llega escrito', `Hola, vi la página de ${pr.name} y quiero información`)}
+          {campo('whatsapp', 'Número que recibe', telSesion ? `Vacío = el vinculado (${telSesion})` : '51 9XX XXX XXX', 'Número de WhatsApp al que llegan los botones de la landing, con código de país (ej. 51 960 487 000). Vacío usa el número vinculado al proyecto.', { inputMode: 'tel' })}
+          {campo('wa_texto', 'Mensaje que llega escrito', `Hola, vi la página de ${pr.name} y quiero información`, 'Mensaje que se escribe solo cuando el visitante toca WhatsApp. Si es la frase de una campaña activa, el bot etiqueta ese lead con la campaña.')}
         </div>
         {!l.whatsapp && !telSesion && <span style={{ fontSize: 12, color: '#f0a0a0' }}>⚠ Sin número la página solo muestra el formulario.</span>}
         {campanas.length > 0 && (
           <div className="u-d-f u-g-8 u-ai-c u-fwr u-fs-12">
-            <select value="" onChange={e => { const c = campanas.find(x => x.id === e.target.value); if (c) set('wa_texto', c.wa_text) }} style={{ maxWidth: 320 }}>
+            <select value="" data-ayuda="Elige una campaña para copiar su mensaje en “Mensaje que llega escrito”. Así los leads que entren por la landing quedan con esa campaña si está activa." onChange={e => { const c = campanas.find(x => x.id === e.target.value); if (c) set('wa_texto', c.wa_text) }} style={{ maxWidth: 320 }}>
               <option value="">Usar el mensaje de una campaña…</option>
               {campanas.map(c => <option key={c.id} value={c.id}>{c.name} · {c.status}</option>)}
             </select>
@@ -279,12 +280,12 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       {/* ubicación y respaldo */}
       <div style={bloque}>
         {titulo('UBICACIÓN, VIDEO Y RESPALDO')}
-        {area('ubicacion_txt', 'Cómo llegar', 'Km 10 de la Carretera Federico Basadre…', 2)}
+        {area('ubicacion_txt', 'Cómo llegar', 'Km 10 de la Carretera Federico Basadre…', 2, 'Indicaciones para llegar, ej. Km 10 de la Federico Basadre, a la derecha. Sale en la sección Cómo llegar de la landing.')}
         <div style={grid}>
-          {campo('maps_url', 'Link de Google Maps', 'https://maps.app.goo.gl/…')}
-          {campo('video_url', 'Video (YouTube u otro link)', 'https://youtu.be/…')}
+          {campo('maps_url', 'Link de Google Maps', 'https://maps.app.goo.gl/…', 'Pega el link de Google Maps del terreno. En la landing sale el botón Abrir en Google Maps.')}
+          {campo('video_url', 'Video (YouTube u otro link)', 'https://youtu.be/…', 'Link del video del proyecto. Si es de YouTube se ve dentro de la página; otro link sale como botón Ver el video.')}
         </div>
-        {area('legal_txt', 'Respaldo legal (sin número de partida)', 'Predio inscrito en SUNARP…', 3)}
+        {area('legal_txt', 'Respaldo legal (sin número de partida)', 'Predio inscrito en SUNARP…', 3, 'Texto que da confianza sobre la parte legal, ej. Predio inscrito en SUNARP. No pongas el número de partida: la landing es pública.')}
       </div>
 
       {/* chat de dudas */}
@@ -293,8 +294,8 @@ export default function LandingEditor({ pr, setPub, avisar }) {
         <span className="muted u-fs-12">Burbuja abajo a la izquierda que aparece al bajar. El cliente toca una pregunta y ve la respuesta al instante; si tiene otra duda, lo manda al WhatsApp. Sin preguntas, la burbuja no sale.</span>
         {faq.map((q, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(240px, 2fr) auto', gap: 6, alignItems: 'start' }}>
-            <input value={q.p || ''} placeholder="Pregunta (ej. ¿Cuánto cuesta un lote?)" onChange={e => setFaq(i, 'p', e.target.value)} />
-            <textarea rows={2} value={q.r || ''} placeholder="Respuesta corta y clara" onChange={e => setFaq(i, 'r', e.target.value)} />
+            <input value={q.p || ''} placeholder="Pregunta (ej. ¿Cuánto cuesta un lote?)" data-ayuda="Pregunta que el visitante toca en el chat ¿Tienes dudas? Puedes usar {desde}, {inicial_desde}, {area_desde} o {cuotas} y se llenan con los datos de hoy." onChange={e => setFaq(i, 'p', e.target.value)} />
+            <textarea rows={2} value={q.r || ''} placeholder="Respuesta corta y clara" data-ayuda="Respuesta que aparece al tocar la pregunta. Acepta {desde}, {inicial_desde}, {area_desde} y {cuotas}. Sin respuesta, la pregunta no se guarda." onChange={e => setFaq(i, 'r', e.target.value)} />
             <button type="button" className="btn-ghost" onClick={() => set('faq', faq.filter((_, j) => j !== i))} title="Quitar">✕</button>
           </div>
         ))}
@@ -305,12 +306,12 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       <div style={bloque}>
         {titulo('RECORRIDO VIRTUAL: FOTOS 360° Y RECORRIDO 3D')}
         <label>Fotos 360° (el link de nuestras fotos, p. ej. https://urbisgroupinmobiliaria.com/recorrido/praderas-de-cashibo/fotos/ — o el link / código &lt;iframe&gt; de Panoraven: se queda solo con el link)
-          <input value={l.tour_url || ''} placeholder="https://urbisgroupinmobiliaria.com/recorrido/…/fotos/" onChange={e => set('tour_url', srcDeIframe(e.target.value))} />
+          <input value={l.tour_url || ''} data-ayuda="Pega el link de las fotos 360° (las nuestras: …/recorrido/<proyecto>/fotos/) o el código iframe de Panoraven; del código se queda solo con el link." placeholder="https://urbisgroupinmobiliaria.com/recorrido/…/fotos/" onChange={e => set('tour_url', srcDeIframe(e.target.value))} />
         </label>
         <div className="u-d-f u-g-10 u-ai-c u-fwr">
-          <label className="btn-ghost" style={{ cursor: 'pointer', flexDirection: 'row' }}>🧊 Subir visor (archivo .html)<input className="u-d-n" type="file" accept=".html,.htm,text/html" onChange={subirVisor} /></label>
+          <label className="btn-ghost" style={{ cursor: 'pointer', flexDirection: 'row' }} data-ayuda="Sube el visor 3D como un solo archivo .html (Three.js adentro). Se guarda al instante y sale en la sección Recorrido virtual de la landing.">🧊 Subir visor (archivo .html)<input className="u-d-n" type="file" accept=".html,.htm,text/html" onChange={subirVisor} /></label>
           <span className="muted u-fs-12">o pega un link (recorrido 3D: https://urbisgroupinmobiliaria.com/recorrido/…/):</span>
-          <input value={l.visor_url || ''} placeholder="https://urbisgroupinmobiliaria.com/recorrido/…/" onChange={e => set('visor_url', e.target.value)} style={{ flex: '1 1 260px' }} />
+          <input value={l.visor_url || ''} data-ayuda="O pega aquí el link del recorrido 3D, ej. …/recorrido/<proyecto>/. En celular se abre en pestaña aparte; en PC, dentro de la landing." placeholder="https://urbisgroupinmobiliaria.com/recorrido/…/" onChange={e => set('visor_url', e.target.value)} style={{ flex: '1 1 260px' }} />
           {l.visor_url && <a className="btn-ghost" href={l.visor_url} target="_blank" rel="noreferrer">👁️ Abrir</a>}
           {l.visor_url && <button type="button" className="btn-ghost" onClick={() => set('visor_url', '')} title="Quitar de la landing (luego Guardar)">✕</button>}
         </div>

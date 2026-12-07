@@ -146,7 +146,7 @@ export default function Campanas() {
     : ''
   async function copiar(txt, que) {
     try { await navigator.clipboard.writeText(txt); setMsg({ ok: true, t: que + ' COPIADO' }) }
-    catch { await pedir('Copia esto:', { tipo: 'largo', valor: txt, aceptar: 'Listo' }) }
+    catch { await pedir('Copia esto:', { tipo: 'largo', valor: txt, aceptar: 'Listo', ayudaMouse: 'Texto de la campaña que no se pudo copiar solo. Selecciónalo y cópialo con Ctrl+C; al dar Listo no se cambia nada.' }) }
   }
 
   if (!pidOp) return <div className="toolbar"><h1>Campañas</h1><ProjectPicker /></div>
@@ -168,26 +168,26 @@ export default function Campanas() {
           <p><b>{edit.id ? 'EDITAR CAMPAÑA' : 'NUEVA CAMPAÑA'} — {proyecto?.name}</b></p>
           <div className="grid2">
             <label>Nombre de la campaña
-              <input className="u-tt-n" value={edit.name} onChange={e => { const v = e.target.value; setEdit(x => ({ ...x, name: v, keyword: x.id ? x.keyword : slug(v) })) }} placeholder="Ej: Meta septiembre — lotes desde S/500" required />
+              <input data-ayuda="Nombre interno de la campaña (obligatorio), ej. Meta septiembre — lotes desde S/500. En una campaña nueva, la frase clave se arma sola a partir de este nombre." className="u-tt-n" value={edit.name} onChange={e => { const v = e.target.value; setEdit(x => ({ ...x, name: v, keyword: x.id ? x.keyword : slug(v) })) }} placeholder="Ej: Meta septiembre — lotes desde S/500" required />
             </label>
             <label>Frase clave de atribución
-              <input value={edit.keyword} onChange={e => set('keyword', slug(e.target.value))} placeholder="meta-septiembre" style={{ textTransform: 'none', fontFamily: 'monospace' }} />
+              <input data-ayuda="Palabra corta que identifica la campaña (minúsculas, números y guiones). Debe ir dentro del texto del anuncio: el bot la busca en el primer mensaje y etiqueta al lead con esta campaña." value={edit.keyword} onChange={e => set('keyword', slug(e.target.value))} placeholder="meta-septiembre" style={{ textTransform: 'none', fontFamily: 'monospace' }} />
               <span className="muted small">Va dentro del texto del anuncio. El bot la busca en el primer mensaje para etiquetar al lead.</span>
             </label>
           </div>
           <label>Texto prellenado del anuncio (lo que el cliente manda al tocar el anuncio)
-            <textarea className="u-tt-n" rows="2" value={edit.wa_text} placeholder={proponerTexto(edit.name, edit.keyword || 'clave')}
+            <textarea data-ayuda="El mensaje que el cliente envía al tocar el anuncio. Tiene que contener la frase clave o no se guarda. Vacío = se usa el texto sugerido de abajo." className="u-tt-n" rows="2" value={edit.wa_text} placeholder={proponerTexto(edit.name, edit.keyword || 'clave')}
               onChange={e => set('wa_text', e.target.value)} />
             <span className="muted small">Si lo dejas vacío se usa: <i>{proponerTexto(edit.name, edit.keyword || 'clave')}</i></span>
           </label>
           <div className="grid2">
-            <label>Empieza<input type="date" value={edit.starts_at || ''} onChange={e => set('starts_at', e.target.value)} /></label>
-            <label>Termina (opcional)<input type="date" value={edit.ends_at || ''} onChange={e => set('ends_at', e.target.value)} /></label>
-            <label>Presupuesto de pauta (opcional, S/)<input type="number" step="0.01" min="0" value={edit.budget} onChange={e => set('budget', e.target.value)} placeholder="para calcular costo por lead" /></label>
+            <label>Empieza<input data-ayuda="Fecha en que arranca la campaña o el anuncio. Sale junto al nombre en la lista de campañas." type="date" value={edit.starts_at || ''} onChange={e => set('starts_at', e.target.value)} /></label>
+            <label>Termina (opcional)<input data-ayuda="Opcional: fecha en que termina la pauta. Sale junto a la de inicio en la lista. Para detener el seguimiento automático usa Pausar o Cerrar." type="date" value={edit.ends_at || ''} onChange={e => set('ends_at', e.target.value)} /></label>
+            <label>Presupuesto de pauta (opcional, S/)<input data-ayuda="Cuánto se invierte en la pauta, en soles sin S/. Opcional: si lo pones, los resultados muestran el costo por lead (presupuesto entre leads)." type="number" step="0.01" min="0" value={edit.budget} onChange={e => set('budget', e.target.value)} placeholder="para calcular costo por lead" /></label>
             <label>Horario para escribir seguimientos
               <span className="u-d-f u-g-6 u-ai-c">
-                <input type="time" value={edit.attend_from} onChange={e => set('attend_from', e.target.value)} /> a
-                <input type="time" value={edit.attend_to} onChange={e => set('attend_to', e.target.value)} />
+                <input data-ayuda="Desde qué hora el bot puede mandar los mensajes de seguimiento automático (ej. 08:00). Antes de esa hora espera." type="time" value={edit.attend_from} onChange={e => set('attend_from', e.target.value)} /> a
+                <input data-ayuda="Hasta qué hora el bot puede mandar los mensajes de seguimiento (ej. 20:00). Desde esa hora ya no escribe hasta el día siguiente." type="time" value={edit.attend_to} onChange={e => set('attend_to', e.target.value)} />
               </span>
             </label>
           </div>
@@ -195,8 +195,8 @@ export default function Campanas() {
           <p style={{ margin: '12px 0 4px' }}><b>SEGUIMIENTO AUTOMÁTICO</b> <span className="muted small">— para los leads que se quedan en "nuevo" sin respuesta. Un mensaje por ventana, una sola pregunta. Si el lead contesta, se detiene y pasa al tablero de Telegram. Puedes usar {'{nombre}'} y {'{proyecto}'}.</span></p>
           {edit.sequence.map((s, i) => (
             <div key={i} style={{ display: 'grid', gridTemplateColumns: '90px 1fr auto', gap: 8, alignItems: 'start', marginBottom: 6 }}>
-              <label>Día<input type="number" min="1" max="60" value={s.dia} onChange={e => setSeq(i, 'dia', e.target.value)} /></label>
-              <label>Mensaje<textarea className="u-tt-n" rows="2" value={s.texto} onChange={e => setSeq(i, 'texto', e.target.value)} /></label>
+              <label>Día<input data-ayuda="A cuántos días de que entró el lead se manda este mensaje, si sigue en “nuevo” sin respuesta. Al guardar, los mensajes se ordenan solos por día." type="number" min="1" max="60" value={s.dia} onChange={e => setSeq(i, 'dia', e.target.value)} /></label>
+              <label>Mensaje<textarea data-ayuda="Texto que el bot manda ese día: una sola pregunta, sin presión. {nombre} y {proyecto} se reemplazan solos. Si lo dejas vacío, ese mensaje no se guarda." className="u-tt-n" rows="2" value={s.texto} onChange={e => setSeq(i, 'texto', e.target.value)} /></label>
               <button type="button" className="link-btn" title="Quitar" style={{ marginTop: 22 }} onClick={() => setEdit(x => ({ ...x, sequence: x.sequence.filter((_, j) => j !== i) }))}>✕</button>
             </div>
           ))}
@@ -206,7 +206,7 @@ export default function Campanas() {
           </div>
 
           <label className="u-mt-10">Notas internas (dónde va la pauta, público, oferta…)
-            <textarea className="u-tt-n" rows="2" value={edit.notes || ''} onChange={e => set('notes', e.target.value)} />
+            <textarea data-ayuda="Notas solo para el equipo: dónde va la pauta, a qué público, qué oferta. Salen en la tarjeta de la campaña; el cliente no las ve." className="u-tt-n" rows="2" value={edit.notes || ''} onChange={e => set('notes', e.target.value)} />
           </label>
           <div className="u-d-f u-g-8 u-mt-10">
             <button className="btn-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>

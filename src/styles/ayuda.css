@@ -1,0 +1,31 @@
+/* AYUDA AL PASAR EL MOUSE — ver components/AyudaCampos.jsx */
+.ayuda-burbuja {
+  position: fixed; z-index: 100000; pointer-events: none;
+  max-width: min(340px, calc(100vw - 16px));
+  display: flex; gap: .5rem; align-items: flex-start;
+  padding: .55rem .7rem;
+  background: #10251a; color: #eef3ea;
+  border: 1px solid rgba(156,203,134,.45);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.45);
+  font: 400 .8rem/1.4 'Segoe UI', system-ui, sans-serif;
+  text-transform: none; letter-spacing: 0; text-align: left;
+  white-space: pre-line;
+  animation: ayuda-entra .14s ease-out;
+}
+.ayuda-burbuja.arriba { animation-name: ayuda-entra-arriba; }
+.ayuda-i {
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #9ccb86; color: #0d1512; font-weight: 800; font-size: .72rem; margin-top: 1px;
+}
+.ayuda-txt { overflow-wrap: anywhere; }
+@keyframes ayuda-entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes ayuda-entra-arriba { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* el campo con ayuda: el cursor de "pregunta" en la etiqueta avisa que hay explicación */
+label:has(> [data-ayuda]) { cursor: help; }
+label:has(> [data-ayuda]) > :is(input, select, textarea) { cursor: auto; }
+
+.tema-claro .ayuda-burbuja { background: #fdfdf8; color: #1b2a20; border-color: rgba(60,110,50,.4); box-shadow: 0 10px 26px rgba(0,0,0,.18); }
+.tema-claro .ayuda-i { background: #3d7a32; color: #fff; }

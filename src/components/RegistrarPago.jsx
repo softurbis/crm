@@ -133,7 +133,8 @@ export default function RegistrarPago({ gasto: g, proyecto, onCerrar, onHecho, u
 
         {/* 1. elegir el archivo (al elegirlo, se lee solo) */}
         {fase !== 'leyendo' && (
-          <label className="btn-ghost" style={{ display: 'block', cursor: 'pointer', textAlign: 'center', padding: '14px', fontSize: '1rem', color: 'var(--text)', borderStyle: 'dashed' }}>
+          <label className="btn-ghost" style={{ display: 'block', cursor: 'pointer', textAlign: 'center', padding: '14px', fontSize: '1rem', color: 'var(--text)', borderStyle: 'dashed' }}
+            data-ayuda="Toma una foto o elige la imagen o PDF del comprobante con que se pagó este gasto. La IA lo lee y lo compara con la solicitud (monto, fecha, a quién se pagó).">
             {file ? '🔄 Elegir otro comprobante' : '📷 Tomar foto o elegir el comprobante'}
             <input type="file" accept="image/*,.pdf" hidden onChange={e => { elegir(e.target.files[0]); e.target.value = '' }} />
           </label>
@@ -202,6 +203,7 @@ export default function RegistrarPago({ gasto: g, proyecto, onCerrar, onHecho, u
                 <label className="small">Escribe el monto que ves en el comprobante
                   {/* sin el monto de la solicitud como ejemplo: tiene que salir de mirar el comprobante */}
                   <input inputMode="decimal" value={montoVisto} onChange={e => setMontoVisto(e.target.value)} placeholder="Míralo en el comprobante"
+                    data-ayuda="Escribe el monto que ves en el comprobante, en soles (ej: 350.50). Tiene que coincidir con la solicitud o con lo que leyó la IA para poder marcarlo pagado."
                     style={{ fontSize: '1.2rem', fontVariantNumeric: 'tabular-nums' }} />
                 </label>
                 {visto != null && !montoOk && (
@@ -210,14 +212,14 @@ export default function RegistrarPago({ gasto: g, proyecto, onCerrar, onHecho, u
                   </span>
                 )}
                 <label className="inline-check small" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, textTransform: 'none' }}>
-                  <input type="checkbox" checked={revisado} onChange={e => setRevisado(e.target.checked)} />
+                  <input type="checkbox" checked={revisado} onChange={e => setRevisado(e.target.checked)} data-ayuda="Marca solo si miraste el comprobante y es el de este gasto. Junto con el monto correcto, habilita “marcar PAGADO” y queda registrado que lo revisaste a mano." />
                   Revisé el comprobante: es el correcto para este pago.
                 </label>
               </div>
             )}
 
             <label>Nota <span className="muted small">(se llena sola; puedes corregirla)</span>
-              <input className="u-tt-n" value={nota} onChange={e => setNota(e.target.value)} placeholder="BCP · OP 123456 · 16/09/2026" />
+              <input className="u-tt-n" value={nota} onChange={e => setNota(e.target.value)} placeholder="BCP · OP 123456 · 16/09/2026" data-ayuda="Resumen del comprobante (banco, N° de operación, fecha). Se llena con lo que leyó la IA; corrígelo si algo está mal. Se guarda junto al comprobante del gasto." />
             </label>
 
             {err && <p className="error">{err}</p>}

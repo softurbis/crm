@@ -297,7 +297,8 @@ export default function Payments() {
             onClick={() => setEmitirDe(g)}>🧾 Emitir</button>
         )}
         {comp && <ComprobanteChip c={comp} onClick={() => setVerComp(comp)} />}
-        <label className={!esVoucher && proyFact?.fact_activo ? 'upload-btn cp-mano' : 'upload-btn ' + (esVoucher ? 'warn' : 'bad')}>{esVoucher ? 'subir' : proyFact?.fact_activo ? 'subir a mano' : '⚠ falta'}
+        <label className={!esVoucher && proyFact?.fact_activo ? 'upload-btn cp-mano' : 'upload-btn ' + (esVoucher ? 'warn' : 'bad')}
+          data-ayuda={esVoucher ? 'Sube la foto o PDF del voucher del depósito. Queda guardado en este pago (y en todas sus aplicaciones) para revisarlo después.' : 'Sube la foto o PDF de la boleta o factura de este pago, si se hizo fuera del sistema. Queda guardada como su comprobante.'}>{esVoucher ? 'subir' : proyFact?.fact_activo ? 'subir a mano' : '⚠ falta'}
           <input type="file" accept="image/*,.pdf" hidden
             onChange={e => e.target.files[0] && subirDoc(g.items, e.target.files[0], campo)} />
         </label>
@@ -334,9 +335,9 @@ export default function Payments() {
             <li className="muted">Hojas: Resumen · Leyenda · Cuotas del mes · Pagos del mes (con filtros ▼ y link al voucher y boleta).</li>
           </ul>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label>Mes<input type="month" value={exc.mes} onChange={e => e.target.value && setExc(x => ({ ...x, mes: e.target.value }))} /></label>
+            <label>Mes<input type="month" data-ayuda="Elige el mes del Excel: trae las cuotas que vencen en ese mes y todo el dinero que entró ese mes." value={exc.mes} onChange={e => e.target.value && setExc(x => ({ ...x, mes: e.target.value }))} /></label>
             {projects.length > 1 && (
-              <label>Proyecto<select value={exc.todos ? 'todos' : 'este'} onChange={e => setExc(x => ({ ...x, todos: e.target.value === 'todos' }))}>
+              <label>Proyecto<select data-ayuda="Elige si el Excel sale solo del proyecto que tienes abierto o de todos los proyectos juntos." value={exc.todos ? 'todos' : 'este'} onChange={e => setExc(x => ({ ...x, todos: e.target.value === 'todos' }))}>
                 <option value="este">{proyFact?.name || 'Este proyecto'}</option>
                 <option value="todos">Todos los proyectos ({projects.length})</option>
               </select></label>
@@ -362,20 +363,21 @@ export default function Payments() {
       </h2>
       <div className="filtros">
         <input className="search fx-search" placeholder="Buscar: lote (G7), cliente, N° operación… (varias palabras)"
+          data-ayuda="Busca en el historial por lote (G7 o G-7), nombre del cliente, N° de operación o “cuota 5”. Puedes poner varias palabras en cualquier orden: salen los pagos que tengan todas."
           value={fq} onChange={e => setFq(e.target.value)} />
-        <select className={`fx-sel ${ftipo !== 'todos' ? 'on' : ''}`} value={ftipo} onChange={e => setFtipo(e.target.value)}>
+        <select className={`fx-sel ${ftipo !== 'todos' ? 'on' : ''}`} data-ayuda="Muestra solo un tipo de pago: cuotas del cronograma, iniciales o separaciones." value={ftipo} onChange={e => setFtipo(e.target.value)}>
           <option value="todos">🔖 Tipo: todos</option>
           <option value="cuota">Cuotas</option>
           <option value="inicial">Iniciales</option>
           <option value="separacion">Separaciones</option>
         </select>
-        <select className={`fx-sel ${fdoc !== 'todos' ? 'on' : ''}`} value={fdoc} onChange={e => setFdoc(e.target.value)}>
+        <select className={`fx-sel ${fdoc !== 'todos' ? 'on' : ''}`} data-ayuda="Sin voucher / sin comprobante: pagos a los que les falta ese documento (los marcados “no aplica” no salen). No aplica: los que nunca lo tendrán." value={fdoc} onChange={e => setFdoc(e.target.value)}>
           <option value="todos">📎 Docs: todos</option>
           <option value="sin_voucher">Sin voucher</option>
           <option value="sin_comprobante">Sin comprobante</option>
           {noAplica > 0 && <option value="no_aplica">Marcados "no aplica" ({noAplica})</option>}
         </select>
-        <select className={`fx-sel ${fest !== 'todos' ? 'on' : ''}`} value={fest} onChange={e => setFest(e.target.value)}>
+        <select className={`fx-sel ${fest !== 'todos' ? 'on' : ''}`} data-ayuda="Filtra por el estado del pago: aceptados (normales), expropiados o pérdidas." value={fest} onChange={e => setFest(e.target.value)}>
           <option value="todos">● Estado: todos</option>
           <option value="ACEPTADO">Aceptados</option>
           <option value="EXPROPIADO">Expropiados</option>
@@ -430,6 +432,7 @@ export default function Payments() {
                       <td><span className="muted small">aplicación</span></td>
                       <td>{editando
                         ? <input type="number" step="0.01" min="0" value={repartoEdit.valores[p.id] ?? ''} autoFocus={i === 0}
+                            data-ayuda="Monto en soles que va a esta cuota. Entre todas deben sumar el monto del voucher; al guardar se recalcula lo pagado de cada cuota."
                             onChange={e => setRepartoEdit(x => ({ ...x, valores: { ...x.valores, [p.id]: e.target.value } }))}
                             style={{ width: 92, padding: '3px 5px' }} />
                         : soles(p.amount)}</td>

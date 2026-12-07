@@ -132,9 +132,11 @@ export default function AnexosGasto({ g, numero, puedeAgregar, puedeQuitarTodo, 
         {puedeAgregar && (
           <div className="form-grid" style={{ alignItems: 'end' }}>
             <label className="span2">Nota del anexo <span className="muted small">(opcional: de qué es, ej. "boletas de gasolina")</span>
-              <input value={nota} onChange={e => setNota(e.target.value)} disabled={!!busy} maxLength={140} />
+              <input value={nota} onChange={e => setNota(e.target.value)} disabled={!!busy} maxLength={140}
+                data-ayuda="Escribe la nota antes de elegir los archivos: va pegada a cada archivo que subas en esa tanda (hasta 140 letras). Ej.: boletas de gasolina." />
             </label>
-            <label className={'upload-btn' + (busy ? ' disabled' : '')} style={{ cursor: busy ? 'wait' : 'pointer' }}>
+            <label className={'upload-btn' + (busy ? ' disabled' : '')} style={{ cursor: busy ? 'wait' : 'pointer' }}
+              data-ayuda="Elige uno o varios archivos de respaldo (fotos, PDF, Word o Excel). Se suben al momento como anexos del gasto, con la nota de al lado; no cambian las firmas.">
               {busy || '📎 Elegir archivo(s)'}
               <input type="file" accept="image/*,.pdf,.docx,.doc,.xlsx" multiple hidden disabled={!!busy}
                 onChange={e => { const fs = [...e.target.files]; e.target.value = ''; agregar(fs) }} />

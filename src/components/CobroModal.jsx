@@ -148,8 +148,8 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
     const datos = await pedirDatos({
       titulo: 'Vendedor nuevo',
       campos: [
-        { clave: 'code', etiqueta: 'CODIGO corto del vendedor (ej. JUAN)', obligatorio: true },
-        { clave: 'nom', etiqueta: 'Nombre completo (opcional)' },
+        { clave: 'code', etiqueta: 'CODIGO corto del vendedor (ej. JUAN)', obligatorio: true, ayudaMouse: 'Código corto con el que se identifica al vendedor, ej. JUAN o VM. Es obligatorio y se guarda en mayúsculas; queda elegido como vendedor de esta venta.' },
+        { clave: 'nom', etiqueta: 'Nombre completo (opcional)', ayudaMouse: 'Nombre y apellidos del vendedor, en mayúsculas. Si lo dejas vacío se usa el código como nombre.' },
       ],
     })
     if (datos === null) return
@@ -373,7 +373,8 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
 
   const Vendedor = (
     <label>Vendedor (asesor) <button type="button" className="link-btn" onClick={nuevoAsesor} title="Registrar un vendedor nuevo, también externo">+ nuevo</button>
-      <select value={advisorId} onChange={e => setAdvisorId(e.target.value)}>
+      <select value={advisorId} onChange={e => setAdvisorId(e.target.value)}
+        data-ayuda="Elige al vendedor que cerró esta venta (obligatorio). Queda en la venta y su comisión se registra a su nombre. Si no está en la lista, usa “+ nuevo”.">
         <option value="">- elegir -</option>
         {asesores.map(a => <option key={a.id} value={a.id}>{a.code}{a.full_name && a.full_name !== a.code ? ' - ' + a.full_name : ''}</option>)}
       </select>
@@ -418,9 +419,9 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
                 <span className="paso-n">1</span><span className="paso-t">¿Quién separa? Solo nombre y celular: el DNI se pide en la inicial</span>
               </div>
               <div className="form-grid">
-                <label>Celular <input value={cel} inputMode="tel" autoFocus placeholder="9 dígitos" onChange={e => setCel(e.target.value)} /></label>
+                <label>Celular <input value={cel} inputMode="tel" autoFocus placeholder="9 dígitos" data-ayuda="Celular de quien separa, 9 dígitos. Al completarlo el sistema busca si ya es cliente o lead de WhatsApp del proyecto y te lo propone." onChange={e => setCel(e.target.value)} /></label>
                 {clienteSel === 'nuevo'
-                  ? <label>Nombre completo <input value={nombre} onChange={e => setNombre(e.target.value)} /></label>
+                  ? <label>Nombre completo <input value={nombre} onChange={e => setNombre(e.target.value)} data-ayuda="Nombres y apellidos de quien compra (mínimo 5 letras). Se guarda en mayúsculas; el DNI y demás datos se piden al cobrar la inicial." /></label>
                   : <label>Nombre <div className="dato-fijo"><span className="dato-pin" /><b>{hallado?.clientes.find(c => c.id === clienteSel)?.full_name}</b></div></label>}
               </div>
               {hallado?.clientes.length > 0 && (
@@ -428,12 +429,12 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
                   <p className="small u-m-004">Ese celular ya está registrado. ¿Es esta persona?</p>
                   {hallado.clientes.map(c => (
                     <label key={c.id} className="cobro-opcion">
-                      <input type="radio" name="clisep" checked={clienteSel === c.id} onChange={() => setClienteSel(c.id)} />
+                      <input type="radio" name="clisep" checked={clienteSel === c.id} onChange={() => setClienteSel(c.id)} data-ayuda="Marca si quien separa es esta persona ya registrada: la separación queda a su nombre y no se crea un cliente nuevo." />
                       <b>{c.full_name}</b> <span className="muted small">{esPendiente(c) ? 'DNI pendiente' : `${c.doc_type} ${c.doc_number}`}</span>
                     </label>
                   ))}
                   <label className="cobro-opcion">
-                    <input type="radio" name="clisep" checked={clienteSel === 'nuevo'} onChange={() => setClienteSel('nuevo')} />
+                    <input type="radio" name="clisep" checked={clienteSel === 'nuevo'} onChange={() => setClienteSel('nuevo')} data-ayuda="Marca si es otra persona que usa el mismo celular: se crea un cliente nuevo con el nombre que escribas." />
                     Es otra persona (usa el mismo celular)
                   </label>
                 </div>
@@ -441,7 +442,7 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
               {/* C5 (28 nov 2026): la separación es a nombre del comprador REAL; sin DNI queda marcada */}
               {(clienteSel === 'nuevo' || esPendiente(hallado?.clientes.find(c => c.id === clienteSel) || {})) && (
                 <label className="cobro-opcion small" style={{ alignItems: 'flex-start', borderLeft: '3px solid #e0b34c', paddingLeft: 8 }}>
-                  <input type="checkbox" checked={aceptaIncompleto} onChange={e => setAceptaIncompleto(e.target.checked)} />
+                  <input type="checkbox" checked={aceptaIncompleto} onChange={e => setAceptaIncompleto(e.target.checked)} data-ayuda="Obligatorio para separar sin DNI: confirmas que la separación va a nombre del comprador real. El cliente queda con datos incompletos hasta la inicial." />
                   <span>⚠️ Queda con <b>DATOS INCOMPLETOS</b> (sin DNI). Confirmo que es a nombre de quien <b>compra</b>, no de otra persona; el DNI y los datos se completan en la inicial.</span>
                 </label>
               )}
@@ -450,14 +451,14 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
                 <p className="hint small">&#128227; Es un lead de WhatsApp: <b>{hallado.lead.full_name}</b> ({String(hallado.lead.status).replace('_', ' ')}). Al separar pasa a <b>en negociación</b> y Campañas lo cuenta.</p>
               )}
               <DatosPago pago={pago} setPago={setPago} cuentas={cuentas} loteId={lote?.id} paso={2}>
-                <label>Vence el <input type="date" value={vence} onChange={e => setVence(e.target.value)} /></label>
+                <label>Vence el <input type="date" value={vence} onChange={e => setVence(e.target.value)} data-ayuda="Hasta qué día el lote queda separado (por defecto 7 días). No puede ser antes del pago; ese día sale el recordatorio en el control de actividades." /></label>
                 {Vendedor}
                 {secs.length > 0 && (
                   <div className="span2">
                     <span className="muted small">RECORDAR EL VENCIMIENTO A (va a su control de actividades; tu registro se agrega solo):</span><br />
                     {secs.map(s => (
                       <label key={s.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 14, fontWeight: 400 }}>
-                        <input type="checkbox" checked={recordarA.includes(s.id)}
+                        <input type="checkbox" checked={recordarA.includes(s.id)} data-ayuda="Marca a quién más le llega el aviso “VENCE SEPARACIÓN” en su control de actividades el día del vencimiento."
                           onChange={e => setRecordarA(ids => e.target.checked ? [...ids, s.id] : ids.filter(x => x !== s.id))} />
                         {s.tipo === 'gerencia' ? '\u{1F454} ' : ''}{s.full_name}{s.user_id === profile?.id ? ' (tú)' : ''}
                       </label>
@@ -505,10 +506,11 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
               </div>
 
               <DatosPago pago={pago} setPago={setPago} cuentas={cuentas} loteId={lote?.id} paso={2} onOtros={agregarVouchers}>
-                <label>Precio de venta S/ <input type="number" step="0.01" value={precio} onChange={e => setPrecio(e.target.value)} /></label>
-                <label>N° de cuotas <input type="number" min="1" max="120" value={meses} onChange={e => setMeses(e.target.value)} /></label>
+                <label>Precio de venta S/ <input type="number" step="0.01" value={precio} onChange={e => setPrecio(e.target.value)} data-ayuda="Precio total pactado del lote, en soles. Viene del precio de lista; cámbialo si hubo descuento. Precio − separación − inicial = lo que se financia en cuotas." /></label>
+                <label>N° de cuotas <input type="number" min="1" max="120" value={meses} onChange={e => setMeses(e.target.value)} data-ayuda="En cuántas cuotas mensuales se paga el saldo (1 a 120). Las cuotas salen en soles enteros y la última absorbe la diferencia." /></label>
                 <label>Día de pago
-                  <select value={diaOpc} onChange={e => setDiaOpc(e.target.value)}>
+                  <select value={diaOpc} onChange={e => setDiaOpc(e.target.value)}
+                    data-ayuda="Día del mes en que vence cada cuota del cronograma: el 1, el 15, el último día del mes u otro día que elijas. Así queda pactado en el contrato.">
                     <option value="">— elige —</option>
                     <option value="1">El 1 de cada mes</option>
                     <option value="15">El 15 de cada mes</option>
@@ -516,15 +518,16 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
                     <option value="otro">Otro día…</option>
                   </select>
                 </label>
-                {diaOpc === 'otro' && <label>¿Qué día? (1 a 31) <input type="number" min="1" max="31" value={diaOtro} onChange={e => setDiaOtro(e.target.value)} placeholder="Ej: 5" /></label>}
+                {diaOpc === 'otro' && <label>¿Qué día? (1 a 31) <input type="number" min="1" max="31" value={diaOtro} onChange={e => setDiaOtro(e.target.value)} placeholder="Ej: 5" data-ayuda="Escribe el día de vencimiento de las cuotas, del 1 al 31. En meses más cortos vence el último día del mes." /></label>}
                 <label>Primera cuota en
-                  <select value={aMeses} onChange={e => setAMeses(Number(e.target.value))}>
+                  <select value={aMeses} onChange={e => setAMeses(Number(e.target.value))}
+                    data-ayuda="Mes en que vence la primera cuota. Tiene que caer después de la fecha de la inicial; las demás siguen mes a mes.">
                     {mesesParaPrimera(baseMes).map((o, k) => <option key={o.valor} value={k}>{o.etiqueta}</option>)}
                   </select>
                 </label>
                 {Vendedor}
-                <label>Comisión asesor S/ <input type="number" step="0.01" min="0" value={comision} onChange={e => setComision(e.target.value)} placeholder="0.00" /></label>
-                <label>Comisión Urbis S/ <input type="number" step="0.01" min="0" value={comUrbis} onChange={e => setComUrbis(e.target.value)} placeholder="0.00" /></label>
+                <label>Comisión asesor S/ <input type="number" step="0.01" min="0" value={comision} onChange={e => setComision(e.target.value)} placeholder="0.00" data-ayuda="Comisión del vendedor por esta venta, en soles. Queda registrada como comisión pendiente de pago a su nombre." /></label>
+                <label>Comisión Urbis S/ <input type="number" step="0.01" min="0" value={comUrbis} onChange={e => setComUrbis(e.target.value)} placeholder="0.00" data-ayuda="Comisión que le toca a Urbis por esta venta, en soles. Se guarda junto con la del vendedor como comisión pendiente." /></label>
               </DatosPago>
               {otrosVouchers(4, 'de la inicial', 'la inicial se pagó con varios depósitos')}
               <div className="cobro-resumen">

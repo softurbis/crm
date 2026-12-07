@@ -245,7 +245,7 @@ export default function GastoDirecto({ proyecto, opcionesPersonas = [], onCerrar
         {/* 1. el voucher */}
         <div className="gd-paso"><span className="gd-n">1</span> El voucher</div>
         {fase !== 'leyendo' && (
-          <label className="btn-ghost gd-subir">
+          <label className="btn-ghost gd-subir" data-ayuda="Sube la foto o el PDF del voucher del pago. La IA lo lee y llena la fecha, el banco, el N° de operación y el total; luego repartes ese total entre los gastos.">
             {file ? '🔄 Elegir otro voucher' : '📷 Tomar foto o elegir el voucher'}
             <input type="file" accept="image/*,.pdf" hidden onChange={e => { elegir(e.target.files[0]); e.target.value = '' }} />
           </label>
@@ -261,25 +261,31 @@ export default function GastoDirecto({ proyecto, opcionesPersonas = [], onCerrar
             <label>Total del voucher
               {aMano
                 ? <input inputMode="decimal" value={totalEscrito} placeholder="el que dice el voucher"
+                    data-ayuda="Escribe el total exacto que dice el voucher, en soles, sin S/ (ej. 8000.00). Los gastos de abajo tienen que sumar justo este monto."
                     onChange={e => { setFalta(''); setTotalEscrito(e.target.value) }} />
                 : <div className="gd-fijo"><b>{soles(iaTotal)}</b> <button type="button" className="link-btn small" onClick={() => setManual(true)}>no es ese</button></div>}
             </label>
             <label>Fecha del pago
-              <input type="date" value={v.fecha} onChange={e => setV(x => ({ ...x, fecha: e.target.value }))} />
+              <input type="date" value={v.fecha} onChange={e => setV(x => ({ ...x, fecha: e.target.value }))}
+                data-ayuda="Fecha en que se hizo el pago, la que figura en el voucher. Es la fecha de todos los gastos de este voucher." />
             </label>
             <label>¿Cómo se pagó?
-              <select value={v.metodo} onChange={e => setV(x => ({ ...x, metodo: e.target.value }))}>
+              <select value={v.metodo} onChange={e => setV(x => ({ ...x, metodo: e.target.value }))}
+                data-ayuda="Cómo se pagó: transferencia, depósito, Yape, Plin o efectivo. La IA lo propone según el voucher; cámbialo si no es.">
                 {['TRANSFERENCIA', 'DEPOSITO', 'YAPE', 'PLIN', 'EFECTIVO'].map(m => <option key={m}>{m}</option>)}
               </select>
             </label>
             <label>Banco / app
-              <input value={v.banco} placeholder="BCP, BBVA, YAPE…" onChange={e => setV(x => ({ ...x, banco: e.target.value }))} />
+              <input value={v.banco} placeholder="BCP, BBVA, YAPE…" onChange={e => setV(x => ({ ...x, banco: e.target.value }))}
+                data-ayuda="Banco o app desde donde se pagó (ej. BCP, BBVA, YAPE). Opcional; la IA lo llena si lo lee en el voucher." />
             </label>
             {!variasOps && <label>N° de operación
-              <input value={v.operacion} onChange={e => setV(x => ({ ...x, operacion: e.target.value }))} />
+              <input value={v.operacion} onChange={e => setV(x => ({ ...x, operacion: e.target.value }))}
+                data-ayuda="Número de operación que figura en el voucher. Opcional; sirve para ubicar el pago y no registrarlo dos veces." />
             </label>}
             <label>Se descuenta de
-              <select value={v.descuento} onChange={e => setV(x => ({ ...x, descuento: e.target.value }))}>
+              <select value={v.descuento} onChange={e => setV(x => ({ ...x, descuento: e.target.value }))}
+                data-ayuda="De qué bolsa salen los gastos de este voucher. EL PROYECTO: se descuentan del proyecto. URBIS GROUP: los asume Urbis.">
                 <option>EL PROYECTO</option>
                 <option>URBIS GROUP</option>
               </select>
@@ -287,7 +293,8 @@ export default function GastoDirecto({ proyecto, opcionesPersonas = [], onCerrar
           </div>
           {aMano && (
             <label className="inline-check gd-revisado">
-              <input type="checkbox" checked={revisado} onChange={e => { setFalta(''); setRevisado(e.target.checked) }} />
+              <input type="checkbox" checked={revisado} onChange={e => { setFalta(''); setRevisado(e.target.checked) }}
+                data-ayuda="Márcalo cuando hayas revisado tú el voucher (la IA no lo validó o cambiaste el total). Sin esta marca no se pueden registrar los gastos." />
               {' '}Revisé el voucher: el total, la fecha y que no se haya registrado antes.
             </label>
           )}
@@ -316,27 +323,33 @@ export default function GastoDirecto({ proyecto, opcionesPersonas = [], onCerrar
               </div>
               <div className="form-grid">
                 <label>Tipo
-                  <select value={l.tipo} onChange={e => setLinea(i, 'tipo', e.target.value)}>
+                  <select value={l.tipo} onChange={e => setLinea(i, 'tipo', e.target.value)}
+                    data-ayuda="Qué clase de gasto es esta parte del voucher: comisión, desarrollo (obra, materiales), administrativos u otros. Sirve para filtrar y sumar por tipo.">
                     <option value="">- elegir -</option>
                     {TIPOS_GASTO.map(t => <option key={t}>{t}</option>)}
                   </select>
                 </label>
                 <label className="span2">Motivo
-                  <input value={l.motivo} placeholder={EJEMPLO[l.tipo] || EJEMPLO.OTROS} onChange={e => setLinea(i, 'motivo', e.target.value)} />
+                  <input value={l.motivo} placeholder={EJEMPLO[l.tipo] || EJEMPLO.OTROS} onChange={e => setLinea(i, 'motivo', e.target.value)}
+                    data-ayuda="De qué es este gasto (mínimo 4 letras). Ej.: PAGO DE COMISION POR LA VENTA DEL LOTE MZ B LT 7." />
                 </label>
                 <label>¿Quién recibió el dinero?
                   <input list="personas-gasto-directo" value={l.receptor}
+                    data-ayuda="Nombre de quien recibió este dinero (persona o proveedor). Si lo eliges de la lista y ya tiene DNI, se llena solo."
                     onChange={e => { const val = e.target.value, d = dniDe(val); setFalta(''); setLineas(ls => ls.map((x, j) => j === i ? { ...x, receptor: val, ...(d ? { dni: d } : {}) } : x)) }} />
                 </label>
                 <label>DNI / RUC <span className="muted small">(opcional)</span>
-                  <input inputMode="numeric" value={l.dni} onChange={e => setLinea(i, 'dni', e.target.value)} />
+                  <input inputMode="numeric" value={l.dni} onChange={e => setLinea(i, 'dni', e.target.value)}
+                    data-ayuda="Opcional: DNI (8 dígitos) o RUC (11 dígitos) de quien recibió el dinero." />
                 </label>
                 <label>Monto S/
-                  <input inputMode="decimal" value={l.monto} onChange={e => setLinea(i, 'monto', e.target.value)} />
+                  <input inputMode="decimal" value={l.monto} onChange={e => setLinea(i, 'monto', e.target.value)}
+                    data-ayuda="Parte del voucher que corresponde a este gasto, en soles, sin S/ (ej. 2500.00). Entre todos los gastos tienen que sumar justo el total del voucher." />
                 </label>
                 {variasOps && (
                   <label>Operación
-                    <select value={l.operacion} onChange={e => setLinea(i, 'operacion', e.target.value)}>
+                    <select value={l.operacion} onChange={e => setLinea(i, 'operacion', e.target.value)}
+                      data-ayuda="El voucher tiene varias operaciones: elige de cuál sale este gasto. Arriba ves cuánto de cada operación ya se repartió.">
                       <option value="">- elegir -</option>
                       {pagos.map((p, k) => <option key={k} value={p.numero_operacion || ''}>{(p.numero_operacion || 'op. ' + (k + 1)) + ' · ' + soles(p.monto)}</option>)}
                     </select>
@@ -352,7 +365,8 @@ export default function GastoDirecto({ proyecto, opcionesPersonas = [], onCerrar
             </span>
           </div>
           <label className="gd-nota">Nota <span className="muted small">(opcional)</span>
-            <input className="u-tt-n" value={v.nota} onChange={e => setV(x => ({ ...x, nota: e.target.value }))} />
+            <input className="u-tt-n" value={v.nota} onChange={e => setV(x => ({ ...x, nota: e.target.value }))}
+              data-ayuda="Comentario opcional sobre este voucher (ej. pago adelantado de la semana). Se guarda junto con los gastos." />
           </label>
         </>}
 
@@ -408,20 +422,24 @@ export function CorregirGastoDirecto({ gasto: g, opcionesPersonas = [], profile,
         </div>
         <div className="form-grid">
           <label>Tipo
-            <select value={f.type} onChange={e => setF(x => ({ ...x, type: e.target.value }))}>
+            <select value={f.type} onChange={e => setF(x => ({ ...x, type: e.target.value }))}
+              data-ayuda="Corrige el tipo de este gasto: comisión, desarrollo, administrativos u otros. El cambio queda en la bitácora.">
               <option value="">- elegir -</option>
               {TIPOS_GASTO.map(t => <option key={t}>{t}</option>)}
             </select>
           </label>
           <label className="span2">Motivo
-            <input value={f.description} onChange={e => setF(x => ({ ...x, description: e.target.value }))} />
+            <input value={f.description} onChange={e => setF(x => ({ ...x, description: e.target.value }))}
+              data-ayuda="Corrige de qué es el gasto (mínimo 4 letras). Se guarda en mayúsculas y el cambio queda en la bitácora." />
           </label>
           <label>¿Quién recibió el dinero?
             <input list="personas-gasto-corregir" value={f.recipient}
+              data-ayuda="Corrige quién recibió el dinero. Si lo eliges de la lista y ya tiene DNI, se llena solo."
               onChange={e => { const val = e.target.value, d = dniDe(val); setF(x => ({ ...x, recipient: val, ...(d ? { recipient_dni: d } : {}) })) }} />
           </label>
           <label>DNI / RUC
-            <input inputMode="numeric" value={f.recipient_dni} onChange={e => setF(x => ({ ...x, recipient_dni: e.target.value }))} />
+            <input inputMode="numeric" value={f.recipient_dni} onChange={e => setF(x => ({ ...x, recipient_dni: e.target.value }))}
+              data-ayuda="DNI (8 dígitos) o RUC (11 dígitos) de quien recibió el dinero. Puede quedar vacío." />
           </label>
         </div>
         <datalist id="personas-gasto-corregir">

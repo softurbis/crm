@@ -199,7 +199,8 @@ export default function FirmaPad({ onGuardar, busy, alto = 180 }) {
         <button type="button" className="btn-primary" disabled={busy || leyendo || trazos < 1} onClick={guardar}>
           {busy ? 'Guardando…' : 'Guardar firma'}
         </button>
-        <label className="btn-act" style={{ cursor: leyendo ? 'wait' : 'pointer' }}>
+        <label className="btn-act" style={{ cursor: leyendo ? 'wait' : 'pointer' }}
+          data-ayuda="Sube una foto de tu firma hecha en papel blanco y con buena luz. Se limpia sola (el papel queda transparente) y aparece en el recuadro; revísala antes de guardar.">
           {leyendo ? 'Limpiando la foto…' : '📷 Subir foto de la firma'}
           <input type="file" accept="image/*" hidden disabled={busy || leyendo} onChange={subirFoto} />
         </label>

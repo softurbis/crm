@@ -25,7 +25,7 @@ export default function DocsDeposito({ g, docs, campo, readOnly, onOtro }) {
         </Fragment>
       ))}
       {!readOnly && varias && onOtro && (
-        <label className="link-btn small docs-otro" title={'Basta uno para todo el depósito. Sube otro solo si una cuota tiene su propio ' + que.toLowerCase() + '.'}>
+        <label className="link-btn small docs-otro" data-ayuda={'Basta un ' + que.toLowerCase() + ' para todo el depósito. Sube otro (foto o PDF) solo si una cuota tiene su propio ' + que.toLowerCase() + '.'}>
           + otro
           <input type="file" accept="image/*,.pdf" hidden
             onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) onOtro(f) }} />

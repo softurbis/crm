@@ -210,7 +210,7 @@ export default function Secretarias() {
   }
   const revisar = async (t, revision) => {
     const r = revision === 'sin_prueba'
-      ? await pedirDatos({ titulo: '✖ SIN PRUEBA', mensaje: t.title + '\n\nQueda la constancia del incumplimiento en la tarea.', aceptar: 'Dejar constancia', peligro: true, campos: [{ clave: 'nota', etiqueta: '¿Qué faltaba?', tipo: 'largo' }] })
+      ? await pedirDatos({ titulo: '✖ SIN PRUEBA', mensaje: t.title + '\n\nQueda la constancia del incumplimiento en la tarea.', aceptar: 'Dejar constancia', peligro: true, campos: [{ clave: 'nota', etiqueta: '¿Qué faltaba?', tipo: 'largo', ayudaMouse: 'Qué prueba o evidencia faltó en esta tarea, ej. no subió la foto. Es opcional y queda en el historial de la tarea.' }] })
       : {}
     if (!r) return
     const { error } = await supabase.from('secretary_tasks').update({ revision, revisada_at: new Date().toISOString(), revisada_por: profile?.full_name || role }).eq('id', t.id)
@@ -221,7 +221,7 @@ export default function Secretarias() {
   // A8 (1.3): recursos compartidos (motokar, camioneta…). Se editan como una lista separada por comas.
   const editarRecursos = async () => {
     const r = await pedirDatos({ titulo: '🚚 RECURSOS COMPARTIDOS', mensaje: 'Lo que una tarea puede reservar en su horario. Escribe la lista separada por comas; lo que quites deja de ofrecerse (no se borra de las tareas que ya lo tienen).', aceptar: 'Guardar',
-      campos: [{ clave: 'lista', etiqueta: 'Recursos', tipo: 'largo', valor: recursos.filter(x => x.activo).map(x => x.nombre).join(', ') }] })
+      campos: [{ clave: 'lista', etiqueta: 'Recursos', tipo: 'largo', valor: recursos.filter(x => x.activo).map(x => x.nombre).join(', '), ayudaMouse: 'Lista de recursos que se pueden reservar en una tarea, separados por coma, ej. MOTOKAR, CAMIONETA. Lo que quites deja de ofrecerse.' }] })
     if (!r) return
     const nuevos = [...new Set(String(r.lista || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean))]
     for (const x of recursos) if (x.activo !== nuevos.includes(x.nombre)) await supabase.from('recursos').update({ activo: nuevos.includes(x.nombre) }).eq('id', x.id)
@@ -244,7 +244,7 @@ export default function Secretarias() {
   // A6: el responsable confirma desde el panel que la recibió (si no usa Telegram)
   const recibir = async t => {
     const r = await pedirDatos({ titulo: '📥 RECIBIDA', mensaje: t.title, aceptar: 'Confirmar', campos: [
-      { clave: 'fecha', etiqueta: '¿Para cuándo la entregas?', tipo: 'fecha', obligatorio: true, valor: t.date && t.date >= hoy ? t.date : hoy }] })
+      { clave: 'fecha', etiqueta: '¿Para cuándo la entregas?', tipo: 'fecha', obligatorio: true, valor: t.date && t.date >= hoy ? t.date : hoy, ayudaMouse: 'Fecha en que te comprometes a entregar la tarea; no puede ser pasada. Si es posterior a la de la tarea, la tarea se mueve a ese día.' }] })
     if (!r) return
     if (r.fecha < hoy) { await avisar('La fecha no puede ser pasada.', { tono: 'error' }); return }
     const mover = !t.date || r.fecha > t.date
@@ -262,9 +262,9 @@ export default function Secretarias() {
       savedFx(); cargar(); return
     }
     const r = await pedirDatos({ titulo: '✈ AUSENCIA', mensaje: s.full_name + ': mientras esté fuera, sus tareas abiertas pasan al reemplazo (con aviso por Telegram) y al volver regresan solas.', aceptar: 'Guardar', campos: [
-      { clave: 'desde', etiqueta: 'Desde', tipo: 'fecha', obligatorio: true, valor: hoy },
-      { clave: 'hasta', etiqueta: 'Hasta (incluido)', tipo: 'fecha', obligatorio: true },
-      { clave: 'reemplazo', etiqueta: 'La reemplaza', tipo: 'opcion', obligatorio: true, opciones: secs.filter(x => x.active && x.id !== s.id).map(x => ({ valor: x.id, etiqueta: x.full_name })) }] })
+      { clave: 'desde', etiqueta: 'Desde', tipo: 'fecha', obligatorio: true, valor: hoy, ayudaMouse: 'Primer día de la ausencia; desde ese día sus tareas abiertas pasan al reemplazo.' },
+      { clave: 'hasta', etiqueta: 'Hasta (incluido)', tipo: 'fecha', obligatorio: true, ayudaMouse: 'Último día de la ausencia, incluido; no puede ser antes de Desde. Al terminar, sus tareas regresan solas.' },
+      { clave: 'reemplazo', etiqueta: 'La reemplaza', tipo: 'opcion', obligatorio: true, opciones: secs.filter(x => x.active && x.id !== s.id).map(x => ({ valor: x.id, etiqueta: x.full_name })), ayudaMouse: 'Persona que recibe sus tareas abiertas mientras dure la ausencia; se le avisa por Telegram.' }] })
     if (!r) return
     if (r.hasta < r.desde) { await avisar('"Hasta" no puede ser antes de "desde".', { tono: 'error' }); return }
     const { error } = await supabase.from('secretaries').update({ ausente_desde: r.desde, ausente_hasta: r.hasta, reemplazo_id: r.reemplazo }).eq('id', s.id)
@@ -288,9 +288,9 @@ export default function Secretarias() {
     if (status === 'pendiente') upd = { status, motivo: null, reanudar_el: null, answered_at: null, answer: null }
     if (status === 'en_proceso') {
       const r = await pedirDatos({ titulo: '◐ EN PROCESO', mensaje: t.title, aceptar: 'Guardar', campos: [
-        { clave: 'h', etiqueta: 'Cuánto va (opcional)', tipo: 'numero', valor: t.avance_hecho ?? '' },
-        { clave: 'tot', etiqueta: 'De cuánto (opcional)', tipo: 'numero', valor: t.avance_total ?? '' },
-        { clave: 'nota', etiqueta: 'Nota (opcional)', tipo: 'largo' }] })
+        { clave: 'h', etiqueta: 'Cuánto va (opcional)', tipo: 'numero', valor: t.avance_hecho ?? '', ayudaMouse: 'Cuánto lleva hecho de la tarea, ej. 3 (de 10 llamadas). Se usa junto con De cuánto para mostrar el avance.' },
+        { clave: 'tot', etiqueta: 'De cuánto (opcional)', tipo: 'numero', valor: t.avance_total ?? '', ayudaMouse: 'El total a completar, ej. 10 llamadas. Sin este número no se guarda el avance.' },
+        { clave: 'nota', etiqueta: 'Nota (opcional)', tipo: 'largo', ayudaMouse: 'Comentario sobre cómo va la tarea. Queda en su historial con tu nombre y la hora.' }] })
       if (!r) return
       const h = r.h === '' || r.h == null ? null : Number(r.h), tot = r.tot === '' || r.tot == null ? null : Number(r.tot)
       upd = { ...upd, avance_hecho: tot ? Math.min(h ?? 0, tot) : null, avance_total: tot || null }
@@ -298,16 +298,16 @@ export default function Secretarias() {
     }
     if (status === 'pausada') {
       const r = await pedirDatos({ titulo: '⏸ PAUSAR', mensaje: t.title, aceptar: 'Pausar', campos: [
-        { clave: 'motivo', etiqueta: 'Motivo', tipo: 'opcion', obligatorio: true, opciones: motivos.map(m => ({ valor: m, etiqueta: m })) },
-        { clave: 'fecha', etiqueta: 'Retomarla el (vacío = sin fecha)', tipo: 'fecha' },
-        { clave: 'nota', etiqueta: 'Nota (opcional)', tipo: 'largo' }] })
+        { clave: 'motivo', etiqueta: 'Motivo', tipo: 'opcion', obligatorio: true, opciones: motivos.map(m => ({ valor: m, etiqueta: m })), ayudaMouse: 'Elige por qué se pausa la tarea. Es obligatorio.' },
+        { clave: 'fecha', etiqueta: 'Retomarla el (vacío = sin fecha)', tipo: 'fecha', ayudaMouse: 'Día en que se debe retomar la tarea; no puede ser pasado. Déjalo vacío si aún no hay fecha.' },
+        { clave: 'nota', etiqueta: 'Nota (opcional)', tipo: 'largo', ayudaMouse: 'Detalle de la pausa, ej. esperando la firma del cliente. Queda en el historial de la tarea.' }] })
       if (!r) return
       if (r.fecha && r.fecha < hoy) { await avisar('La fecha para retomarla no puede ser pasada.', { tono: 'error' }); return }
       upd = { ...upd, motivo: r.motivo, reanudar_el: r.fecha || null }
       txt = r.nota
     }
     if (status === 'no_hecha') {
-      const r = await pedirDatos({ titulo: '❌ NO HECHA', mensaje: t.title, aceptar: 'Guardar', campos: [{ clave: 'nota', etiqueta: '¿Qué pasó? (opcional)', tipo: 'largo' }] })
+      const r = await pedirDatos({ titulo: '❌ NO HECHA', mensaje: t.title, aceptar: 'Guardar', campos: [{ clave: 'nota', etiqueta: '¿Qué pasó? (opcional)', tipo: 'largo', ayudaMouse: 'Por qué no se hizo la tarea, ej. el cliente no contestó. Queda en el historial de la tarea.' }] })
       if (!r) return
       txt = r.nota
     }
@@ -322,9 +322,9 @@ export default function Secretarias() {
   // A5: la tarea siguiente enlazada, con la misma persona y proyecto; solo pide fecha y texto
   const seguimiento = async t => {
     const r = await pedirDatos({ titulo: '➕ SEGUIMIENTO', mensaje: 'Nace de: ' + t.title, aceptar: 'Crear', campos: [
-      { clave: 'texto', etiqueta: '¿Qué hay que hacer?', obligatorio: true, placeholder: 'Ej: llamar al cliente para su separación' },
-      { clave: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', obligatorio: true, valor: hoy },
-      { clave: 'hora', etiqueta: 'Hora (opcional, HH:MM)', placeholder: '10:00' }] })
+      { clave: 'texto', etiqueta: '¿Qué hay que hacer?', obligatorio: true, placeholder: 'Ej: llamar al cliente para su separación', ayudaMouse: 'Lo que debe hacerse en la tarea siguiente; va a la misma persona y proyecto. Se guarda en mayúsculas.' },
+      { clave: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', obligatorio: true, valor: hoy, ayudaMouse: 'Día de la tarea de seguimiento; no puede ser pasado.' },
+      { clave: 'hora', etiqueta: 'Hora (opcional, HH:MM)', placeholder: '10:00', ayudaMouse: 'Hora en formato de 24 horas, ej. 10:00 o 15:30. Antes de las 13:00 va a la mañana; si la dejas vacía no lleva hora.' }] })
     if (!r) return
     const hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.hora || '').trim()) ? r.hora.trim() : null
     if (r.fecha < hoy) { await avisar('La fecha no puede ser pasada.', { tono: 'error' }); return }
@@ -454,7 +454,7 @@ export default function Secretarias() {
       .filter(x => x.secretary_id === sid && x.id !== propia && !['hecha'].includes(x.status) && !x.cancelada)
     if (!ops.length && !valor) return null
     return (
-      <select className="u-fs-11" value={valor || ''} onChange={e => cambiar(e.target.value || null)} title="No empieza hasta que la otra tarea esté hecha: el bot no la pregunta antes" style={{ maxWidth: 260 }}>
+      <select className="u-fs-11" value={valor || ''} onChange={e => cambiar(e.target.value || null)} data-ayuda="Elige otra tarea abierta de la misma persona si esta no puede empezar antes. Hasta que esa esté hecha, esta sale BLOQUEADA y el bot no la pregunta." style={{ maxWidth: 260 }}>
         <option value="">⛓ SIN DEPENDENCIA</option>
         {ops.map(x => <option key={x.id} value={x.id}>⛓ DESPUÉS DE: {(x.date ? ddmm(x.date) + ' ' : '') + String(x.title).slice(0, 50)}</option>)}
       </select>
@@ -464,41 +464,46 @@ export default function Secretarias() {
   const formExtra = extra && (esJefe || mia) && (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10, padding: 8, border: '1px dashed rgba(156,203,134,.4)', borderRadius: 8 }}>
       {esJefe ? (
-        <select value={extra.sid || ''} onChange={e => setExtra({ ...extra, sid: e.target.value })}>
+        <select value={extra.sid || ''} onChange={e => setExtra({ ...extra, sid: e.target.value })}
+          data-ayuda="Elige a quién del equipo le toca la tarea. Si no eres tú, el bot le avisa por Telegram y le pide que confirme que la recibió.">
           {secsV.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
         </select>
       ) : <b className="u-fs-12">PARA: {mia?.full_name}</b>}
-      <input autoFocus placeholder="¿Qué necesitas que haga?" value={extra.title} onChange={e => setExtra({ ...extra, title: e.target.value })} />
+      <input autoFocus placeholder="¿Qué necesitas que haga?" data-ayuda="Escribe la tarea en pocas palabras (ej. «Llamar a Juan por su cuota de diciembre»). Se guarda en mayúsculas y es lo que el bot le pregunta a la persona." value={extra.title} onChange={e => setExtra({ ...extra, title: e.target.value })} />
       <div className="u-d-f u-g-6 u-fwr u-ai-c">
-        <label className="u-d-f u-g-4 u-ai-c u-fs-11" style={{ flexDirection: 'row', cursor: 'pointer' }} title="Para lo que espera un dato antes de tener fecha">
+        <label className="u-d-f u-g-4 u-ai-c u-fs-11" style={{ flexDirection: 'row', cursor: 'pointer' }} data-ayuda="Márcalo si la tarea todavía no tiene día (espera un dato). Va a la bandeja SIN FECHA y no se pregunta hasta que le pongas fecha con 📅.">
           <input type="checkbox" checked={!!extra.sinFecha} onChange={e => setExtra({ ...extra, sinFecha: e.target.checked })} /> SIN FECHA
         </label>
         {!extra.sinFecha && <span className="muted u-fs-11">para el {ddmm(diaSel)}</span>}
-        {!extra.sinFecha && <input type="time" value={extra.time} onChange={e => setExtra({ ...extra, time: e.target.value })} title="Hora exacta (opcional)" />}
-        <select value={extra.category} onChange={e => setExtra({ ...extra, category: e.target.value })}>
+        {!extra.sinFecha && <input type="time" value={extra.time} onChange={e => setExtra({ ...extra, time: e.target.value })} data-ayuda="Opcional: hora exacta de la tarea. Con hora, el bot avisa a esa hora; sin hora, se usa el turno mañana/tarde." />}
+        <select value={extra.category} onChange={e => setExtra({ ...extra, category: e.target.value })}
+          data-ayuda="Elige el tipo de tarea: administrativa (trabajo del día a día) o gerencia (encargo de gerencia). Sale como etiqueta de color y ambas cuentan para el % de cumplimiento.">
           <option value="administrativa">ADMINISTRATIVA</option><option value="gerencia">GERENCIA</option>
         </select>
         {!extra.time && !extra.sinFecha && (
-          <select value={extra.slot} onChange={e => setExtra({ ...extra, slot: e.target.value })}>
+          <select value={extra.slot} onChange={e => setExtra({ ...extra, slot: e.target.value })}
+            data-ayuda="Si no tiene hora exacta, elige el turno: en la mañana el bot la pregunta en el pase de la mañana; en la tarde, desde la 1 p. m.">
             <option value="manana">🌅 EN LA MAÑANA</option><option value="tarde">🌇 EN LA TARDE</option>
           </select>
         )}
       </div>
       <div className="u-d-f u-g-6 u-fwr u-ai-c">
-        {projects.length > 0 && <select value={extra.project_id || ''} onChange={e => setExtra({ ...extra, project_id: e.target.value })}>
+        {projects.length > 0 && <select value={extra.project_id || ''} onChange={e => setExtra({ ...extra, project_id: e.target.value })}
+          data-ayuda="Opcional: el proyecto al que corresponde la tarea. Sirve para filtrar por proyecto arriba.">
           <option value="">SIN PROYECTO</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>}
-        <select value={extra.area || ''} onChange={e => setExtra({ ...extra, area: e.target.value })}>
+        <select value={extra.area || ''} onChange={e => setExtra({ ...extra, area: e.target.value })}
+          data-ayuda="Opcional: el área de la tarea (Ventas, Cobranza, Legal…). Sirve para filtrar por área arriba.">
           <option value="">SIN ÁREA</option>{areas.map(a => <option key={a} value={a}>{a}</option>)}
         </select>
-        <input type="number" min="1" max="1440" placeholder="min" title="Duración estimada en minutos (opcional)" value={extra.duracion || ''} onChange={e => setExtra({ ...extra, duracion: e.target.value })} style={{ width: 70 }} />
-        <select value={extra.visibilidad || 'equipo'} onChange={e => setExtra({ ...extra, visibilidad: e.target.value })} title="Quién puede ver esta tarea (el superusuario ve todo)">
+        <input type="number" min="1" max="1440" placeholder="min" data-ayuda="Opcional: cuántos minutos tomará (1 a 1440). Si reservas un recurso, se usa para ver si choca con otra reserva (sin duración se toma 60 min)." value={extra.duracion || ''} onChange={e => setExtra({ ...extra, duracion: e.target.value })} style={{ width: 70 }} />
+        <select value={extra.visibilidad || 'equipo'} onChange={e => setExtra({ ...extra, visibilidad: e.target.value })} data-ayuda="Quién puede ver la tarea: todo el equipo, solo gerencia o solo las personas que marques (además de quien la crea y el responsable). El superusuario ve todo.">
           {Object.entries(VIS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </div>
       {extra.visibilidad === 'personas' && chipsPersonas(extra.para, para => setExtra({ ...extra, para }))}
       <div className="u-d-f u-g-6 u-fwr u-ai-c">
-        {recursos.some(r => r.activo) && <select value={extra.recurso_id || ''} onChange={e => setExtra({ ...extra, recurso_id: e.target.value })} title="Reserva un recurso compartido en el horario de la tarea">
+        {recursos.some(r => r.activo) && <select value={extra.recurso_id || ''} onChange={e => setExtra({ ...extra, recurso_id: e.target.value })} data-ayuda="Opcional: reserva un recurso compartido (motokar, camioneta…) en el horario de la tarea. Si ya está reservado a esa hora, te avisa antes de guardar.">
           <option value="">🚚 SIN RECURSO</option>{recursos.filter(r => r.activo).map(r => <option key={r.id} value={r.id}>🚚 {r.nombre}</option>)}
         </select>}
         {selectDepende(extra.sid, null, extra.depende_de, v => setExtra({ ...extra, depende_de: v }))}
@@ -533,23 +538,26 @@ export default function Secretarias() {
         <div key={t.id} style={{ padding: '5px 0 5px ' + (ojo ? '6px' : '0'), borderBottom: '1px solid rgba(255,255,255,.06)', borderLeft: ojo ? '3px solid #e0b34c' : undefined, opacity: proj ? .85 : 1 }}>
           {enEdicion ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '2px 0 6px' }}>
-              <input value={editT.title} onChange={ev => setEditT({ ...editT, title: ev.target.value })} placeholder="Actividad" />
+              <input value={editT.title} onChange={ev => setEditT({ ...editT, title: ev.target.value })} placeholder="Actividad"
+                data-ayuda="Corrige el texto de la tarea. Si es de rutina, el cambio vale solo para este día; el cambio queda en el historial." />
               <div className="u-d-f u-g-6 u-ai-c u-fwr">
-                <input type="time" value={editT.time} onChange={ev => setEditT({ ...editT, time: ev.target.value })} title="Hora exacta (opcional)" />
-                <input value={editT.note} onChange={ev => setEditT({ ...editT, note: ev.target.value })} placeholder="nota / observación" style={{ flex: 1, minWidth: 120, textTransform: 'none' }} />
+                <input type="time" value={editT.time} onChange={ev => setEditT({ ...editT, time: ev.target.value })} data-ayuda="Opcional: hora exacta. Con hora, el bot avisa a esa hora y el turno se pone solo (antes de la 1 p. m. = mañana). Bórrala para dejarla sin hora." />
+                <input value={editT.note} onChange={ev => setEditT({ ...editT, note: ev.target.value })} placeholder="nota / observación" data-ayuda="Opcional: una observación sobre la tarea. Si cambia, se agrega al historial como nota nueva (no borra las anteriores)." style={{ flex: 1, minWidth: 120, textTransform: 'none' }} />
                 <button className="btn u-fs-11" onClick={guardarEdit}>GUARDAR</button>
                 <button className="btn-ghost u-fs-11" onClick={() => setEditT(null)}>✕</button>
               </div>
               {editT.id && (
                 <div className="u-d-f u-g-6 u-ai-c u-fwr">
-                  {projects.length > 0 && <select className="u-fs-11" value={editT.project_id || ''} onChange={ev => setEditT({ ...editT, project_id: ev.target.value })}>
+                  {projects.length > 0 && <select className="u-fs-11" value={editT.project_id || ''} onChange={ev => setEditT({ ...editT, project_id: ev.target.value })}
+                    data-ayuda="El proyecto al que corresponde la tarea. Sirve para filtrar por proyecto arriba.">
                     <option value="">SIN PROYECTO</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>}
-                  <select className="u-fs-11" value={editT.area || ''} onChange={ev => setEditT({ ...editT, area: ev.target.value })}>
+                  <select className="u-fs-11" value={editT.area || ''} onChange={ev => setEditT({ ...editT, area: ev.target.value })}
+                    data-ayuda="El área de la tarea (Ventas, Cobranza, Legal…). Sirve para filtrar por área arriba.">
                     <option value="">SIN ÁREA</option>{areas.map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
-                  <input className="u-fs-11" type="number" min="1" max="1440" placeholder="min" title="Duración estimada (minutos)" value={editT.duracion || ''} onChange={ev => setEditT({ ...editT, duracion: ev.target.value })} style={{ width: 64 }} />
-                  <select className="u-fs-11" value={editT.visibilidad || 'equipo'} onChange={ev => setEditT({ ...editT, visibilidad: ev.target.value })} title="Quién puede ver esta tarea (el superusuario ve todo)">
+                  <input className="u-fs-11" type="number" min="1" max="1440" placeholder="min" data-ayuda="Opcional: cuántos minutos tomará (1 a 1440). Se usa para ver si la reserva del recurso choca con otra (sin duración se toma 60 min)." value={editT.duracion || ''} onChange={ev => setEditT({ ...editT, duracion: ev.target.value })} style={{ width: 64 }} />
+                  <select className="u-fs-11" value={editT.visibilidad || 'equipo'} onChange={ev => setEditT({ ...editT, visibilidad: ev.target.value })} data-ayuda="Quién puede ver la tarea: todo el equipo, solo gerencia o solo las personas que marques (además de quien la crea y el responsable). El superusuario ve todo.">
                     {Object.entries(VIS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </div>
@@ -557,7 +565,8 @@ export default function Secretarias() {
               {editT.id && editT.visibilidad === 'personas' && chipsPersonas(editT.para, para => setEditT({ ...editT, para }))}
               {editT.id && (
                 <div className="u-d-f u-g-6 u-ai-c u-fwr">
-                  {recursos.some(r => r.activo || r.id === editT.recurso_id) && <select className="u-fs-11" value={editT.recurso_id || ''} onChange={ev => setEditT({ ...editT, recurso_id: ev.target.value })}>
+                  {recursos.some(r => r.activo || r.id === editT.recurso_id) && <select className="u-fs-11" value={editT.recurso_id || ''} onChange={ev => setEditT({ ...editT, recurso_id: ev.target.value })}
+                    data-ayuda="Reserva un recurso compartido (motokar, camioneta…) en el horario de la tarea. Si ya está reservado a esa hora, te avisa antes de guardar.">
                     <option value="">🚚 SIN RECURSO</option>{recursos.filter(r => r.activo || r.id === editT.recurso_id).map(r => <option key={r.id} value={r.id}>🚚 {r.nombre}</option>)}
                   </select>}
                   {selectDepende(t.secretary_id, t.id, editT.depende_de, v => setEditT({ ...editT, depende_de: v }))}
@@ -573,7 +582,7 @@ export default function Secretarias() {
               </span>
               {editable && !proj && t.status !== 'hecha' && <button className="btn-ghost u-p-1-7 u-fs-11" title="Marcar hecha" onClick={() => cambiarEstado(t, 'hecha')}>✓</button>}
               {editable && !proj && (
-                <select className="u-fs-11" value={t.status} title="Estado de la tarea" onChange={ev => cambiarEstado(t, ev.target.value)}
+                <select className="u-fs-11" value={t.status} data-ayuda="Cambia el estado: en proceso pide el avance, pausada pide motivo y fecha para retomarla, no hecha pide qué pasó. Queda en el historial con tu nombre." onChange={ev => cambiarEstado(t, ev.target.value)}
                   style={{ padding: '1px 4px', maxWidth: 120, color: e.c, borderColor: e.c + '66' }}>
                   {['pendiente', 'en_proceso', 'hecha', 'pausada', 'no_hecha'].map(s => <option key={s} value={s}>{EST[s].i} {EST[s].t}</option>)}
                   {t.status === 'sin_respuesta' && <option value="sin_respuesta">{EST.sin_respuesta.i} {EST.sin_respuesta.t}</option>}
@@ -585,7 +594,7 @@ export default function Secretarias() {
               )}
               {editable && <button className="btn-ghost u-p-1-7 u-fs-11" title="Editar (este día)" onClick={() => setEditT(proj ? { routine: t.routine, date: diaSel, title: t.title, time: '', note: '' } : { id: t.id, title: t.title, time: t.time ? String(t.time).slice(0, 5) : '', note: t.note || '', project_id: t.project_id || '', area: t.area || '', duracion: t.duracion_min || '', visibilidad: t.visibilidad || 'equipo', para: t.visible_para || [], recurso_id: t.recurso_id || '', depende_de: t.depende_de || null })}>✎</button>}
               {editable && !proj && (
-                <label className="btn-ghost u-p-1-7 u-fs-11" style={{ cursor: 'pointer', flexDirection: 'row' }} title="Adjuntar evidencia (foto, PDF, audio)">
+                <label className="btn-ghost u-p-1-7 u-fs-11" style={{ cursor: 'pointer', flexDirection: 'row' }} data-ayuda="Adjunta la prueba de que se hizo: foto, PDF, audio o video (máx. 25 MB). Gerencia la mira al revisar por muestreo.">
                   {subiendo === t.id ? '⏳' : '📎'}
                   <input type="file" accept="image/*,application/pdf,audio/*,video/*" style={{ display: 'none' }} onChange={ev => { subirEvidencia(t, ev.target.files?.[0]); ev.target.value = '' }} />
                 </label>
@@ -639,7 +648,7 @@ export default function Secretarias() {
                   </div>
                 )}
                 <div className="u-d-f u-g-6 u-ai-c u-mt-4">
-                  {editable && <input className="u-f1 u-fs-11 u-tt-n" style={{ padding: '2px 6px', minWidth: 120 }} placeholder="Escribe una nota y Enter…" value={notaTxt[t.id] || ''}
+                  {editable && <input className="u-f1 u-fs-11 u-tt-n" style={{ padding: '2px 6px', minWidth: 120 }} placeholder="Escribe una nota y Enter…" data-ayuda="Escribe un avance o comentario y pulsa Enter: se guarda en el historial de la tarea (🕘) con tu nombre y la hora." value={notaTxt[t.id] || ''}
                     onChange={ev => setNotaTxt(n => ({ ...n, [t.id]: ev.target.value }))} onKeyDown={ev => { if (ev.key === 'Enter') guardarNotaRapida(t) }} />}
                   {hist.length > 0 && <button className="btn-ghost u-p-1-7 u-fs-10" title="Historial de la tarea" onClick={() => setVerHist(verHist === t.id ? null : t.id)}>🕘 {hist.length}</button>}
                 </div>
@@ -657,8 +666,8 @@ export default function Secretarias() {
             )}
             {mover?.id === t.id && (
               <div style={{ display: 'flex', gap: 6, margin: '6px 0 2px 26px', alignItems: 'center' }}>
-                <input type="date" value={mover.date} onChange={ev => setMover({ ...mover, date: ev.target.value })} />
-                <input type="time" value={mover.time} onChange={ev => setMover({ ...mover, time: ev.target.value })} />
+                <input type="date" value={mover.date} onChange={ev => setMover({ ...mover, date: ev.target.value })} data-ayuda="Nueva fecha de la tarea. Al pulsar MOVER vuelve a PENDIENTE y el bot la pregunta ese día; el cambio queda en el historial." />
+                <input type="time" value={mover.time} onChange={ev => setMover({ ...mover, time: ev.target.value })} data-ayuda="Opcional: hora exacta en la nueva fecha. Vacía = sin hora (se pregunta en el pase de lista)." />
                 <button className="btn u-fs-11" onClick={guardarMover}>MOVER</button>
                 <button className="btn-ghost u-fs-11" onClick={() => setMover(null)}>✕</button>
               </div>
@@ -808,10 +817,10 @@ export default function Secretarias() {
         {(esJefe || mia?.tipo === 'gerencia') && <button className={`chip ${vista === 'revisar' ? 'on' : ''}`} title="Revisar por muestreo lo que se marcó hecho" onClick={() => { setVista('revisar'); cargarMuestra() }}>🔍 REVISAR</button>}
         {esJefe && <button className="chip" title="Motokar, camioneta, maquinaria…" onClick={editarRecursos}>🚚 RECURSOS</button>}
         <span className="u-f1" />
-        {projects.length > 0 && <select className="u-fs-12" value={fProy} onChange={e => setFProy(e.target.value)} title="Filtrar por proyecto">
+        {projects.length > 0 && <select className="u-fs-12" value={fProy} onChange={e => setFProy(e.target.value)} data-ayuda="Muestra solo las tareas del proyecto elegido. Con un filtro puesto no se muestran las rutinas proyectadas.">
           <option value="">TODOS LOS PROYECTOS</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>}
-        <select className="u-fs-12" value={fArea} onChange={e => setFArea(e.target.value)} title="Filtrar por área">
+        <select className="u-fs-12" value={fArea} onChange={e => setFArea(e.target.value)} data-ayuda="Muestra solo las tareas del área elegida. Con un filtro puesto no se muestran las rutinas proyectadas.">
           <option value="">TODAS LAS ÁREAS</option>{areas.map(a => <option key={a} value={a}>{a}</option>)}
         </select>
       </div>
@@ -820,11 +829,12 @@ export default function Secretarias() {
         <div className="glass u-p-12 u-mb-12 u-d-f u-g-8 u-fwr u-ai-c">
           {role === 'superuser' && <>
           <b className="u-fs-13">REGISTRAR</b>
-          <select value={nva.tipo} onChange={e => setNva({ ...nva, tipo: e.target.value })}>
+          <select value={nva.tipo} onChange={e => setNva({ ...nva, tipo: e.target.value })}
+            data-ayuda="Secretaria: el bot le pasa lista de sus tareas. Gerencia: además ve comisiones, gastos y el resumen completo en el bot, y su agenda no la ve el resto del equipo.">
             <option value="secretaria">SECRETARIA</option><option value="gerencia">GERENCIA</option>
           </select>
-          <input placeholder="Nombre completo" value={nva.full_name} onChange={e => setNva({ ...nva, full_name: e.target.value })} style={{ width: 200 }} />
-          <input placeholder="WhatsApp (519XXXXXXXX)" value={nva.phone} onChange={e => setNva({ ...nva, phone: e.target.value })} style={{ width: 170 }} />
+          <input placeholder="Nombre completo" data-ayuda="Nombre y apellidos de la persona que entra al seguimiento. Se guarda en mayúsculas." value={nva.full_name} onChange={e => setNva({ ...nva, full_name: e.target.value })} style={{ width: 200 }} />
+          <input placeholder="WhatsApp (519XXXXXXXX)" data-ayuda="Su celular con código de país, solo números (ej. 51961234567; mínimo 9 dígitos). Queda registrado como número del equipo." value={nva.phone} onChange={e => setNva({ ...nva, phone: e.target.value })} style={{ width: 170 }} />
           <button className="btn" onClick={agregarSec}>AGREGAR</button>
           </>}
           <span className="muted u-fs-11">{secsV.filter(s => s.active).length} en seguimiento</span>
@@ -837,7 +847,7 @@ export default function Secretarias() {
               <button className="btn-ghost u-fs-12" title="Viaje o ausencia: sus tareas pasan a un reemplazo y vuelven solas" onClick={() => ausencia(s)}>{s.reemplazo_id ? '✈ TERMINAR AUSENCIA (hasta ' + ddmm(s.ausente_hasta) + ')' : '✈ AUSENCIA'}</button>
               {role === 'superuser' && <button className="btn-ghost u-fs-12" onClick={() => toggleActiva(s)}>{s.active ? 'PAUSAR' : 'ACTIVAR'}</button>}
               {role === 'superuser' && <button className="btn-ghost u-fs-12" onClick={() => quitarSec(s)}>QUITAR</button>}
-              {role === 'superuser' && <select className="u-fs-12" value={s.user_id || ''} title="Usuario del sistema vinculado: podrá ver y marcar sus propias actividades"
+              {role === 'superuser' && <select className="u-fs-12" value={s.user_id || ''} data-ayuda="Vincula a la persona con su usuario del panel: así podrá ver y marcar sus propias actividades y armar su rutina."
                 onChange={e => vincularUsuario(s, e.target.value)}>
                 <option value="">SIN USUARIO DEL SISTEMA</option>
                 {usuarios.map(u => <option key={u.id} value={u.id}>👤 {u.full_name} ({u.role})</option>)}
@@ -861,11 +871,13 @@ export default function Secretarias() {
             </div>
           ))}
           <div className="u-d-f u-g-6 u-fwr u-mt-8 u-ai-c">
-            <input placeholder="Nueva actividad de rutina" value={nr.title} onChange={e => setNr({ ...nr, title: e.target.value })} style={{ flex: 1, minWidth: 150 }} />
-            <select value={nr.category} onChange={e => setNr({ ...nr, category: e.target.value })}>
+            <input placeholder="Nueva actividad de rutina" data-ayuda="Escribe la actividad que se repite cada semana (ej. «Revisar vouchers del día»). Se crea en los días marcados a la derecha." value={nr.title} onChange={e => setNr({ ...nr, title: e.target.value })} style={{ flex: 1, minWidth: 150 }} />
+            <select value={nr.category} onChange={e => setNr({ ...nr, category: e.target.value })}
+              data-ayuda="Elige el tipo de actividad: administrativa (día a día) o gerencia. Sale como etiqueta de color y cuenta para el % de cumplimiento.">
               <option value="administrativa">ADMINISTRATIVA</option><option value="gerencia">GERENCIA</option>
             </select>
-            <select value={nr.slot} onChange={e => setNr({ ...nr, slot: e.target.value })}>
+            <select value={nr.slot} onChange={e => setNr({ ...nr, slot: e.target.value })}
+              data-ayuda="Turno en que el bot la pregunta por Telegram: en la mañana, en el pase de la mañana; en la tarde, desde la 1 p. m.">
               <option value="manana">🌅 EN LA MAÑANA</option><option value="tarde">🌇 EN LA TARDE</option>
             </select>
             <div style={{ display: 'flex', gap: 3 }}>

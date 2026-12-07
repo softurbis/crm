@@ -133,7 +133,7 @@ export default function Visitas() {
     let recontactoDate = null
     if (meta.pideFecha) {
       const def = addDias(hoy, 3)
-      const f = await pedir('📅 ¿Para qué fecha recontactar al cliente?\n\nEse día el bot le recuerda al asesor que debe llamar.', { tipo: 'fecha', valor: def, obligatorio: true })
+      const f = await pedir('📅 ¿Para qué fecha recontactar al cliente?\n\nEse día el bot le recuerda al asesor que debe llamar.', { tipo: 'fecha', valor: def, obligatorio: true, ayudaMouse: 'Día en que hay que volver a llamar al cliente; por defecto, en 3 días. Se agenda como recontacto en el calendario y el bot se lo recuerda al asesor.' })
       if (f === null) return
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.trim())) { await avisar('Fecha inválida.'); return }
       recontactoDate = f.trim()
@@ -282,18 +282,18 @@ export default function Visitas() {
           <p className="muted" style={{ fontSize: 11, margin: '4px 0 10px' }}>El bot recuerda cada visita al cliente y/o al asesor. Configura cuánto antes. (Los recontactos se avisan al asesor el día que toca.)</p>
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
             <label className="u-d-f u-g-6 u-ai-c u-cp">
-              <input type="checkbox" checked={cfg.activo} onChange={e => setCfg(c => ({ ...c, activo: e.target.checked }))} /> <b>Recordatorios activos</b>
+              <input data-ayuda="Prende o apaga todos los recordatorios de visitas que manda el bot por WhatsApp. Apagado no se manda ninguno, ni al cliente ni al asesor. Se aplica al pulsar Guardar." type="checkbox" checked={cfg.activo} onChange={e => setCfg(c => ({ ...c, activo: e.target.checked }))} /> <b>Recordatorios activos</b>
             </label>
             <span style={{ opacity: cfg.activo ? 1 : .4, display: 'flex', gap: 6, alignItems: 'center' }}>
-              📅 <input type="number" min="0" max="30" value={cfg.diasAntes} onChange={e => setCfg(c => ({ ...c, diasAntes: e.target.value | 0 }))} style={{ width: 50 }} /> día(s) antes, a las
-              <input type="time" value={cfg.diasHora} onChange={e => setCfg(c => ({ ...c, diasHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
+              📅 <input data-ayuda="Cuántos días antes de la visita se manda el primer recordatorio (0 a 30). Pon 0 para no mandar este aviso." type="number" min="0" max="30" value={cfg.diasAntes} onChange={e => setCfg(c => ({ ...c, diasAntes: e.target.value | 0 }))} style={{ width: 50 }} /> día(s) antes, a las
+              <input data-ayuda="A qué hora se manda el recordatorio de “días antes” (ej. 09:00)." type="time" value={cfg.diasHora} onChange={e => setCfg(c => ({ ...c, diasHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
             </span>
             <span style={{ opacity: cfg.activo ? 1 : .4, display: 'flex', gap: 6, alignItems: 'center' }}>
-              ⏰ <input type="number" min="0" max="48" value={cfg.horasAntes} onChange={e => setCfg(c => ({ ...c, horasAntes: e.target.value | 0 }))} style={{ width: 50 }} /> hora(s) antes de la visita
+              ⏰ <input data-ayuda="Cuántas horas antes de la hora de la visita se manda el segundo recordatorio (0 a 48). Pon 0 para no mandarlo." type="number" min="0" max="48" value={cfg.horasAntes} onChange={e => setCfg(c => ({ ...c, horasAntes: e.target.value | 0 }))} style={{ width: 50 }} /> hora(s) antes de la visita
             </span>
             <span className="u-d-f u-g-12 u-ai-c">
-              <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={cfg.recCliente} onChange={e => setCfg(c => ({ ...c, recCliente: e.target.checked }))} /> al cliente</label>
-              <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={cfg.recAsesor} onChange={e => setCfg(c => ({ ...c, recAsesor: e.target.checked }))} /> al asesor</label>
+              <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}><input data-ayuda="Marcado: el bot le manda los recordatorios al cliente por WhatsApp. Desmarcado: no le llegan a ningún cliente, aunque la visita lo tenga activado." type="checkbox" checked={cfg.recCliente} onChange={e => setCfg(c => ({ ...c, recCliente: e.target.checked }))} /> al cliente</label>
+              <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}><input data-ayuda="Marcado: el bot también le recuerda la visita al encargado, a su celular. Desmarcado: el encargado no recibe estos avisos." type="checkbox" checked={cfg.recAsesor} onChange={e => setCfg(c => ({ ...c, recAsesor: e.target.checked }))} /> al asesor</label>
             </span>
           </div>
           <p className="muted" style={{ fontSize: 10, margin: '8px 0 4px' }}>0 = ese recordatorio no se manda. Ej: 1 día antes + 3 horas antes = dos avisos por visita.</p>
@@ -303,12 +303,12 @@ export default function Visitas() {
             <p className="muted" style={{ fontSize: 10, margin: '2px 0 8px' }}>Variables: <span style={{ fontFamily: 'monospace' }}>{'{cliente} {proyecto} {hora} {fecha} {punto} {notas} {cuando} {asesor}'}</span> — se reemplazan solas.</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10 }}>
               <label className="u-fs-12">Mensaje al CLIENTE
-                <textarea value={cfg.msgCliente} onChange={e => setCfg(c => ({ ...c, msgCliente: e.target.value }))}
+                <textarea data-ayuda="Texto del recordatorio que recibe el cliente. Las variables entre llaves ({cliente}, {fecha}, {hora}, {punto}…) se reemplazan solas. Vacío = el texto por defecto del bot." value={cfg.msgCliente} onChange={e => setCfg(c => ({ ...c, msgCliente: e.target.value }))}
                   placeholder="Ej: Hola {cliente} 👋 le recordamos su visita a {proyecto} el {fecha} a las {hora}. 📍 {punto}. ¡Lo esperamos!"
                   style={{ width: '100%', minHeight: 80, textTransform: 'none', fontSize: 12.5, marginTop: 3 }} />
               </label>
               <label className="u-fs-12">Mensaje al ASESOR
-                <textarea value={cfg.msgAsesor} onChange={e => setCfg(c => ({ ...c, msgAsesor: e.target.value }))}
+                <textarea data-ayuda="Texto del recordatorio que recibe el encargado de la visita. Puedes usar las mismas variables ({cliente}, {fecha}, {hora}, {cuando}…). Vacío = el texto por defecto del bot." value={cfg.msgAsesor} onChange={e => setCfg(c => ({ ...c, msgAsesor: e.target.value }))}
                   placeholder="Ej: 📅 VISITA {cuando} — {fecha} {hora}. Cliente: {cliente_full}. Proyecto: {proyecto}. Punto: {punto}. Confirma con el cliente."
                   style={{ width: '100%', minHeight: 80, textTransform: 'none', fontSize: 12.5, marginTop: 3 }} />
               </label>
@@ -327,13 +327,13 @@ export default function Visitas() {
           <div className="glass" style={{ padding: 18, maxWidth: 480, width: '92%' }} onClick={e => e.stopPropagation()}>
             <b>🏁 {cerrar.status === 'programada' ? 'CERRAR VISITA' : 'VISITA'} — {cerrar.client_name}</b>
             <p className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>Escribe el <b>feedback de la visita</b> y elige el resultado (el bot avisa al admin). O guarda solo el feedback.</p>
-            <textarea value={feedbackTxt} onChange={e => setFeedbackTxt(e.target.value)}
+            <textarea data-ayuda="Qué pasó en la visita: cómo reaccionó el cliente, qué quedó pendiente. Se guarda al elegir un resultado o con “Solo guardar feedback”." value={feedbackTxt} onChange={e => setFeedbackTxt(e.target.value)}
               placeholder="📝 Feedback de la visita: qué pasó, cómo reaccionó el cliente, qué quedó pendiente, próximos pasos…"
               style={{ width: '100%', minHeight: 110, textTransform: 'none', fontSize: 13, marginBottom: 10 }} />
             <div className="u-d-f u-g-6 u-fwr u-ai-c u-mb-8">
               <span className="u-fs-11" style={{ color: '#e0b34c', fontWeight: 700 }}>🤝 ¿PROMETIÓ ALGO?</span>
-              <input value={promesa.texto} onChange={e => setPromesa(p => ({ ...p, texto: e.target.value }))} placeholder="Volver a separar, traer la inicial…" style={{ flex: 1, minWidth: 160, fontSize: 12 }} />
-              <input type="date" value={promesa.fecha} min={hoy} onChange={e => setPromesa(p => ({ ...p, fecha: e.target.value }))} title="Para cuándo lo prometió" style={{ fontSize: 12 }} />
+              <input data-ayuda="Lo que el cliente prometió hacer (ej. traer la inicial, volver a separar). Se guarda en mayúsculas al elegir el resultado y sale en las llamadas del bot del día prometido." value={promesa.texto} onChange={e => setPromesa(p => ({ ...p, texto: e.target.value }))} placeholder="Volver a separar, traer la inicial…" style={{ flex: 1, minWidth: 160, fontSize: 12 }} />
+              <input type="date" value={promesa.fecha} min={hoy} onChange={e => setPromesa(p => ({ ...p, fecha: e.target.value }))} data-ayuda="Para qué día lo prometió. Ese día sale en las llamadas del bot y la tarjeta de la visita lo resalta. Se guarda al elegir el resultado." style={{ fontSize: 12 }} />
             </div>
             <div style={{ fontSize: 11, color: '#e0b34c', fontWeight: 700, marginBottom: 5 }}>RESULTADO:</div>
             <div className="u-d-g u-g-6">
@@ -382,38 +382,38 @@ export default function Visitas() {
           <b>{form.id ? 'EDITAR VISITA' : 'NUEVA VISITA'}</b>
           <div className="form-grid u-mt-10">
             <label>Proyecto
-              <select value={form.project_id || ''} onChange={e => setForm({ ...form, project_id: e.target.value })}>
+              <select data-ayuda="El proyecto que va a visitar el cliente. Sale en la tarjeta del calendario y en los recordatorios como {proyecto}." value={form.project_id || ''} onChange={e => setForm({ ...form, project_id: e.target.value })}>
                 <option value="">— ELEGIR —</option>
                 {proys.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
-            <label>Cliente <input value={form.client_name || ''} onChange={e => setForm({ ...form, client_name: e.target.value })} /></label>
-            <label>Celular del cliente (opcional) <input value={form.client_phone || ''} onChange={e => setForm({ ...form, client_phone: e.target.value })} placeholder="9XXXXXXXX" /></label>
+            <label>Cliente <input data-ayuda="Nombre del cliente que hará la visita (obligatorio). Se guarda en mayúsculas." value={form.client_name || ''} onChange={e => setForm({ ...form, client_name: e.target.value })} /></label>
+            <label>Celular del cliente (opcional) <input data-ayuda="Celular del cliente, 9 dígitos (ej. 987654321). Es opcional: si lo pones, el bot puede recordarle la visita por WhatsApp." value={form.client_phone || ''} onChange={e => setForm({ ...form, client_phone: e.target.value })} placeholder="9XXXXXXXX" /></label>
             <label className="span2 u-d-f u-g-6 u-ai-c" style={{ flexDirection: 'row', cursor: 'pointer', opacity: String(form.client_phone || '').replace(/\D/g, '').length >= 9 ? 1 : .5 }}
               title={cfg.recCliente ? '' : 'Los recordatorios al cliente están apagados para todas las visitas (⚙ RECORDATORIOS)'}>
-              <input type="checkbox" disabled={String(form.client_phone || '').replace(/\D/g, '').length < 9}
+              <input data-ayuda="Marcado: el bot le recuerda esta visita al cliente por WhatsApp. Solo se puede marcar si pusiste su celular. Desmárcalo si no quieres que le llegue el aviso." type="checkbox" disabled={String(form.client_phone || '').replace(/\D/g, '').length < 9}
                 checked={String(form.client_phone || '').replace(/\D/g, '').length >= 9 && form.recordar_cliente !== false}
                 onChange={e => setForm({ ...form, recordar_cliente: e.target.checked })} />
               🔔 Recordarle esta visita al cliente por WhatsApp{!cfg.recCliente && ' (hoy apagado para todas)'}
             </label>
             <label className="span2 u-d-f u-g-6 u-ai-c" style={{ flexDirection: 'row', cursor: 'pointer' }}>
-              <input type="checkbox" checked={!!form.sin_acompanante} onChange={e => setForm({ ...form, sin_acompanante: e.target.checked })} />
+              <input data-ayuda="Márcalo si el cliente va solo y nadie del equipo lo acompaña: ya no se piden el encargado ni su celular, y no hay a quién mandarle el recordatorio del asesor." type="checkbox" checked={!!form.sin_acompanante} onChange={e => setForm({ ...form, sin_acompanante: e.target.checked })} />
               🚶 Sin acompañante: el cliente va solo, nadie del equipo lo acompaña
             </label>
             {!form.sin_acompanante && <>
               <label>Encargado (del equipo)
-                <select value="" onChange={e => elegirEncargado(e.target.value)}>
+                <select data-ayuda="Elige a alguien del equipo para llenar de una vez el nombre y el celular del encargado. También puedes escribirlos a mano en los campos de al lado." value="" onChange={e => elegirEncargado(e.target.value)}>
                   <option value="">— ELEGIR DEL EQUIPO —</option>
                   {equipo.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
                 </select>
               </label>
-              <label>Nombre encargado <input value={form.encargado_name || ''} onChange={e => setForm({ ...form, encargado_name: e.target.value })} /></label>
-              <label>Celular encargado <input value={form.encargado_phone || ''} onChange={e => setForm({ ...form, encargado_phone: e.target.value })} placeholder="9XXXXXXXX" /></label>
+              <label>Nombre encargado <input data-ayuda="Nombre de la persona del equipo que acompaña al cliente en la visita. Se guarda en mayúsculas." value={form.encargado_name || ''} onChange={e => setForm({ ...form, encargado_name: e.target.value })} /></label>
+              <label>Celular encargado <input data-ayuda="Celular del encargado, 9 dígitos (obligatorio si alguien acompaña). A ese número le llegan los recordatorios de la visita y del recontacto." value={form.encargado_phone || ''} onChange={e => setForm({ ...form, encargado_phone: e.target.value })} placeholder="9XXXXXXXX" /></label>
             </>}
-            <label>Fecha <input type="date" value={form.date || ''} onChange={e => setForm({ ...form, date: e.target.value })} /></label>
-            <label>Hora <input type="time" value={form.time || ''} onChange={e => setForm({ ...form, time: e.target.value })} /></label>
-            <label className="span2">Punto de encuentro <input value={form.meeting_point || ''} onChange={e => setForm({ ...form, meeting_point: e.target.value })} placeholder="EJ. INGRESO DEL PROYECTO KM 10 / OFICINA URBIS" /></label>
-            <label className="span2">Notas <input value={form.notes || ''} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
+            <label>Fecha <input data-ayuda="Día de la visita (obligatorio). Los recordatorios de “días antes” se cuentan desde esta fecha." type="date" value={form.date || ''} onChange={e => setForm({ ...form, date: e.target.value })} /></label>
+            <label>Hora <input data-ayuda="Hora de la visita (obligatoria). Con ella se calcula el recordatorio de “horas antes”." type="time" value={form.time || ''} onChange={e => setForm({ ...form, time: e.target.value })} /></label>
+            <label className="span2">Punto de encuentro <input data-ayuda="Dónde se encuentran con el cliente (obligatorio), ej. ingreso del proyecto km 10 u oficina Urbis. Se guarda en mayúsculas y va en el recordatorio como {punto}." value={form.meeting_point || ''} onChange={e => setForm({ ...form, meeting_point: e.target.value })} placeholder="EJ. INGRESO DEL PROYECTO KM 10 / OFICINA URBIS" /></label>
+            <label className="span2">Notas <input data-ayuda="Opcional: algo que el equipo deba saber de esta visita (ej. va con su esposa, quiere lotes de esquina). Sale en la tarjeta y puede ir en el recordatorio como {notas}." value={form.notes || ''} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
           </div>
           <div className="u-d-f u-g-8 u-mt-10">
             <button className="btn-primary" style={{ padding: '.5rem 1.2rem' }} onClick={guardar}>GUARDAR</button>

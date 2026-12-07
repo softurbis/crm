@@ -209,7 +209,7 @@ export function Calculadora({ datos, nombre, tel, loteId, onLote, irContacto }) 
       <div className="lpc-form">
         <h3>Calcula tu cuota</h3>
         <label>Tu lote
-          <select value={lote.id} onChange={e => onLote(e.target.value)}>
+          <select value={lote.id} data-ayuda="Elige el lote que te interesa: están por manzana, con su área y precio. Al cambiarlo se recalcula tu cuota con la inicial mínima de ese lote." onChange={e => onLote(e.target.value)}>
             {porMz.map(([mz, ls]) => (
               <optgroup key={mz} label={'Manzana ' + mz}>
                 {ls.map(l => <option key={l.id} value={l.id}>{nombreLote(l)} · {m2(l.area_m2)} m² · {soles(l.total_price)}</option>)}
@@ -219,7 +219,7 @@ export function Calculadora({ datos, nombre, tel, loteId, onLote, irContacto }) 
         </label>
         {lote.id !== libres[0].id && <button type="button" className="lpc-link" onClick={() => onLote(libres[0].id)}>Ver el más económico ({nombreLote(libres[0])})</button>}
         <label>Inicial (S/)
-          <input type="number" inputMode="numeric" min={iniMin} step="50" value={iniTxt === '' ? String(iniMin) : iniTxt}
+          <input type="number" inputMode="numeric" min={iniMin} step="50" data-ayuda="Escribe cuánto puedes dar de inicial, en soles y sin S/. No puede ser menos que la inicial mínima del lote; mientras más des, más baja tu cuota mensual." value={iniTxt === '' ? String(iniMin) : iniTxt}
             onChange={e => setIniTxt(e.target.value)} onBlur={() => { if (iniTxt !== '' && escrita < iniMin) setIniTxt('') }} />
         </label>
         <small className={'lpc-ayuda' + (escrita < iniMin ? ' lpc-mal' : '')}>

@@ -35,7 +35,8 @@ export function BuscarCliente({ onElegir, excluir = [], placeholder = 'Busca por
   }
   return (
     <div className="bsc" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-      <input className="search u-tt-n" value={q} placeholder={placeholder} onChange={e => setQ(e.target.value)} />
+      <input className="search u-tt-n" value={q} placeholder={placeholder} onChange={e => setQ(e.target.value)}
+        data-ayuda="Busca un cliente ya registrado por su nombre o por su número de documento (mínimo 3 letras o dígitos). Al elegirlo se traen todos los datos de su ficha." />
       {q.trim().length >= 3 && (
         <div className="bsc-menu glass" style={{ position: 'static', marginTop: 4 }}>
           {buscando && <p className="muted bsc-nada">Buscando…</p>}
@@ -124,31 +125,38 @@ export default function FormPersona({ persona, setPersona, archivo, setArchivo, 
           <AvisoLecturaDni estado={dniIA.estado} />
         </div>
         <label>Tipo de documento
-          <select value={tipoDoc} onChange={e => set('doc_type', e.target.value)}>
+          <select value={tipoDoc} onChange={e => set('doc_type', e.target.value)}
+            data-ayuda="Elige el documento de identidad: DNI (peruano, 8 dígitos), CE (carné de extranjería), pasaporte o RUC. Sale impreso en el contrato junto al número.">
             {TIPOS_DOC.map(t => <option key={t}>{t}</option>)}
           </select>
         </label>
         <label>N° de documento
           <input value={docVisible} inputMode={tipoDoc === 'DNI' ? 'numeric' : undefined} maxLength={tipoDoc === 'DNI' ? 8 : 20}
+            data-ayuda="Escribe el número del documento (DNI: 8 dígitos). Al salir del campo se revisa si ya hay un cliente con ese documento: si existe, se cargan sus datos para no duplicar la ficha."
             onChange={e => setPersona(p => ({ ...p, doc_number: e.target.value.trim(), doc_type: tipoDoc }))} onBlur={revisarDoc} />
         </label>
         <label className="span2">Nombres y apellidos completos
-          <input value={persona.full_name || ''} onChange={e => set('full_name', e.target.value)} />
+          <input value={persona.full_name || ''} onChange={e => set('full_name', e.target.value)}
+            data-ayuda="Escribe los nombres y apellidos completos tal como figuran en el DNI. Así salen impresos en el contrato de compraventa." />
         </label>
         <label>Celular principal
-          <input value={persona.phone || ''} inputMode="tel" onChange={e => set('phone', e.target.value)} />
+          <input value={persona.phone || ''} inputMode="tel" onChange={e => set('phone', e.target.value)}
+            data-ayuda="Escribe el celular principal del cliente (9 dígitos, ej. 961234567). Es el número al que se le escribe por WhatsApp para cobranza y avisos." />
         </label>
         <label>Celular 2 <span className="muted small">(opcional)</span>
-          <input value={persona.phone2 || ''} inputMode="tel" onChange={e => set('phone2', e.target.value)} />
+          <input value={persona.phone2 || ''} inputMode="tel" onChange={e => set('phone2', e.target.value)}
+            data-ayuda="Opcional: otro celular de contacto (de un familiar o un segundo número) por si no responde el principal." />
         </label>
         <label className="span2">Dirección (domicilio)
-          <input value={persona.address || ''} placeholder="Jr. / Av. / AA.HH., Mz, Lt" onChange={e => set('address', e.target.value)} />
+          <input value={persona.address || ''} placeholder="Jr. / Av. / AA.HH., Mz, Lt" onChange={e => set('address', e.target.value)}
+            data-ayuda="Escribe el domicilio del cliente (calle o AA.HH., manzana y lote). Sale impreso en el contrato como su dirección legal." />
         </label>
-        <label>Distrito <input value={persona.district || ''} onChange={e => set('district', e.target.value)} /></label>
-        <label>Provincia <input value={persona.province || ''} onChange={e => set('province', e.target.value)} /></label>
-        <label>Departamento <input value={persona.department || ''} onChange={e => set('department', e.target.value)} /></label>
+        <label>Distrito <input value={persona.district || ''} onChange={e => set('district', e.target.value)} data-ayuda="Escribe el distrito del domicilio (ej. Callería, Yarinacocha, Manantay). Completa la dirección que sale en el contrato." /></label>
+        <label>Provincia <input value={persona.province || ''} onChange={e => set('province', e.target.value)} data-ayuda="Escribe la provincia del domicilio (ej. Coronel Portillo). Completa la dirección que sale en el contrato." /></label>
+        <label>Departamento <input value={persona.department || ''} onChange={e => set('department', e.target.value)} data-ayuda="Escribe el departamento del domicilio (ej. Ucayali). Completa la dirección que sale en el contrato." /></label>
         <label>Estado civil
-          <select value={persona.civil_status || ''} onChange={e => set('civil_status', e.target.value)}>
+          <select value={persona.civil_status || ''} onChange={e => set('civil_status', e.target.value)}
+            data-ayuda="Elige el estado civil según el DNI. Sale impreso en el contrato junto a los demás datos del comprador.">
             <option value="">- elegir -</option>
             {[...new Set([...ESTADOS_CIVILES, ...(persona.civil_status ? [persona.civil_status] : [])])].map(v => <option key={v}>{v}</option>)}
           </select>

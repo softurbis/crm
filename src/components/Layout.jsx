@@ -478,7 +478,8 @@ export default function Layout() {
                     elegido: si Hoy o el Dashboard están en "todos los proyectos", aquí también. */}
                 {proyOp && (
                   <div className={'mn-proy' + (eligiendoProy ? ' open' : '') + (enTotal ? ' total' : '')} style={{ '--pc': enTotal ? COLOR_TOTAL : colorProyecto(proyOp, iOp) }}>
-                    <button type="button" className="mn-proy-head" title={projects.length > 1 ? 'Cambiar de proyecto' : proyOp.name}
+                    <button type="button" className="mn-proy-head" title={projects.length > 1 ? undefined : proyOp.name}
+                      data-ayuda={projects.length > 1 ? 'Elige el proyecto con el que trabajas: todo el panel pasa a ese proyecto y queda recordado en esta PC. “Todos los proyectos” o “Todo CENTURY/URBIS” suman en Hoy y Dashboard.' : undefined}
                       onClick={e => { e.stopPropagation(); if (projects.length > 1) setEligiendoProy(a => !a) }}>
                       {/* la marca: el logo de quien factura si lo tiene (Praderas de Pucallpa = Century) */}
                       <span className="mn-proy-logo">

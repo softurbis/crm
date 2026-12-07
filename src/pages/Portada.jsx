@@ -438,7 +438,7 @@ function Calculadora({ proys, lotes }) {
         <h2 className="pt-serif">¿Cuánto puedes pagar al mes?</h2>
         <p className="pt-lead">Mueve la barra y mira qué proyectos te alcanzan, sin intereses y con la inicial de cada lote.</p>
         <div className="pt-monto" aria-live="polite">{soles(monto)}<small>al mes</small></div>
-        <input className="pt-rango" type="range" min={MIN} max={MAX} step={10} value={monto} onChange={e => setMonto(Number(e.target.value))}
+        <input className="pt-rango" type="range" data-ayuda="Mueve la barra hasta la cuota que puedes pagar cada mes y te mostramos qué proyectos te alcanzan." min={MIN} max={MAX} step={10} value={monto} onChange={e => setMonto(Number(e.target.value))}
           style={{ '--pt-p': pct + '%' }} aria-label="Cuánto puedes pagar al mes, en soles" />
         <div className="pt-rango-ext"><span>{soles(MIN)}</span><span>{soles(MAX)}</span></div>
         {filas.length > 0 && <p className="pt-calc-nota u-mt-12"><b>{alcanzan === 0 ? 'Todavía ningún proyecto' : `Te alcanzan ${alcanzan} de ${filas.length} proyectos`}</b>{alcanzan === 0 ? ': sube un poco la cuota o pregunta por más inicial.' : '.'}</p>}

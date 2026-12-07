@@ -108,13 +108,13 @@ function Lista() {
               {tipos.map(t => <button key={t} type="button" className={'pp-chip' + (tipo === t ? ' pp-on' : '')} onClick={() => setTipo(t)}>{TIPO[t]}</button>)}
             </div>
             {distritos.length > 1 && (
-              <select value={distrito} onChange={e => setDistrito(e.target.value)} aria-label="Distrito">
+              <select value={distrito} data-ayuda="Elige un distrito para ver solo las propiedades que están ahí." onChange={e => setDistrito(e.target.value)} aria-label="Distrito">
                 <option value="">Todos los distritos</option>
                 {distritos.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             )}
-            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por zona, código o palabra…" aria-label="Buscar" />
-            {hayVendidas && <label><input type="checkbox" checked={vendidas} onChange={e => setVendidas(e.target.checked)} /> Ver también las vendidas</label>}
+            <input type="search" value={q} data-ayuda="Escribe una zona, distrito, el código de la propiedad o una palabra del título, y la lista se filtra al instante." onChange={e => setQ(e.target.value)} placeholder="Buscar por zona, código o palabra…" aria-label="Buscar" />
+            {hayVendidas && <label><input type="checkbox" checked={vendidas} data-ayuda="Marca para ver también las propiedades que ya se vendieron; desmarcada solo ves las disponibles." onChange={e => setVendidas(e.target.checked)} /> Ver también las vendidas</label>}
           </div>
         )}
 
@@ -358,9 +358,9 @@ function Formulario({ tipo, p, titulo, texto, placeholder, linkWa }) {
     <form className="pp-form" onSubmit={enviar} noValidate>
       <h3>{titulo}</h3>
       {texto && <p>{texto}</p>}
-      <label>Nombre<input value={f.nombre} onChange={e => set('nombre', e.target.value)} autoComplete="name" /></label>
-      <label>Celular / WhatsApp<input value={f.telefono} onChange={e => set('telefono', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="987 654 321" /></label>
-      <label>{tipo === 'vender' ? '¿Qué quieres vender?' : 'Mensaje (opcional)'}<textarea value={f.mensaje} onChange={e => set('mensaje', e.target.value)} placeholder={placeholder} /></label>
+      <label>Nombre<input value={f.nombre} data-ayuda="Escribe tu nombre para que el asesor sepa cómo llamarte." onChange={e => set('nombre', e.target.value)} autoComplete="name" /></label>
+      <label>Celular / WhatsApp<input value={f.telefono} data-ayuda="Escribe tu celular de 9 dígitos, ej. 987 654 321. Un asesor de Urbis Group te llamará a ese número." onChange={e => set('telefono', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="987 654 321" /></label>
+      <label>{tipo === 'vender' ? '¿Qué quieres vender?' : 'Mensaje (opcional)'}<textarea value={f.mensaje} data-ayuda={tipo === 'vender' ? 'Cuéntanos qué inmueble quieres vender (casa, terreno…), dónde está y su tamaño. Este dato es obligatorio para enviarlo.' : 'Si quieres, cuéntanos qué te interesa o tu consulta. Es opcional.'} onChange={e => set('mensaje', e.target.value)} placeholder={placeholder} /></label>
       <label className="pp-trampa" aria-hidden="true">Empresa<input tabIndex={-1} autoComplete="off" value={f.empresa} onChange={e => set('empresa', e.target.value)} /></label>
       {estado.startsWith('error:') && <p className="pp-form-err" role="alert">{estado.slice(6)}</p>}
       <button type="submit" className="pt-btn pt-btn-am" disabled={estado === 'enviando'}>{estado === 'enviando' ? 'Enviando…' : 'Enviar'}</button>

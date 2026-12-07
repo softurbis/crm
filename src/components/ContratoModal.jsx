@@ -316,7 +316,7 @@ export default function ContratoModal({ saleId, onClose }) {
     if (gen.signed_contract_url) {
       if (role !== 'superuser') { await avisar('El contrato de esta venta ya está FIRMADO: el plan de pago solo lo cambia el superusuario, con autorización registrada.', { tono: 'error' }); return }
       aut = await pedirDatos({ titulo: '🔏 CONTRATO FIRMADO', aceptar: 'Continuar', mensaje: 'Cambiar las fechas después de la firma queda registrado: el antes, el después, el motivo y quién lo autorizó.',
-        campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true }, { clave: 'autorizo', etiqueta: '¿Quién lo autorizó?', obligatorio: true, placeholder: 'Gerencia, la socia del proyecto…' }] })
+        campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se cambian las fechas de las cuotas con el contrato ya firmado (mínimo 5 letras). Queda registrado junto con el antes y el después.' }, { clave: 'autorizo', etiqueta: '¿Quién lo autorizó?', obligatorio: true, placeholder: 'Gerencia, la socia del proyecto…', ayudaMouse: 'Nombre o cargo de quien dio el visto bueno para cambiar el plan de pago, ej. Gerencia o la socia del proyecto. Queda registrado.' }] })
       if (!aut) return
       if (String(aut.motivo || '').trim().length < 5 || !String(aut.autorizo || '').trim()) { await avisar('Escribe el motivo (mínimo 5 letras) y quién lo autorizó.'); return }
     }
@@ -397,13 +397,15 @@ export default function ContratoModal({ saleId, onClose }) {
         {pendientes.length > 0 && (
           <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 12px', margin: '0 0 10px', borderRadius: 10, background: 'rgba(120,170,220,.08)', border: '1px solid rgba(120,170,220,.3)' }}>
             <b className="u-tt-n">&#128197; Día de pago de las cuotas:</b>
-            <select value={diaPago} onChange={e => setDiaPago(e.target.value)} disabled={cambiandoDia}>
+            <select value={diaPago} onChange={e => setDiaPago(e.target.value)} disabled={cambiandoDia}
+              data-ayuda="Elige el día en que vencerán las cuotas pendientes: quincena (día 15), fin de mes (último día) u otro día. Se aplica al pulsar «Aplicar al cronograma»; las cuotas pagadas no cambian.">
               <option value="15">Quincena (día 15)</option>
               <option value="fin">Fin de mes (último día)</option>
               <option value="otro">Otro día…</option>
             </select>
             {diaPago === 'otro' && (
-              <input type="number" min="1" max="31" placeholder="Día (1-31)" value={diaOtro} onChange={e => setDiaOtro(e.target.value)} style={{ width: 110 }} disabled={cambiandoDia} />
+              <input type="number" min="1" max="31" placeholder="Día (1-31)" value={diaOtro} onChange={e => setDiaOtro(e.target.value)} style={{ width: 110 }} disabled={cambiandoDia}
+                data-ayuda="Escribe el día del mes (1 a 31) en que vencerán las cuotas pendientes. Si el mes es más corto, vence en su último día. El contrato muestra las fechas nuevas al aplicar." />
             )}
             <button className="btn-ghost" onClick={cambiarDiaPago} disabled={cambiandoDia}>{cambiandoDia ? 'Cambiando…' : 'Aplicar al cronograma'}</button>
             <span className="muted small u-tt-n">Hoy vencen el día {Number(String(pendientes[0].due_date).slice(8, 10))}. Solo cambia las cuotas no pagadas.</span>

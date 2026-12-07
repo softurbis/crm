@@ -93,6 +93,7 @@ function CobReplyBox({ chat, userId, onSent, ventana }) {
       )}
       <div className="wa-reply" style={cerrada ? { opacity: .5 } : undefined}>
         <input value={txt} disabled={cerrada} onChange={e => setTxt(e.target.value)}
+          data-ayuda="Escribe la respuesta al cliente de cobranza y pulsa Enter o ➤ ENVIAR. Sale por el 960 y el agente de cobranza deja de contestar en este chat. Solo texto y solo con la ventana de 24 h abierta."
           placeholder={cerrada ? 'Ventana de 24 h cerrada: solo plantilla' : 'Escribir al cliente (sale por el 960; el agente de cobranza se calla en este chat)…'}
           onKeyDown={e => { if (e.key === 'Enter') enviarMsg() }} />
         <button className="wa-btn wa-solid" disabled={mandando || cerrada} onClick={enviarMsg}>{mandando ? '…' : '➤ ENVIAR'}</button>
@@ -110,7 +111,7 @@ function ReplyBox({ conv, userId, onSent, quicks = [], vars = {}, esAdmin, onQui
   // {nombre} y {proyecto} se reemplazan con los datos del chat
   const aplicarVars = q => String(q).split('{nombre}').join(vars.nombre || '').split('{proyecto}').join(vars.proyecto || '').replace(/ {2,}/g, ' ').trim()
   const agregarQuick = async () => {
-    const q = await pedir('Texto de la respuesta rápida (puedes usar {nombre} y {proyecto}):')
+    const q = await pedir('Texto de la respuesta rápida (puedes usar {nombre} y {proyecto}):', { ayudaMouse: 'Mensaje que quedará guardado como respuesta rápida. Escribe {nombre} y {proyecto} donde quieras que vayan el nombre del contacto y el proyecto del chat.' })
     if (q && q.trim() && onQuicks) onQuicks([...quicks, q.trim()])
   }
   const elegirArchivo = e => {
@@ -180,10 +181,11 @@ function ReplyBox({ conv, userId, onSent, quicks = [], vars = {}, esAdmin, onQui
         </div>
       )}
       <div className="wa-reply" style={cerrada ? { opacity: .5 } : undefined}>
-        <label className="wa-btn" title={cerrada ? 'Ventana de 24 h cerrada: no se pueden mandar archivos' : 'Adjuntar imagen, video, audio o documento'} style={{ cursor: cerrada ? 'not-allowed' : 'pointer' }}>
+        <label className="wa-btn" data-ayuda={cerrada ? 'Ventana de 24 h cerrada: no se pueden mandar archivos hasta que la persona vuelva a escribir.' : 'Adjunta una imagen, video, audio o documento (PDF, Word, Excel). Máximo 30 MB, o 95 MB si es video o documento. Se envía al pulsar ➤ ENVIAR.'} style={{ cursor: cerrada ? 'not-allowed' : 'pointer' }}>
           📎<input className="u-d-n" type="file" disabled={cerrada} accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={elegirArchivo} />
         </label>
         <input value={txt} disabled={cerrada} onChange={e => setTxt(e.target.value)}
+          data-ayuda="Escribe el mensaje y pulsa Enter o ➤ ENVIAR: sale por el número oficial +51 960 487 000 y el bot deja de contestar en este chat. Si adjuntaste un archivo, este texto va con él."
           placeholder={cerrada ? 'Ventana de 24 h cerrada: solo plantilla' : adj ? 'Texto que acompaña al archivo (opcional)…' : 'Escribe y sale por el +51 960 487 000 (número oficial)… el bot se calla al responder tú'}
           onKeyDown={e => { if (e.key === 'Enter') enviarMsg() }} />
         <button className="wa-btn wa-solid" disabled={mandando || cerrada} onClick={enviarMsg}>{mandando ? '…' : '➤ ENVIAR'}</button>
@@ -340,7 +342,7 @@ export default function Whatsapp() {
   }
   const guardarQuicks = async next => { setQuicks(next); await supabase.from('bot_brains').upsert({ key: 'quick_replies', content: JSON.stringify(next), updated_at: new Date().toISOString() }) }
   const crearTag = async () => {
-    const n = await pedir('Nombre de la etiqueta nueva (ej. SEPARÓ, NO CONTESTA, VISITÓ):')
+    const n = await pedir('Nombre de la etiqueta nueva (ej. SEPARÓ, NO CONTESTA, VISITÓ):', { ayudaMouse: 'Nombre corto de la etiqueta para clasificar chats, ej. NO CONTESTA. Se guarda en mayúsculas; si ya existe, no se repite.' })
     if (!n || !n.trim()) return null
     const nombre = n.trim().toUpperCase()
     if (!tags.some(t => t.n === nombre)) {
@@ -453,7 +455,7 @@ export default function Whatsapp() {
     await avisar('Reinicio solicitado. El agente lo detecta en máximo 15 segundos. Observa el chip de estado: pasará a SIN LATIDO un momento y luego a EN LÍNEA.')
   }
   const cambiarAdmin = async () => {
-    const v = await pedir('NÚMERO ADMINISTRADOR (recibe avisos de leads, reportes de cobranza y resumen de secretarias).\n\nFormato: 51 + número (ej. 51924947651):', { tipo: 'numero', valor: adminPhone || '51' })
+    const v = await pedir('NÚMERO ADMINISTRADOR (recibe avisos de leads, reportes de cobranza y resumen de secretarias).\n\nFormato: 51 + número (ej. 51924947651):', { tipo: 'numero', valor: adminPhone || '51', ayudaMouse: 'Celular que recibe los avisos de leads, reportes de cobranza y resumen de secretarias. Con el 51 adelante, sin espacios, ej. 51924947651.' })
     if (v === null) return
     const d = String(v).replace(/\D/g, '')
     if (d.length < 11) { await avisar('Número inválido: debe incluir el 51 (ej. 51924947651)'); return }
@@ -1038,7 +1040,7 @@ export default function Whatsapp() {
             que el bot sigue vivo. El bot los relee en máximo 1 minuto.
           </p>
           <div className="u-d-f u-g-6 u-fwr u-ai-c u-mb-8">
-            <input value={avisoNuevo} placeholder="51924947651" style={{ flex: '0 1 190px', textTransform: 'none' }}
+            <input value={avisoNuevo} placeholder="51924947651" data-ayuda="Número que recibirá copia de cada lead nuevo y de cada pedido de asesor, con 51 delante (ej. 51924947651). Pulsa Enter o + Agregar número; el bot lo aplica en 1 minuto." style={{ flex: '0 1 190px', textTransform: 'none' }}
               onChange={e => setAvisoNuevo(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarAviso() } }} />
             <button className="btn-ghost" onClick={agregarAviso}>+ Agregar número</button>
@@ -1076,7 +1078,7 @@ export default function Whatsapp() {
           {sesiones.map(s => (
             <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,.06)', flexWrap: 'wrap', opacity: sesionViva(s) ? 1 : .6 }}>
               <span className="u-fs-14" title={sesionViva(s) ? 'En línea por la Cloud API' : 'Apagado (Baileys se apagó el 27 oct 2026)'}>{sesionViva(s) ? '☁️' : '⏸'}</span>
-              <input value={s.label || ''} onChange={e => setSesiones(a => a.map(x => x.id === s.id ? { ...x, label: e.target.value } : x))}
+              <input value={s.label || ''} data-ayuda="Nombre corto de este número (ej. BRISAS). Se guarda en mayúsculas al salir del campo y es el que se ve en los botones para filtrar la bandeja por número." onChange={e => setSesiones(a => a.map(x => x.id === s.id ? { ...x, label: e.target.value } : x))}
                 onBlur={e => setSesCampo(s.id, { label: e.target.value.trim().toUpperCase() })} style={{ width: 130, fontWeight: 700 }} />
               <span className="muted" style={{ fontSize: 12, width: 110 }}>{s.phone ? '+' + s.phone : '(sin vincular)'}</span>
               {s.hist_ultimo && <span className="muted u-fs-10" title={'Historial de chats importado del celular: ' + new Date(s.hist_ultimo).toLocaleString('es-PE')}>🗄️ backup ✓</span>}
@@ -1116,12 +1118,12 @@ export default function Whatsapp() {
             </div>
             <div>
           <div className="u-d-f u-g-8 u-fwr u-mb-10 u-ai-c">
-            <select value={brainSel} onChange={e => elegirBrain(e.target.value)} style={{ maxWidth: 340 }}>
+            <select value={brainSel} onChange={e => elegirBrain(e.target.value)} style={{ maxWidth: 340 }} data-ayuda="Elige qué parte del bot editar: SECRETARIA (horarios y mensajes del seguimiento), GERENCIA (comandos y notas) o la FICHA de un proyecto (su flujo de leads y su info). Es lo mismo que tocar un nodo del mapa.">
               {BRAIN_DEFS.map(b => <option key={b.k} value={b.k}>{b.t}</option>)}
               {proys.map(p => <option key={p.id} value={'p:' + p.id}>📁 FICHA: {p.name}</option>)}
             </select>
             {brainSel !== 'secretaria' && (<>
-              <label className="btn-ghost u-cp">
+              <label className="btn-ghost u-cp" data-ayuda="Carga un archivo .md o .txt en el cuadro de texto de abajo, reemplazando lo que hay. No se guarda solo: revísalo y pulsa 💾 GUARDAR.">
                 📄 SUBIR .MD
                 <input className="u-d-n" type="file" accept=".md,.txt" onChange={subirMd} />
               </label>
@@ -1134,7 +1136,7 @@ export default function Whatsapp() {
               <b style={{ color: '#e8975a', fontSize: 13 }}>💡 ENSÉÑALE ALGO</b>
               <p className="muted" style={{ fontSize: 11, margin: '3px 0 8px' }}>Escribe un dato en una frase y el bot lo recordará (se agrega a la lista de abajo). Ej: "La oficina abre de 9am a 6pm" · "El plano de Cashibo ya está actualizado" · "No quedan lotes en la Mz A".</p>
               <div className="u-d-f u-g-8">
-                <input className="u-f1 u-tt-n" value={ensenaTxt} onChange={e => setEnsenaTxt(e.target.value)} placeholder="Enséñale un dato…" onKeyDown={e => { if (e.key === 'Enter') ensenar() }} />
+                <input className="u-f1 u-tt-n" value={ensenaTxt} onChange={e => setEnsenaTxt(e.target.value)} data-ayuda="Escribe un dato en una frase (ej. La oficina abre de 9am a 6pm) y pulsa Enter o ENSEÑAR. Se agrega con la fecha al cerebro APRENDIDO y el bot lo usa en 1 minuto." placeholder="Enséñale un dato…" onKeyDown={e => { if (e.key === 'Enter') ensenar() }} />
                 <button className="btn" onClick={ensenar}>ENSEÑAR</button>
               </div>
               <p className="muted u-fs-10 u-mt-6">También por WhatsApp: desde el número ADMIN escríbele al bot <b>aprende: &lt;dato&gt;</b>.</p>
@@ -1146,55 +1148,55 @@ export default function Whatsapp() {
                 <b style={{ color: '#b8a1d9', fontSize: 13 }}>🗓️ HORARIOS DEL SEGUIMIENTO</b>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '10px 0', fontSize: 12 }}>
                   <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={secCfg.saludoActivo} onChange={e => setSecCfg(c => ({ ...c, saludoActivo: e.target.checked }))} /> ☀️ Saludo matutino con los pendientes del día a las
+                    <input type="checkbox" checked={secCfg.saludoActivo} onChange={e => setSecCfg(c => ({ ...c, saludoActivo: e.target.checked }))} data-ayuda="Marca para que cada mañana el bot salude al equipo con sus pendientes del día, a la hora de al lado. Se aplica al pulsar 💾 GUARDAR HORARIOS." /> ☀️ Saludo matutino con los pendientes del día a las
                   </label>
-                  <input type="time" value={secCfg.saludoHora} onChange={e => setSecCfg(c => ({ ...c, saludoHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
+                  <input type="time" data-ayuda="Hora del saludo matutino con los pendientes (ej. 07:30). A esa misma hora sale “el día del equipo” para quienes reciben el resumen." value={secCfg.saludoHora} onChange={e => setSecCfg(c => ({ ...c, saludoHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
                 </div>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', margin: '10px 0' }}>
                   <label className="u-fs-12">Pases de lista al día:{' '}
-                    <select value={secCfg.checkins.length} onChange={e => setCheckinCount(Number(e.target.value))} style={{ fontSize: 12, padding: '4px 8px' }}>
+                    <select data-ayuda="Cuántas veces al día el bot pasa lista de lo pendiente (1 a 4). Al cambiarlo aparecen o se quitan las casillas de hora." value={secCfg.checkins.length} onChange={e => setCheckinCount(Number(e.target.value))} style={{ fontSize: 12, padding: '4px 8px' }}>
                       {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
                     </select>
                   </label>
                   {secCfg.checkins.map((h, i) => (
                     <label className="u-fs-12" key={i}>Hora {i + 1}:{' '}
-                      <input type="time" value={h} onChange={e => setSecCfg(c => { const a = [...c.checkins]; a[i] = e.target.value; return { ...c, checkins: a } })} style={{ fontSize: 12, padding: '3px 6px' }} />
+                      <input type="time" data-ayuda="Hora de este pase de lista: el bot re-pregunta a cada uno lo que sigue pendiente." value={h} onChange={e => setSecCfg(c => { const a = [...c.checkins]; a[i] = e.target.value; return { ...c, checkins: a } })} style={{ fontSize: 12, padding: '3px 6px' }} />
                     </label>
                   ))}
                 </div>
                 <p className="muted u-fs-11 u-m-008">A cada hora, el bot pasa lista de lo que sigue <b>pendiente</b> (re-pregunta lo no confirmado).</p>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
                   <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={secCfg.recordatorio} onChange={e => setSecCfg(c => ({ ...c, recordatorio: e.target.checked }))} /> Recordar si no responde (45 min)
+                    <input type="checkbox" checked={secCfg.recordatorio} onChange={e => setSecCfg(c => ({ ...c, recordatorio: e.target.checked }))} data-ayuda="Marca para que el bot vuelva a escribir si alguien no contesta el pase de lista en 45 minutos." /> Recordar si no responde (45 min)
                   </label>
                   <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={secCfg.avisoHora} onChange={e => setSecCfg(c => ({ ...c, avisoHora: e.target.checked }))} /> Avisar
-                    <input type="number" min="0" max="240" value={secCfg.avisoAntes ?? '30'} onChange={e => setSecCfg(c => ({ ...c, avisoAntes: e.target.value }))} style={{ width: 56, fontSize: 12, padding: '2px 4px' }} title="0 = a la hora exacta" />
+                    <input type="checkbox" checked={secCfg.avisoHora} onChange={e => setSecCfg(c => ({ ...c, avisoHora: e.target.checked }))} data-ayuda="Marca para que el bot avise a la persona antes de la hora de cada tarea que tiene hora, con los minutos de al lado." /> Avisar
+                    <input type="number" min="0" max="240" value={secCfg.avisoAntes ?? '30'} onChange={e => setSecCfg(c => ({ ...c, avisoAntes: e.target.value }))} style={{ width: 56, fontSize: 12, padding: '2px 4px' }} data-ayuda="Minutos de anticipación del aviso de cada tarea, de 0 a 240. 0 = avisa a la hora exacta." />
                     min antes de la hora de cada tarea
                   </label>
                   <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={secCfg.feedback} onChange={e => setSecCfg(c => ({ ...c, feedback: e.target.checked }))} /> Preguntar “¿algo extra?” al cerrar
+                    <input type="checkbox" checked={secCfg.feedback} onChange={e => setSecCfg(c => ({ ...c, feedback: e.target.checked }))} data-ayuda="Marca para que al cierre del día el bot pregunte a cada uno si hizo algo extra que no estaba en sus tareas. Al marcarla aparece la hora." /> Preguntar “¿algo extra?” al cerrar
                   </label>
                   {secCfg.feedback && (
                     <label className="u-fs-12">a las{' '}
-                      <input type="time" value={secCfg.feedbackHora} onChange={e => setSecCfg(c => ({ ...c, feedbackHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
+                      <input type="time" data-ayuda="Hora en que el bot pregunta “¿algo extra?”. Debe ser antes de la hora del resumen del día." value={secCfg.feedbackHora} onChange={e => setSecCfg(c => ({ ...c, feedbackHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
                     </label>
                   )}
                 </div>
                 {/* 28 nov 2026: el cierre del día lo entiende la IA (seguimiento_ia.js) */}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, marginTop: 10 }}>
                   <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={secCfg.segIA !== false} onChange={e => setSecCfg(c => ({ ...c, segIA: e.target.checked }))} /> 🧠 Entender las respuestas con IA (Claude Haiku 5.5, ≈ USD 0.0004 por respuesta)
+                    <input type="checkbox" checked={secCfg.segIA !== false} onChange={e => setSecCfg(c => ({ ...c, segIA: e.target.checked }))} data-ayuda="Marcada: la IA entiende respuestas libres (“4 hecho, 6 pausa por lluvia”) y cuesta ≈ USD 0.0004 por respuesta. Desmarcada: el bot solo entiende números y “listo”." /> 🧠 Entender las respuestas con IA (Claude Haiku 5.5, ≈ USD 0.0004 por respuesta)
                   </label>
                 </div>
                 <p className="muted u-fs-10 u-mt-4">Con la IA, cada uno responde como habla ("4 hecho, quedó en venir el 15", "6 pausa por lluvia hasta el viernes"). Lo nuevo que mencione se propone con un botón para confirmar. Apagada, o si falla, el bot entiende solo números y "listo".</p>
                 <label className="u-fs-12" style={{ display: 'block', marginTop: 8 }}>⏸ Motivos para pausar una tarea (separados por coma)
-                  <input className="u-w-100 u-tt-n" value={secCfg.motivos || ''} onChange={e => setSecCfg(c => ({ ...c, motivos: e.target.value }))} placeholder="Lluvia, Espera de un tercero, Falta de dinero, Salud, Reprogramada, Descartada" style={{ fontSize: 12, marginTop: 3 }} />
+                  <input className="u-w-100 u-tt-n" data-ayuda="Escribe los motivos válidos para pausar una tarea, separados por coma (máximo 15). Son las opciones que el bot ofrece al pausar. Si lo dejas vacío se mantienen los que había." value={secCfg.motivos || ''} onChange={e => setSecCfg(c => ({ ...c, motivos: e.target.value }))} placeholder="Lluvia, Espera de un tercero, Falta de dinero, Salud, Reprogramada, Descartada" style={{ fontSize: 12, marginTop: 3 }} />
                 </label>
                 {/* 27 nov 2026: el resumen del día ya no va solo al administrador: se elige a quién */}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, marginTop: 10 }}>
                   <label className="u-fs-12">📋 Resumen del día a las{' '}
-                    <input type="time" value={secCfg.resumenHora} onChange={e => setSecCfg(c => ({ ...c, resumenHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
+                    <input type="time" data-ayuda="Hora en que sale por Telegram el resumen del día a las personas marcadas al lado (ej. 18:00)." value={secCfg.resumenHora} onChange={e => setSecCfg(c => ({ ...c, resumenHora: e.target.value }))} style={{ fontSize: 12, padding: '3px 6px' }} />
                   </label>
                   <span>para:</span>
                   {(() => {
@@ -1211,7 +1213,7 @@ export default function Whatsapp() {
                     const alternar = ph => setSecCfg(c => ({ ...c, resumenDestinos: marcado(ph) ? c.resumenDestinos.filter(x => x !== ph) : [...(c.resumenDestinos || []), ph] }))
                     return opciones.map(o => (
                       <label key={o.phone} style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
-                        <input type="checkbox" checked={marcado(o.phone)} onChange={() => alternar(o.phone)} /> {o.nombre}
+                        <input type="checkbox" checked={marcado(o.phone)} onChange={() => alternar(o.phone)} data-ayuda="Marca a quién le llega el resumen del día por Telegram. Si no marcas a nadie, va al administrador. Quien no vinculó su Telegram no lo recibe." /> {o.nombre}
                       </label>
                     ))
                   })()}
@@ -1227,7 +1229,7 @@ export default function Whatsapp() {
                 <div className="u-mb-8" key={tag}>
                   <label className="u-fs-12 u-fw-7">{lbl}</label>
                   <div className="muted u-fs-10">{toks}</div>
-                  <textarea value={secCards[tag] || ''} onChange={e => setSec(tag, e.target.value)} style={{ width: '100%', minHeight: 42, textTransform: 'none', fontSize: 12.5, marginTop: 2 }} />
+                  <textarea data-ayuda={'Texto de este mensaje del seguimiento. Puedes usar las variables de arriba (' + toks + '), que se reemplazan solas. Vacío = el bot usa su texto por defecto. Guarda con 💾 GUARDAR MENSAJES.'} value={secCards[tag] || ''} onChange={e => setSec(tag, e.target.value)} style={{ width: '100%', minHeight: 42, textTransform: 'none', fontSize: 12.5, marginTop: 2 }} />
                 </div>
               ))}
               <button className="btn" onClick={guardarSeguimiento}>💾 GUARDAR MENSAJES</button>
@@ -1241,17 +1243,17 @@ export default function Whatsapp() {
                 <p className="muted" style={{ fontSize: 10, margin: '2px 0 8px' }}>Gerencia escribe una palabra clave y el bot: <b>consulta</b> el sistema, responde un <b>texto fijo</b>, o ejecuta una <b>acción</b> (programar/reprogramar tareas). Las acciones van al inicio del mensaje: <i>{'<palabra> <secretaria> <fecha/hora> <descripción>'}</i>. Ej: <b>agenda</b> cami mañana 10am llevar contratos.</p>
                 {gerCmds.map((c, i) => (
                   <div key={i} style={{ display: 'flex', gap: 5, alignItems: 'center', marginBottom: 5, flexWrap: 'wrap' }}>
-                    <input value={c.claves} placeholder="palabras clave: agenda, asignar" onChange={e => gcSet(i, { claves: e.target.value })} style={{ flex: '1 1 140px', textTransform: 'none' }} />
-                    <select className="u-fs-11" value={c.tipo} onChange={e => gcSet(i, { tipo: e.target.value })}>
+                    <input value={c.claves} data-ayuda="Palabras que gerencia escribe para disparar este comando, separadas por coma (ej. agenda, asignar). Un comando sin palabras clave no se guarda." placeholder="palabras clave: agenda, asignar" onChange={e => gcSet(i, { claves: e.target.value })} style={{ flex: '1 1 140px', textTransform: 'none' }} />
+                    <select className="u-fs-11" value={c.tipo} onChange={e => gcSet(i, { tipo: e.target.value })} data-ayuda="Consulta al sistema: responde con datos del CRM. Texto fijo: contesta siempre lo que escribas. Acción: programa o reprograma una tarea de una secretaria.">
                       <option value="consulta">consulta al sistema</option>
                       <option value="texto">texto fijo</option>
                       <option value="accion">acción (tareas)</option>
                     </select>
                     {c.tipo === 'consulta'
-                      ? <select className="u-fs-11" value={c.consulta} onChange={e => gcSet(i, { consulta: e.target.value })}>{CONSULTAS_GER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                      ? <select className="u-fs-11" value={c.consulta} data-ayuda="Elige qué dato del sistema responde el bot con este comando (lotes, cuotas vencidas, ingresos del mes, etc.)." onChange={e => gcSet(i, { consulta: e.target.value })}>{CONSULTAS_GER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                       : c.tipo === 'accion'
-                        ? <select className="u-fs-11" value={c.accion} onChange={e => gcSet(i, { accion: e.target.value })}>{ACCIONES_GER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                        : <input value={c.texto} placeholder="texto que responde" onChange={e => gcSet(i, { texto: e.target.value })} style={{ flex: '1 1 160px', textTransform: 'none' }} />}
+                        ? <select className="u-fs-11" value={c.accion} data-ayuda="Crear/programar tarea: agenda una tarea nueva. Reprogramar tarea: cambia la fecha/hora de una existente. Se escribe: palabra, secretaria, fecha/hora y descripción." onChange={e => gcSet(i, { accion: e.target.value })}>{ACCIONES_GER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                        : <input value={c.texto} data-ayuda="Texto que el bot contesta tal cual cuando gerencia escribe la palabra clave." placeholder="texto que responde" onChange={e => gcSet(i, { texto: e.target.value })} style={{ flex: '1 1 160px', textTransform: 'none' }} />}
                     <button className="btn-ghost" onClick={() => gcDel(i)}>✕</button>
                   </div>
                 ))}
@@ -1283,8 +1285,8 @@ export default function Whatsapp() {
                   Agrega solo las que se digan en tu zona y no estén.
                 </p>
                 <div className="u-d-f u-g-8 u-fwr u-ai-c">
-                  <input value={clavesSi} placeholder="para SÍ: mándale, hagámoslo, ya pues" onChange={e => setClavesSi(e.target.value)} style={{ flex: '1 1 220px', textTransform: 'none' }} />
-                  <input value={clavesNo} placeholder="para NO: nanay, ni hablar, después vemos" onChange={e => setClavesNo(e.target.value)} style={{ flex: '1 1 220px', textTransform: 'none' }} />
+                  <input value={clavesSi} data-ayuda="Palabras extra que el bot debe leer como SÍ en todas las preguntas de todos los proyectos, separadas por coma. Se suman a las de fábrica; tildes y mayúsculas dan igual." placeholder="para SÍ: mándale, hagámoslo, ya pues" onChange={e => setClavesSi(e.target.value)} style={{ flex: '1 1 220px', textTransform: 'none' }} />
+                  <input value={clavesNo} data-ayuda="Palabras extra que el bot debe leer como NO en todas las preguntas, separadas por coma. Se suman a las de fábrica. Guarda con 💾 Guardar palabras." placeholder="para NO: nanay, ni hablar, después vemos" onChange={e => setClavesNo(e.target.value)} style={{ flex: '1 1 220px', textTransform: 'none' }} />
                   <button className="btn-ghost" onClick={guardarClavesSN}>💾 Guardar palabras</button>
                 </div>
                 <p className="muted u-fs-11 u-m-600">
@@ -1295,9 +1297,9 @@ export default function Whatsapp() {
               <div style={{ border: '1px solid rgba(232,151,90,.4)', borderRadius: 8, padding: 10, marginBottom: 10, background: 'rgba(232,151,90,.06)' }}>
                 <b style={{ fontSize: 12, color: '#e8975a' }}>📎 Material del flujo (se sube aquí, no del proyecto)</b>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0 8px' }}>
-                  <label className="btn-ghost u-cp">🖼️ Subir imágenes<input className="u-d-n" type="file" accept="image/*" multiple onChange={e => subirMedia(e, 'imagen')} /></label>
-                  <label className="btn-ghost u-cp">🎬 Subir videos<input className="u-d-n" type="file" accept="video/*" multiple onChange={e => subirMedia(e, 'video')} /></label>
-                  <label className="btn-ghost u-cp">📄 Subir PDF<input className="u-d-n" type="file" accept="application/pdf,.pdf" multiple onChange={e => subirMedia(e, 'pdf')} /></label>
+                  <label className="btn-ghost u-cp" data-ayuda="Sube una o varias imágenes al material de este flujo. Luego las adjuntas en los pasos; queda guardado al pulsar 💾 GUARDAR FLUJO.">🖼️ Subir imágenes<input className="u-d-n" type="file" accept="image/*" multiple onChange={e => subirMedia(e, 'imagen')} /></label>
+                  <label className="btn-ghost u-cp" data-ayuda="Sube uno o varios videos al material de este flujo para adjuntarlos en los pasos. Queda guardado al pulsar 💾 GUARDAR FLUJO.">🎬 Subir videos<input className="u-d-n" type="file" accept="video/*" multiple onChange={e => subirMedia(e, 'video')} /></label>
+                  <label className="btn-ghost u-cp" data-ayuda="Sube uno o varios PDF (plano, brochure…) al material de este flujo para adjuntarlos en los pasos. Queda guardado al pulsar 💾 GUARDAR FLUJO.">📄 Subir PDF<input className="u-d-n" type="file" accept="application/pdf,.pdf" multiple onChange={e => subirMedia(e, 'pdf')} /></label>
                   <button className="btn-ghost" onClick={() => libAdd({ id: nuevoPasoId(), tipo: 'link', url: '', desc: '' })}>🔗 Agregar link</button>
                   {subiendo && <span className="u-fs-11">subiendo…</span>}
                 </div>
@@ -1309,9 +1311,9 @@ export default function Whatsapp() {
                     <button className="btn-ghost" onClick={() => libMove(m.id, 1)} title="Bajar">▼</button>
                     <span className="u-fs-11">{m.tipo === 'video' ? '🎬' : m.tipo === 'pdf' ? '📄' : m.tipo === 'link' ? '🔗' : '🖼️'}</span>
                     {m.tipo === 'link'
-                      ? <input value={m.url} placeholder="https://…" onChange={e => libSet(m.id, { url: e.target.value })} style={{ flex: '1 1 160px', textTransform: 'none', fontSize: 11 }} />
+                      ? <input value={m.url} data-ayuda="Pega el link completo (Maps, YouTube, tour 360°…), empezando con https://. Un link vacío se descarta al guardar el flujo." placeholder="https://…" onChange={e => libSet(m.id, { url: e.target.value })} style={{ flex: '1 1 160px', textTransform: 'none', fontSize: 11 }} />
                       : <a href={m.url} target="_blank" rel="noreferrer" style={{ fontSize: 10, color: '#7ec8e3', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>ver archivo</a>}
-                    <input value={m.desc} placeholder="descripción / texto que acompaña la imagen" onChange={e => libSet(m.id, { desc: e.target.value })} style={{ flex: '1 1 200px', textTransform: 'none', fontSize: 11 }} />
+                    <input value={m.desc} data-ayuda="Texto que el bot manda junto con este material. También es el nombre con el que lo reconoces al adjuntarlo en un paso." placeholder="descripción / texto que acompaña la imagen" onChange={e => libSet(m.id, { desc: e.target.value })} style={{ flex: '1 1 200px', textTransform: 'none', fontSize: 11 }} />
                     <button className="btn-ghost" onClick={() => libDel(m.id)}>✕</button>
                   </div>
                 ))}
@@ -1320,37 +1322,37 @@ export default function Whatsapp() {
 
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10, padding: '8px 10px', border: '1px solid rgba(255,255,255,.1)', borderRadius: 8, fontSize: 12 }}>
                 <label>👤 Asesor (recibe el lead):</label>
-                <input value={projNotify} placeholder="51 + número" onChange={e => setProjNotify(e.target.value)} style={{ width: 160 }} />
+                <input value={projNotify} data-ayuda="Número del asesor que recibe los leads de este proyecto, con 51 delante (ej. 51924947651). Se guarda con 💾 GUARDAR FLUJO; vacío = sin asesor." placeholder="51 + número" onChange={e => setProjNotify(e.target.value)} style={{ width: 160 }} />
                 <span style={{ width: 8 }} />
                 <label title="Si el lead no responde una pregunta, tras este tiempo el bot pasa al siguiente paso">⏭️ Si no responde, pasar al siguiente a los</label>
-                <input type="number" min="0" value={projFlow.reask_min} onChange={e => setProjFlow(f => ({ ...f, reask_min: e.target.value }))} style={{ width: 54 }} />
-                <select className="u-fs-12" value={projFlow.reask_unit || 'min'} onChange={e => setProjFlow(f => ({ ...f, reask_unit: e.target.value }))}>
+                <input type="number" min="0" data-ayuda="Tiempo por defecto que el bot espera respuesta en una pregunta antes de seguir (la unidad se elige al lado). 0 = espera indefinida. Cada pregunta puede tener el suyo." value={projFlow.reask_min} onChange={e => setProjFlow(f => ({ ...f, reask_min: e.target.value }))} style={{ width: 54 }} />
+                <select className="u-fs-12" value={projFlow.reask_unit || 'min'} onChange={e => setProjFlow(f => ({ ...f, reask_unit: e.target.value }))} data-ayuda="Unidad del tiempo de espera por defecto: segundos o minutos. Las preguntas que digan “(unidad global)” usan esta.">
                   <option value="seg">segundos</option>
                   <option value="min">minutos</option>
                 </select>
                 <span className="muted u-fs-9">(default; 0 = espera indefinida. Ajustable por pregunta.)</span>
                 <span style={{ width: 8 }} />
                 <label title="Tiempo que 'escribe' entre cada mensaje/imagen del flujo">⏱️ Pausa entre mensajes</label>
-                <input type="number" min="0" max="30" value={projFlow.pausa_seg} onChange={e => setProjFlow(f => ({ ...f, pausa_seg: e.target.value }))} style={{ width: 44 }} /> seg
+                <input type="number" min="0" max="30" data-ayuda="Segundos que el bot espera (como si escribiera) entre cada mensaje o archivo del flujo, de 0 a 30. Ej. 3." value={projFlow.pausa_seg} onChange={e => setProjFlow(f => ({ ...f, pausa_seg: e.target.value }))} style={{ width: 44 }} /> seg
               </div>
 
               {projFlow.steps.map((s, i) => (
                 <div key={s.id} style={{ border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, padding: 10, marginBottom: 8, background: 'rgba(0,0,0,.12)' }}>
                   <div className="u-d-f u-g-6 u-ai-c u-mb-6 u-fwr">
                     <b className="u-fs-12">Paso {i + 1}</b>
-                    <select className="u-fs-12" value={s.tipo} onChange={e => flowSet(i, { tipo: e.target.value })}>
+                    <select className="u-fs-12" value={s.tipo} onChange={e => flowSet(i, { tipo: e.target.value })} data-ayuda="Mensaje: el bot lo manda y sigue al próximo paso. Pregunta: espera la respuesta y la compara con las opciones de abajo para decidir a dónde ir.">
                       <option value="mensaje">💬 Mensaje</option>
                       <option value="pregunta">❓ Pregunta</option>
                     </select>
                     <label style={{ fontSize: 11, display: 'flex', gap: 4, alignItems: 'center', cursor: 'pointer', color: s.pasar_asesor ? '#e0b34c' : undefined }}>
-                      <input type="checkbox" checked={!!s.pasar_asesor} onChange={e => flowSet(i, { pasar_asesor: e.target.checked })} /> pasar al asesor tras este paso
+                      <input type="checkbox" checked={!!s.pasar_asesor} onChange={e => flowSet(i, { pasar_asesor: e.target.checked })} data-ayuda="Marca para que, al terminar este paso, el bot pase el lead al asesor del proyecto." /> pasar al asesor tras este paso
                     </label>
                     <span className="u-ml-a" />
                     <button className="btn-ghost" onClick={() => flowMove(i, -1)} title="Subir">▲</button>
                     <button className="btn-ghost" onClick={() => flowMove(i, 1)} title="Bajar">▼</button>
                     <button className="btn-ghost" onClick={() => flowDel(i)} title="Quitar paso">✕</button>
                   </div>
-                  <textarea value={s.texto} placeholder={s.tipo === 'pregunta' ? 'Texto de la pregunta (ej. ¿Para qué buscas el lote?)' : 'Texto del mensaje'} onChange={e => flowSet(i, { texto: e.target.value })} style={{ width: '100%', minHeight: 44, textTransform: 'none', fontSize: 12.5 }} />
+                  <textarea value={s.texto} data-ayuda="Lo que el bot escribe en este paso. Puedes usar {nombre} y {proyecto}, que se reemplazan solos. El material adjunto sale después de este texto." placeholder={s.tipo === 'pregunta' ? 'Texto de la pregunta (ej. ¿Para qué buscas el lote?)' : 'Texto del mensaje'} onChange={e => flowSet(i, { texto: e.target.value })} style={{ width: '100%', minHeight: 44, textTransform: 'none', fontSize: 12.5 }} />
                   <div style={{ margin: '6px 0' }}>
                     <span className="muted u-fs-11">📎 Material a enviar (en este orden, después del texto):</span>
                     {(projFlow.media_lib || []).length === 0 && <span className="muted u-fs-10"> (sube material arriba)</span>}
@@ -1379,15 +1381,15 @@ export default function Whatsapp() {
                     <div style={{ borderTop: '1px dashed rgba(255,255,255,.12)', paddingTop: 6, marginTop: 4 }}>
                       {(s.opciones || []).map((o, oi) => (
                         <div key={oi} style={{ display: 'flex', gap: 5, alignItems: 'center', marginBottom: 5, flexWrap: 'wrap' }}>
-                          <input value={o.label} placeholder="Opción (ej. Inversión)" onChange={e => optSet(i, oi, { label: e.target.value })} style={{ flex: '1 1 120px', textTransform: 'none' }} />
-                          <input value={o.claves} placeholder="palabras clave: invertir, negocio" onChange={e => optSet(i, oi, { claves: e.target.value })} style={{ flex: '1 1 150px', textTransform: 'none' }} />
-                          <input value={o.respuesta || ''} placeholder="respuesta si elige esto (opcional)" title="Lo que el bot contesta cuando el cliente elige esta opción. Acepta {nombre} y {proyecto}." onChange={e => optSet(i, oi, { respuesta: e.target.value })} style={{ flex: '1 1 190px', textTransform: 'none' }} />
-                          <select className="u-fs-11" value={o.ir_a} onChange={e => optSet(i, oi, { ir_a: e.target.value })}>
+                          <input value={o.label} data-ayuda="Nombre de la opción que el cliente puede elegir (ej. Inversión); también puede responder con su número. Una opción sin nombre se descarta al guardar." placeholder="Opción (ej. Inversión)" onChange={e => optSet(i, oi, { label: e.target.value })} style={{ flex: '1 1 120px', textTransform: 'none' }} />
+                          <input value={o.claves} data-ayuda="Palabras opcionales que también cuentan como esta opción, separadas por coma (ej. invertir, negocio)." placeholder="palabras clave: invertir, negocio" onChange={e => optSet(i, oi, { claves: e.target.value })} style={{ flex: '1 1 150px', textTransform: 'none' }} />
+                          <input value={o.respuesta || ''} placeholder="respuesta si elige esto (opcional)" data-ayuda="Lo que el bot contesta cuando el cliente elige esta opción (opcional). Acepta {nombre} y {proyecto}." onChange={e => optSet(i, oi, { respuesta: e.target.value })} style={{ flex: '1 1 190px', textTransform: 'none' }} />
+                          <select className="u-fs-11" value={o.ir_a} onChange={e => optSet(i, oi, { ir_a: e.target.value })} data-ayuda="A qué paso salta el bot si el cliente elige esta opción. “Siguiente paso” sigue el orden normal; elegir otro paso arma una rama.">
                             <option value="">→ siguiente paso</option>
                             {projFlow.steps.map((st, si) => si !== i ? <option key={st.id} value={st.id}>→ Paso {si + 1}</option> : null)}
                           </select>
                           <label style={{ fontSize: 11, display: 'flex', gap: 3, alignItems: 'center', cursor: 'pointer', color: o.pasar_asesor ? '#e0b34c' : undefined }}>
-                            <input type="checkbox" checked={!!o.pasar_asesor} onChange={e => optSet(i, oi, { pasar_asesor: e.target.checked })} /> asesor
+                            <input type="checkbox" checked={!!o.pasar_asesor} onChange={e => optSet(i, oi, { pasar_asesor: e.target.checked })} data-ayuda="Marca para que el lead pase al asesor del proyecto cuando el cliente elija esta opción." /> asesor
                           </label>
                           <button className="btn-ghost" onClick={() => optDel(i, oi)} title="Quitar opción">✕</button>
                         </div>
@@ -1405,20 +1407,20 @@ export default function Whatsapp() {
                       </p>
                       <div className="u-mt-8 u-fs-11 u-d-f u-g-6 u-ai-c u-fwr">
                         ⏭️ Si no responde en
-                        <input type="number" min="0" value={s.reask_min} placeholder={String(projFlow.reask_min || 0)} onChange={e => flowSet(i, { reask_min: e.target.value })} style={{ width: 50 }} />
-                        <select className="u-fs-11" value={s.reask_unit || ''} onChange={e => flowSet(i, { reask_unit: e.target.value })}>
+                        <input type="number" min="0" data-ayuda="Tiempo que esta pregunta espera respuesta antes de aplicar lo elegido al lado. Vacío = usa el tiempo por defecto del flujo; 0 = espera indefinida." value={s.reask_min} placeholder={String(projFlow.reask_min || 0)} onChange={e => flowSet(i, { reask_min: e.target.value })} style={{ width: 50 }} />
+                        <select className="u-fs-11" value={s.reask_unit || ''} onChange={e => flowSet(i, { reask_unit: e.target.value })} data-ayuda="Unidad del tiempo de espera de esta pregunta. “(unidad global)” usa la elegida arriba para todo el flujo.">
                           <option value="">(unidad global)</option>
                           <option value="seg">segundos</option>
                           <option value="min">minutos</option>
                         </select>
                         →
-                        <select className="u-fs-11" value={s.sin_respuesta || 'detener'} onChange={e => flowSet(i, { sin_respuesta: e.target.value })}>
+                        <select className="u-fs-11" value={s.sin_respuesta || 'detener'} onChange={e => flowSet(i, { sin_respuesta: e.target.value })} data-ayuda={'Qué hace el bot si pasa el tiempo sin respuesta:\nDetener: se calla y avisa al asesor.\nPasar al asesor: le escribe al cliente y pasa el lead.\nEnviar un mensaje: manda el texto de al lado y sigue.\nSiguiente paso: avanza sin decir nada.'}>
                           <option value="detener">🛑 DETENER — interviene el humano (avisa al asesor)</option>
                           <option value="asesor">pasar al asesor (con mensaje al cliente)</option>
                           <option value="mensaje">enviar un mensaje y seguir</option>
                           <option value="siguiente">pasar al siguiente paso</option>
                         </select>
-                        {s.sin_respuesta === 'mensaje' && <input value={s.sin_respuesta_texto} placeholder="mensaje antes de seguir" onChange={e => flowSet(i, { sin_respuesta_texto: e.target.value })} style={{ flex: '1 1 180px', textTransform: 'none' }} />}
+                        {s.sin_respuesta === 'mensaje' && <input value={s.sin_respuesta_texto} data-ayuda="Texto que el bot manda cuando el cliente no responde a tiempo, antes de pasar al siguiente paso." placeholder="mensaje antes de seguir" onChange={e => flowSet(i, { sin_respuesta_texto: e.target.value })} style={{ flex: '1 1 180px', textTransform: 'none' }} />}
                         <span className="muted u-fs-9">vacío/0 = espera indefinida (nunca avanza)</span>
                       </div>
                     </div>
@@ -1435,6 +1437,7 @@ export default function Whatsapp() {
           {brainSel.startsWith('p:') && <p className="muted u-fs-11 u-m-008">Abajo (opcional) la <b>info del proyecto</b> que el bot manda en el bombardeo por defecto (cuando el proyecto no tiene flujo armado).</p>}
           {brainSel !== 'secretaria' && (<>
           <textarea value={brainTxt} onChange={e => setBrainTxt(e.target.value)}
+            data-ayuda={brainSel.startsWith('p:') ? 'Info del proyecto que el bot manda por defecto cuando el proyecto no tiene flujo armado. Pega el texto o súbelo con 📄 SUBIR .MD y pulsa 💾 GUARDAR.' : 'Notas internas para las preguntas libres de gerencia con IA (ej. margen mínimo por lote). Vacío = el bot usa su cerebro por defecto. Guarda con 💾 GUARDAR NOTAS.'}
             placeholder="Vacío = el bot usa su cerebro por defecto. Pega aquí el MD o súbelo con el botón."
             style={{ width: '100%', minHeight: brainSel === 'gerencia' ? '20vh' : '48vh', fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12.5, lineHeight: 1.5, textTransform: 'none' }} />
           <p className="muted u-fs-11 u-mt-6">
@@ -1452,11 +1455,11 @@ export default function Whatsapp() {
           <b>DIRECTORIO DE NÚMEROS</b>
           <p className="muted" style={{ fontSize: 12, margin: '4px 0 10px' }}>Todo número que NO esté aquí se trata como BOT (flujo de leads). Si un CLIENTE registrado escribe a este número, el bot le pasa el número de cobranzas (una vez por día): la cobranza la atiende el agente de Cobranza IA.</p>
           <div className="u-d-f u-g-8 u-fwr u-mb-12">
-            <input placeholder="Número (ej. 519XXXXXXXX)" value={nvo.phone} onChange={e => setNvo({ ...nvo, phone: e.target.value })} style={{ width: 180 }} />
-            <select value={nvo.tipo} onChange={e => setNvo({ ...nvo, tipo: e.target.value })}>
+            <input placeholder="Número (ej. 519XXXXXXXX)" data-ayuda="Número a clasificar, con 51 delante (mínimo 9 dígitos). Si ya está en el directorio, se actualiza su tipo y nota." value={nvo.phone} onChange={e => setNvo({ ...nvo, phone: e.target.value })} style={{ width: 180 }} />
+            <select value={nvo.tipo} onChange={e => setNvo({ ...nvo, tipo: e.target.value })} data-ayuda={'Cómo trata el bot a este número:\nAdministrativo: no le responde, pero recibe avisos internos.\nBot: flujo de leads.\nCliente: le pasa el número de cobranzas.\nSecretaria/Gerencia: seguimiento de actividades.\nSilencio total: nunca le escribe.'}>
               {TIPOS.map(t => <option key={t.v} value={t.v}>{t.t}</option>)}
             </select>
-            <input placeholder="Nota (opcional)" value={nvo.note} onChange={e => setNvo({ ...nvo, note: e.target.value })} style={{ width: 200 }} />
+            <input placeholder="Nota (opcional)" data-ayuda="Nota para reconocer el número (ej. contador, Cami). Se guarda en mayúsculas." value={nvo.note} onChange={e => setNvo({ ...nvo, note: e.target.value })} style={{ width: 200 }} />
             <button className="btn" onClick={() => guardarNum(nvo.phone, nvo.tipo, nvo.note)}>AGREGAR</button>
           </div>
           {nums.length === 0 && <p className="muted">Sin números registrados.</p>}
@@ -1467,10 +1470,10 @@ export default function Whatsapp() {
               <div key={n.phone} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.06)', flexWrap: 'wrap' }}>
                 <b style={{ width: 140 }}>+{n.phone}</b>
                 {editando ? (<>
-                  <select value={edNum.tipo} onChange={e => setEdNum({ ...edNum, tipo: e.target.value })}>
+                  <select value={edNum.tipo} onChange={e => setEdNum({ ...edNum, tipo: e.target.value })} data-ayuda="Cambia cómo trata el bot a este número (administrativo, cliente, secretaria, gerencia o silencio). Para volverlo lead normal usa QUITAR. Se aplica con GUARDAR.">
                     {TIPOS.filter(x => x.v !== 'bot').map(x => <option key={x.v} value={x.v}>{x.t}</option>)}
                   </select>
-                  <input value={edNum.note} placeholder="Nota" onChange={e => setEdNum({ ...edNum, note: e.target.value })} style={{ flex: 1, minWidth: 120 }} />
+                  <input value={edNum.note} data-ayuda="Nota para reconocer el número. Se guarda en mayúsculas al pulsar GUARDAR." placeholder="Nota" onChange={e => setEdNum({ ...edNum, note: e.target.value })} style={{ flex: 1, minWidth: 120 }} />
                   <button className="btn" onClick={async () => { await guardarNum(edNum.phone, edNum.tipo, edNum.note); setEdNum(null) }}>GUARDAR</button>
                   <button className="btn-ghost" onClick={() => setEdNum(null)}>&#10005;</button>
                 </>) : (<>
@@ -1518,7 +1521,7 @@ export default function Whatsapp() {
               <button key={v} className="btn-ghost" onClick={() => setFiltro(v)}
                 style={{ fontSize: 10, padding: '3px 8px', borderColor: filtro === v ? 'rgba(140,155,122,.9)' : 'rgba(255,255,255,.15)', color: filtro === v ? '#c9d4bc' : undefined }}>{t}</button>
             ))}
-            <select value={filtroTag} onChange={e => setFiltroTag(e.target.value)} title="Filtrar por etiqueta (propias del CRM)"
+            <select value={filtroTag} onChange={e => setFiltroTag(e.target.value)} data-ayuda="Muestra solo los chats que tienen la etiqueta elegida (etiquetas propias del CRM). 🏷️ TODAS quita el filtro."
               style={{ fontSize: 10, padding: '2px 6px', color: filtroTag ? colorTag(filtroTag) : undefined }}>
               <option value="">🏷️ TODAS</option>
               {tags.map(t => <option key={t.n} value={t.n}>{t.n}</option>)}
@@ -1537,7 +1540,7 @@ export default function Whatsapp() {
               {tags.length === 0 && <p className="muted u-fs-11 u-m-004">Sin etiquetas todavía (¿se corrió sql/158?).</p>}
               {tags.map(t => (
                 <div key={t.n} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 3 }}>
-                  <input type="color" value={t.c} title="Color" onChange={e => colorearTag(t.n, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: 'none', background: 'transparent' }} />
+                  <input type="color" value={t.c} data-ayuda="Elige el color de esta etiqueta. Se guarda al instante y cambia en todos los chats que la tienen." onChange={e => colorearTag(t.n, e.target.value)} style={{ width: 26, height: 20, padding: 0, border: 'none', background: 'transparent' }} />
                   <span style={{ fontSize: 11, padding: '1px 8px', borderRadius: 20, border: `1px solid ${t.c}`, color: t.c, flex: 1 }}>🏷️ {t.n}</span>
                   <button className="btn-ghost" style={{ fontSize: 10, padding: '0 6px' }} title="Eliminar de todos los chats" onClick={() => borrarTag(t.n)}>✕</button>
                 </div>
@@ -1579,7 +1582,7 @@ export default function Whatsapp() {
             </div>
           )}
           {filtroAsig && <p className="muted u-fs-10 u-m-006">Filtrando chats de ⭐ {nombreUsuario(filtroAsig)} — <button className="link-btn" onClick={() => setFiltroAsig('')}>quitar</button></p>}
-          <input className="u-w-100 u-mb-8" placeholder="Buscar teléfono o nombre…" value={busca} onChange={e => { setBusca(e.target.value); setGlobales([]) }}
+          <input className="u-w-100 u-mb-8" placeholder="Buscar teléfono o nombre…" data-ayuda="Filtra los chats cargados por teléfono o por nombre del lead o cliente. Pulsa Enter para buscar también en TODOS los chats, no solo los 300 más recientes." value={busca} onChange={e => { setBusca(e.target.value); setGlobales([]) }}
             onKeyDown={e => { if (e.key === 'Enter') buscarGlobal() }} />
           {lista.length === 0 && globales.length === 0 && <p className="muted u-p-8">{busca ? 'Nada en los chats cargados.' : 'Aún no hay conversaciones. Cuando alguien le escriba al bot, aparecerá aquí.'}</p>}
           <div style={vista === 'cuadros' ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 } : {}}>
@@ -1613,7 +1616,7 @@ export default function Whatsapp() {
                           <b className="u-fs-15">{nombreDe(sel)}</b>
                           {(!jefeBandeja || sel.cob) && sel.projects && <span className="wa-badge" style={{ color: sel.projects.color || '#6fd0c9', borderColor: sel.projects.color || '#6fd0c9' }} title={sel.cob ? 'Proyecto de su lote (viene de la ficha; no se cambia aquí)' : undefined}>📁 {sel.projects.name}</span>}
                           {jefeBandeja && !sel.cob && (
-                            <select className="wa-sel" value={sel.project_id || ''} title="Proyecto del chat: etiqueta, color y por qué número sale la atención"
+                            <select className="wa-sel" value={sel.project_id || ''} data-ayuda="Proyecto al que pertenece este chat: define su color y en qué filtro de proyecto aparece. Se guarda al instante."
                               style={{ fontSize: 11, color: sel.projects?.color || undefined }}
                               onChange={async e => {
                                 const v = e.target.value || null
@@ -1632,7 +1635,7 @@ export default function Whatsapp() {
                             </span>
                           ))}
                           {puedeEscribir && !sel.cob && (
-                            <select className="wa-sel u-fs-11" value="" title="Agregar una etiqueta a este chat (propia del CRM; no se sincroniza con WhatsApp)"
+                            <select className="wa-sel u-fs-11" value="" data-ayuda="Elige una etiqueta para agregarla a este chat (puede tener varias). Es propia del CRM: no se ve en WhatsApp. “Crear etiqueta…” agrega una nueva al catálogo."
                               onChange={async e => {
                                 let v = e.target.value
                                 if (!v) return
@@ -1646,7 +1649,7 @@ export default function Whatsapp() {
                           )}
                           {sel.lead_id && ['admin', 'superuser', 'operador', 'secretary'].includes(role) && (
                             <button className="btn-ghost" title="Editar nombre" style={{ padding: '0 6px', fontSize: 12, lineHeight: 1.4 }} onClick={async () => {
-                              const nuevo = await pedir('Nombre del lead:', { valor: nombreDe(sel) })
+                              const nuevo = await pedir('Nombre del lead:', { valor: nombreDe(sel), ayudaMouse: 'Nombre correcto de este contacto, como quieres que aparezca en la bandeja. Se guarda en mayúsculas en su ficha de lead.' })
                               if (!nuevo || !nuevo.trim()) return
                               await supabase.from('leads').update({ full_name: nuevo.trim().toUpperCase() }).eq('id', sel.lead_id)
                               cargarConvs(); setSel(x => ({ ...x, leads: { ...(x.leads || {}), full_name: nuevo.trim().toUpperCase() } }))
@@ -1663,7 +1666,7 @@ export default function Whatsapp() {
                             : <span className="wa-badge" style={{ color: '#e8975a', borderColor: '#e8975a' }} title={ven.desde ? 'Su último mensaje fue el ' + fh(sel.ultimo_entrante_at) + '. Pasadas 24 h, Meta solo deja escribirle con una plantilla aprobada.' : 'Esta persona todavía no escribió al número oficial: Meta solo deja iniciar con una plantilla aprobada.'}>🔒 VENTANA CERRADA · solo plantilla{ven.desde ? ' · escribió hace ' + durCorta(-ven.resta + VENTANA_MS) : ''}</span>}
                           {mostrarLead && ['admin', 'superuser', 'operador', 'secretary'].includes(role) && (
                             <span className="muted u-fs-11 u-d-if u-ai-c u-g-4">LEAD:
-                              <select className="wa-sel" value={sel.leads?.status || 'nuevo'} style={{ fontSize: 11, padding: '3px 6px' }} onChange={async e => {
+                              <select className="wa-sel" value={sel.leads?.status || 'nuevo'} data-ayuda="Etapa del lead en el embudo (nuevo, contactado, interesado, visita agendada, negociación, ganado o perdido). Se guarda al instante en su ficha de lead." style={{ fontSize: 11, padding: '3px 6px' }} onChange={async e => {
                                 const st = e.target.value
                                 await supabase.from('leads').update({ status: st }).eq('id', sel.lead_id)
                                 cargarConvs(); setSel(x => ({ ...x, leads: { ...(x.leads || {}), status: st } }))
@@ -1700,7 +1703,7 @@ export default function Whatsapp() {
                         <span className="wa-badge" title="El bot atiende este chat. Se calla solo cuando alguien responde desde el panel." style={{ color: '#9ccb86', borderColor: '#9ccb86' }}>🤖 BOT ATIENDE</span>
                       )}
                       {jefeBandeja && !sel.cob && (
-                        <select className="wa-sel" value={sel.assigned_to || ''} title="Asignar este chat a un usuario (le aparece en su bandeja)"
+                        <select className="wa-sel" value={sel.assigned_to || ''} data-ayuda="Asigna este chat a un usuario: le aparece en su filtro ⭐ MÍOS. SIN ASIGNAR lo libera. Se guarda al instante."
                           onChange={async e => {
                             const v = e.target.value || null
                             await supabase.from('whatsapp_conversations').update({ assigned_to: v }).eq('id', sel.id)
@@ -1714,6 +1717,7 @@ export default function Whatsapp() {
                           el bot, o quién le da órdenes como gerencia): es configuración, no del operador */}
                       {esAdminW && !sel.cob && (
                         <select className="wa-sel" value={tnSel?.tipo || 'bot'}
+                          data-ayuda="Clasifica este número en el DIRECTORIO y define cómo lo trata el bot: lead (flujo), cliente (le pasa cobranzas), administrativo (no responde), secretaria/gerencia (seguimiento) o silencio total."
                           onChange={e => { const v = e.target.value; if (v === 'bot') { const n = tipoDe(sel.phone); if (n) borrarNum(n.phone) } else guardarNum(sel.phone, v, 'CLASIFICADO DESDE EL CHAT') }}>
                           <option value="bot">🟢 NUEVO LEAD (BOT)</option>
                           <option value="cliente">💵 CLIENTE (COBRANZA)</option>
@@ -1772,7 +1776,7 @@ export default function Whatsapp() {
                     {reenvio.media_url ? (MEDIA_ICON[reenvio.media_type] || '📎') + ' ' : ''}{reenvio.body || reenvio.media_name || 'archivo'}
                   </span>
                   <span>a:</span>
-                  <select value={reenvio.destino} onChange={e => setReenvio(r => ({ ...r, destino: e.target.value }))} style={{ fontSize: 11, maxWidth: 220 }}>
+                  <select value={reenvio.destino} data-ayuda="Elige el chat al que quieres reenviar este mensaje (entre los 150 más recientes) y pulsa ENVIAR." onChange={e => setReenvio(r => ({ ...r, destino: e.target.value }))} style={{ fontSize: 11, maxWidth: 220 }}>
                     <option value="">— elige un chat —</option>
                     {convs.filter(c => c.id !== sel.id).slice(0, 150).map(c => <option key={c.id} value={c.id}>{nombreDe(c)} · +{c.phone}{c.projects ? ' · ' + (c.projects.name || '').split(' ').slice(-1)[0] : ''}</option>)}
                   </select>

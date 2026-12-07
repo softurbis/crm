@@ -77,12 +77,12 @@ export default function Deudores() {
       <div className="chips">
         {[1, 2, 3].map(n => <button key={n} className={`chip ${minimo === n ? 'on' : ''}`} onClick={() => setMinimo(n)}>{n}{n === 3 ? '+' : ''} {n === 1 ? 'o más cuotas' : 'o más cuotas'}</button>)}
         {proyectos.length > 1 && (
-          <select value={proy} onChange={e => setProy(e.target.value)}>
+          <select value={proy} onChange={e => setProy(e.target.value)} data-ayuda="Muestra los deudores de un solo proyecto, o de todos tus proyectos juntos.">
             <option value="todos">Todos los proyectos</option>
             {proyectos.map(p => <option key={p} value={p}>{p}</option>)}
           </select>
         )}
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Lote (A1, G-7), nombre, DNI o celular…" style={{ flex: '1 1 220px', maxWidth: 360 }} />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Lote (A1, G-7), nombre, DNI o celular…" data-ayuda="Busca entre los deudores por lote (A1 o G-7), nombre del titular o cotitular, DNI o celular. No importan las tildes." style={{ flex: '1 1 220px', maxWidth: 360 }} />
       </div>
 
       {filas === null && <p className="muted">Cargando…</p>}

@@ -277,6 +277,7 @@ export default function BuscadorGeneral({ pantallas = [] }) {
         <div className="bus-entrada">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input ref={entrada} value={q} onChange={e => setQ(e.target.value)} onKeyDown={teclas} spellCheck={false} autoComplete="off"
+            data-ayuda="Busca en todo el panel: lote (G-12), cliente por nombre, DNI o celular, gasto (SOL-424), N° de operación de un pago, boleta (B001-16) o una pantalla. Si es de otro proyecto, el panel cambia a ese."
             placeholder="Lote (G-12), cliente, DNI, gasto (SOL-424), N° de operación, boleta (B001-16) o pantalla…" />
           {buscando ? <span className="bus-giro" aria-label="Buscando" /> : <kbd onClick={() => setAbierto(false)}>Esc</kbd>}
         </div>

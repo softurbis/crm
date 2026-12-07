@@ -29,13 +29,13 @@ export default function ListaEspera() {
   useEffect(() => { cargar() }, [pidOp])
 
   const campos = (f = {}) => [
-    { clave: 'nombre', etiqueta: 'Nombre', obligatorio: true, valor: f.nombre || '' },
-    { clave: 'telefono', etiqueta: 'Celular', valor: cel(f.telefono), placeholder: '9XXXXXXXX' },
-    { clave: 'dni', etiqueta: 'DNI (opcional)', valor: f.dni || '' },
-    { clave: 'lote', etiqueta: 'Lote o zona que le interesa', valor: f.lote_interes || '' },
-    { clave: 'bono', etiqueta: 'Bono que se le ofreció', valor: f.bono_ofrecido || '', placeholder: 'Precio de preventa, S/ 1,000 menos en la inicial…' },
-    { clave: 'monto', etiqueta: 'Monto del bono (S/, opcional)', tipo: 'monto', valor: f.bono_monto ?? '' },
-    { clave: 'notas', etiqueta: 'Notas', tipo: 'largo', valor: f.notas || '' },
+    { clave: 'nombre', etiqueta: 'Nombre', obligatorio: true, valor: f.nombre || '', ayudaMouse: 'Nombre completo del interesado en la lista de espera. Es obligatorio y se guarda en mayúsculas.' },
+    { clave: 'telefono', etiqueta: 'Celular', valor: cel(f.telefono), placeholder: '9XXXXXXXX', ayudaMouse: 'Celular del interesado, 9 dígitos, ej. 961234567. Se guarda con el 51 de Perú adelante.' },
+    { clave: 'dni', etiqueta: 'DNI (opcional)', valor: f.dni || '', ayudaMouse: 'DNI del interesado, 8 dígitos. Es opcional.' },
+    { clave: 'lote', etiqueta: 'Lote o zona que le interesa', valor: f.lote_interes || '', ayudaMouse: 'Lote o zona del proyecto que quiere, ej. A-5 o frente al parque. Se guarda en mayúsculas.' },
+    { clave: 'bono', etiqueta: 'Bono que se le ofreció', valor: f.bono_ofrecido || '', placeholder: 'Precio de preventa, S/ 1,000 menos en la inicial…', ayudaMouse: 'Qué beneficio se le prometió para cuando se abra la venta, ej. precio de preventa. Queda anotado para respetarlo.' },
+    { clave: 'monto', etiqueta: 'Monto del bono (S/, opcional)', tipo: 'monto', valor: f.bono_monto ?? '', ayudaMouse: 'Valor del bono ofrecido en soles, sin S/, ej. 1000. Es opcional.' },
+    { clave: 'notas', etiqueta: 'Notas', tipo: 'largo', valor: f.notas || '', ayudaMouse: 'Cualquier otro dato útil del interesado: cuándo llamarlo, cómo se enteró, qué pidió.' },
   ]
   const fila = d => {
     let t = String(d.telefono || '').replace(/\D/g, ''); if (t.length === 9) t = '51' + t
@@ -101,7 +101,7 @@ export default function ListaEspera() {
                   <td>{f.bono_ofrecido || '—'}{f.bono_monto != null ? <div className="muted small">{soles(f.bono_monto)}</div> : null}</td>
                   <td>
                     {puedeEditar
-                      ? <select value={f.estado} onChange={e => estado(f, e.target.value)} style={{ color: EST[f.estado]?.c }}>{ESTADOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+                      ? <select data-ayuda="En qué va esta persona: Esperando, Contactado, Compró o Se retiró. Se guarda al elegirlo; “Por atender” muestra solo a los que esperan o ya fueron contactados." value={f.estado} onChange={e => estado(f, e.target.value)} style={{ color: EST[f.estado]?.c }}>{ESTADOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
                       : <span style={{ color: EST[f.estado]?.c }}>{EST[f.estado]?.t}</span>}
                   </td>
                   <td className="u-nw muted small">{new Date(f.created_at).toLocaleDateString('es-PE', { timeZone: 'America/Lima' })}</td>

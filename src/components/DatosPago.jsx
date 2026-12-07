@@ -148,6 +148,7 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
         <label className={voucherObligatorio && !pago.file ? 'req-file' : ''} style={{ flex: 1 }}>
           Voucher del cliente {voucherObligatorio ? <b className="bad">(obligatorio)</b> : <span className="muted">(opcional)</span>}
           <input type="file" accept="image/*,.pdf" multiple={!!onOtros}
+            data-ayuda="Sube la foto o PDF del voucher del depósito. La IA lo lee y te sugiere fecha, monto, N° de operación y cuentas; tú decides qué aplicar. Si pagó con varios, elígelos todos a la vez."
             onChange={e => {
               const [f = null, ...resto] = Array.from(e.target.files || [])
               set('file', f); analizar(f)
@@ -157,6 +158,7 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
         </label>
         <label className="u-f1">Nota del voucher <span className="muted small">(opcional)</span>
           <input className="u-tt-n" value={pago.nota} placeholder="ej: lo mandó por WhatsApp"
+            data-ayuda="Opcional: un comentario sobre el voucher (de dónde llegó, si se ve cortado…). Queda guardado junto al voucher del pago."
             onChange={e => set('nota', e.target.value)} />
         </label>
       </div>
@@ -204,28 +206,31 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
         <span className="paso-t">Revisa lo que se llenó solo</span>
       </div>
       <div className="form-grid">
-        <label>Fecha del pago <input type="date" value={pago.fecha} onChange={e => set('fecha', e.target.value)} /></label>
-        <label>Monto S/ <input type="number" step="0.01" min="0.01" value={pago.monto} onChange={e => set('monto', e.target.value)} /></label>
-        <label>N° de operación <input value={pago.nroOp} onChange={e => set('nroOp', e.target.value)} placeholder="del voucher" /></label>
+        <label>Fecha del pago <input type="date" value={pago.fecha} onChange={e => set('fecha', e.target.value)} data-ayuda="Día en que el cliente hizo el depósito, según el voucher (no el día en que lo registras). Es la fecha con la que el pago sale en el historial y en caja." /></label>
+        <label>Monto S/ <input type="number" step="0.01" min="0.01" value={pago.monto} onChange={e => set('monto', e.target.value)} data-ayuda="Monto exacto que dice este voucher, en soles y sin S/ (ej: 500 o 1250.50). Debe ser mayor a cero." /></label>
+        <label>N° de operación <input value={pago.nroOp} onChange={e => set('nroOp', e.target.value)} placeholder="del voucher" data-ayuda="Número de operación impreso en el voucher. Con él y el monto se detecta un voucher repetido; si ya existe, hay que pedir aprobación al superusuario. Vacío queda SIN-REF." /></label>
         <label>Banco de origen <span className="muted small">(con qué pagó el cliente)</span>
-          <select value={pago.bancoOrigen || ''} onChange={e => set('bancoOrigen', e.target.value)}>
+          <select value={pago.bancoOrigen || ''} onChange={e => set('bancoOrigen', e.target.value)}
+            data-ayuda="Con qué pagó el cliente: su banco o la app (Yape, Plin…). Sale en el historial de Pagos como “origen → destino”.">
             <option value="">- elegir -</option>
             {opcionesBanco(pago.bancoOrigen).map(b => <option key={b}>{b}</option>)}
           </select>
         </label>
         <label>Cuenta destino <span className="muted small">(dónde entró la plata)</span>
-          <select value={pago.cuentaId} onChange={e => set('cuentaId', e.target.value)}>
+          <select value={pago.cuentaId} onChange={e => set('cuentaId', e.target.value)}
+            data-ayuda="Cuenta del proyecto donde entró la plata (la que figura como destino en el voucher). Sirve para cuadrar cada cuenta con su estado bancario.">
             <option value="">- elegir -</option>
             {cuentas.map(a => <option key={a.id} value={a.id}>{a.name}{a.account_number ? ' · ' + a.account_number : ''}</option>)}
           </select>
         </label>
         <label>Tipo de operación
-          <select value={pago.opTipo} onChange={e => set('opTipo', e.target.value)}>
+          <select value={pago.opTipo} onChange={e => set('opTipo', e.target.value)}
+            data-ayuda="Cómo se hizo el pago: transferencia entre cuentas, depósito en ventanilla o agente, billetera digital (Yape, Plin) o efectivo entregado en oficina.">
             {['TRANSFERENCIA', 'DEPOSITO', 'BILLETERA DIGITAL', 'EFECTIVO'].map(t => <option key={t}>{t}</option>)}
           </select>
         </label>
         {children}
-        <label className="span2">Observación <input value={pago.obs} onChange={e => set('obs', e.target.value)} /></label>
+        <label className="span2">Observación <input value={pago.obs} onChange={e => set('obs', e.target.value)} data-ayuda="Opcional: cualquier aclaración del pago (ej: pagó un familiar, adelanto de dos cuotas). Se guarda en mayúsculas en el registro del pago." /></label>
       </div>
     </>
   )

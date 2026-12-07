@@ -109,7 +109,7 @@ export default function EquipoVentas() {
 
   async function claveOtra(f, p) {
     const nueva = await pedir('Clave nueva para ' + f.full_name + '\n\nMínimo 8 caracteres. Se le cerrará la sesión en su celular y entra con esta.',
-      { valor: claveNueva(), titulo: 'Clave nueva' })
+      { valor: claveNueva(), titulo: 'Clave nueva', ayudaMouse: 'Nueva clave de ingreso del vendedor, mínimo 8 caracteres. Viene una sugerida; al aceptar se cambia y su sesión en el celular se cierra.' })
     if (!nueva) return
     setBusy(true)
     const { error } = await supabase.rpc('cambiar_password', { uid: p.id, nueva })
@@ -130,7 +130,7 @@ export default function EquipoVentas() {
   }
 
   async function renombrar(f, p) {
-    const n = await pedir('Nombre completo del vendedor', { valor: f.full_name, titulo: 'Corregir nombre', obligatorio: true })
+    const n = await pedir('Nombre completo del vendedor', { valor: f.full_name, titulo: 'Corregir nombre', obligatorio: true, ayudaMouse: 'Nombre y apellidos del vendedor. Se guarda en mayúsculas en su ficha y, si es usuario vendedor, también en su usuario.' })
     if (!n || n.trim().toUpperCase() === f.full_name) return
     const nombre = n.trim().replace(/\s+/g, ' ').toUpperCase()
     const { error } = await supabase.from('advisors').update({ full_name: nombre }).eq('id', f.id)
@@ -213,14 +213,14 @@ export default function EquipoVentas() {
           <CampoDni valor={form.dni} autoFocus
             onCambio={v => setForm(f => ({ ...f, dni: v }))} onNombre={n => setForm(f => ({ ...f, nombre: n }))} />
           <label>Nombre completo
-            <input value={form.nombre} onChange={e => setForm({ ...form, nombre: e.target.value })} required />
+            <input data-ayuda="Nombre completo del vendedor (mínimo 3 letras). Se llena solo al validar el DNI; se guarda en mayúsculas y es el nombre con que aparece al repartir prospectos." value={form.nombre} onChange={e => setForm({ ...form, nombre: e.target.value })} required />
           </label>
           <label>Celular (será su usuario)
-            <input type="tel" inputMode="numeric" placeholder="987 654 321" value={form.cel}
+            <input data-ayuda="Su celular de 9 dígitos que empieza con 9. Con este número entra al panel de vendedores (es su usuario) y queda como su celular de avisos. Un celular solo puede tener un usuario." type="tel" inputMode="numeric" placeholder="987 654 321" value={form.cel}
               onChange={e => setForm({ ...form, cel: e.target.value })} required />
           </label>
           <label>Clave para empezar (él la puede cambiar)
-            <input className="u-tt-n" value={form.clave} onChange={e => setForm({ ...form, clave: e.target.value })} required />
+            <input data-ayuda="La clave con la que entra la primera vez (mínimo 8 caracteres). Viene una sugerida; no se guarda en ningún lado, así que cópiala del mensaje final para pasársela. Él la puede cambiar." className="u-tt-n" value={form.clave} onChange={e => setForm({ ...form, clave: e.target.value })} required />
           </label>
           {projects.length > 1 && (
             <div>

@@ -68,12 +68,14 @@ export function SubirDni({ archivos, setArchivos, dniIA, aplicar, obligatorio })
   return (
     <div>
       <div className="u-d-f u-g-8 u-ai-c u-fwr">
-        <label className="btn-act" style={{ ...boton, opacity: dniIA.leyendo ? .6 : 1 }}>
+        <label className="btn-act" style={{ ...boton, opacity: dniIA.leyendo ? .6 : 1 }}
+          data-ayuda="Sube el DNI: las 2 fotos juntas (frente y reverso), una foto con ambas caras o un PDF. La IA lo lee y llena el documento, nombre y domicilio del formulario; revísalos antes de guardar.">
           &#129706; {lista.length ? 'Cambiar el DNI' : 'Subir el DNI'}
           <input type="file" accept="image/*,.pdf" multiple hidden disabled={dniIA.leyendo} onChange={elegir} />
         </label>
         {lista.length === 1 && !esPdf(lista[0]) && (
-          <label className={faltaCara ? 'btn-act' : 'link-btn'} style={{ ...boton, opacity: dniIA.leyendo ? .6 : 1 }}>
+          <label className={faltaCara ? 'btn-act' : 'link-btn'} style={{ ...boton, opacity: dniIA.leyendo ? .6 : 1 }}
+            data-ayuda="Si subiste solo una cara del DNI, elige aquí la foto de la otra cara (imagen). Se vuelven a leer las dos juntas con IA y se completan los datos que faltaban.">
             &#10133; {faltaCara ? (L.se_ve_frente ? 'Agregar el REVERSO' : 'Agregar el FRENTE') : 'agregar la otra cara (si son 2 fotos)'}
             <input type="file" accept="image/*" hidden disabled={dniIA.leyendo} onChange={agregar} />
           </label>

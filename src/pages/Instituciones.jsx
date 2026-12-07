@@ -58,24 +58,24 @@ export default function Instituciones() {
   }, [abierta, inst?.project_id, (inst?.manzanas || []).join(',')])
 
   const campos = (f = {}) => [
-    { clave: 'nombre', etiqueta: 'Institución', obligatorio: true, valor: f.nombre || '' },
-    { clave: 'tipo', etiqueta: 'Tipo', valor: f.tipo || '', placeholder: 'Asociación, cooperativa, sindicato, colegio profesional, empresa…' },
-    { clave: 'proyecto', etiqueta: 'Proyecto', tipo: 'opcion', valor: f.project_id || '', opciones: [{ valor: '', etiqueta: '— Varios / sin proyecto —' }, ...projects.map(p => ({ valor: p.id, etiqueta: p.name }))] },
-    { clave: 'contacto', etiqueta: 'Persona a cargo', valor: f.contacto_nombre || '' },
-    { clave: 'cargo', etiqueta: 'Cargo', valor: f.contacto_cargo || '' },
-    { clave: 'tel', etiqueta: 'Celular', valor: cel(f.contacto_telefono), placeholder: '9XXXXXXXX' },
-    { clave: 'fuente', etiqueta: 'Fuente de los datos', valor: f.datos_fuente || '', placeholder: 'Página web, llamada a la oficina, padrón, el presidente en persona…' },
-    { clave: 'verif', etiqueta: 'Datos verificados el', tipo: 'fecha', valor: f.datos_verificados || '' },
-    { clave: 'carta', etiqueta: 'Carta enviada el', tipo: 'fecha', valor: f.carta_enviada || '' },
-    { clave: 'visita', etiqueta: 'Visita el', tipo: 'fecha', valor: f.visita || '' },
-    { clave: 'estado', etiqueta: 'Estado', tipo: 'opcion', valor: f.estado || 'por_contactar', opciones: ESTADOS_INST.map(([v, t]) => ({ valor: v, etiqueta: t })) },
-    { clave: 'trabada', etiqueta: '¿Dónde se trabó? / siguiente paso', valor: f.trabada_en || '' },
-    { clave: 'dto', etiqueta: 'Rebaja en la inicial por venta (S/)', tipo: 'monto', valor: f.descuento_inicial ?? 100 },
-    { clave: 'pago', etiqueta: 'Pago a la institución por venta (S/, con recibo, interno)', tipo: 'monto', valor: f.pago_institucion ?? 100 },
-    { clave: 'rtipo', etiqueta: 'Precio especial', tipo: 'opcion', valor: f.rebaja_tipo || 'ninguna', opciones: Object.entries(REBAJA).map(([v, t]) => ({ valor: v, etiqueta: t })) },
-    { clave: 'rvalor', etiqueta: 'Valor de la rebaja (S/ o %)', tipo: 'monto', valor: f.rebaja_valor || '' },
-    { clave: 'mzs', etiqueta: 'Bloque de manzanas (opcional, separadas por coma)', valor: (f.manzanas || []).join(', '), placeholder: 'H, L, P, T' },
-    { clave: 'notas', etiqueta: 'Notas', tipo: 'largo', valor: f.notas || '' },
+    { clave: 'nombre', etiqueta: 'Institución', obligatorio: true, valor: f.nombre || '', ayudaMouse: 'Nombre de la institución con la que se busca el convenio. Obligatorio; se guarda en mayúsculas.' },
+    { clave: 'tipo', etiqueta: 'Tipo', valor: f.tipo || '', placeholder: 'Asociación, cooperativa, sindicato, colegio profesional, empresa…', ayudaMouse: 'Qué clase de institución es, ej. asociación, cooperativa, sindicato o empresa.' },
+    { clave: 'proyecto', etiqueta: 'Proyecto', tipo: 'opcion', valor: f.project_id || '', opciones: [{ valor: '', etiqueta: '— Varios / sin proyecto —' }, ...projects.map(p => ({ valor: p.id, etiqueta: p.name }))], ayudaMouse: 'Proyecto al que va el convenio. Elige Varios / sin proyecto si vale para más de uno.' },
+    { clave: 'contacto', etiqueta: 'Persona a cargo', valor: f.contacto_nombre || '', ayudaMouse: 'Nombre de la persona con quien se trata el convenio (presidente, gerente…).' },
+    { clave: 'cargo', etiqueta: 'Cargo', valor: f.contacto_cargo || '', ayudaMouse: 'Cargo de esa persona en la institución, ej. presidente.' },
+    { clave: 'tel', etiqueta: 'Celular', valor: cel(f.contacto_telefono), placeholder: '9XXXXXXXX', ayudaMouse: 'Celular de la persona a cargo, 9 dígitos; el 51 se agrega solo.' },
+    { clave: 'fuente', etiqueta: 'Fuente de los datos', valor: f.datos_fuente || '', placeholder: 'Página web, llamada a la oficina, padrón, el presidente en persona…', ayudaMouse: 'De dónde salieron estos datos, ej. página web o llamada a la oficina.' },
+    { clave: 'verif', etiqueta: 'Datos verificados el', tipo: 'fecha', valor: f.datos_verificados || '', ayudaMouse: 'Fecha en que se confirmaron los datos de contacto. Vacío = sale sin verificar.' },
+    { clave: 'carta', etiqueta: 'Carta enviada el', tipo: 'fecha', valor: f.carta_enviada || '', ayudaMouse: 'Fecha en que se le envió la carta de presentación.' },
+    { clave: 'visita', etiqueta: 'Visita el', tipo: 'fecha', valor: f.visita || '', ayudaMouse: 'Fecha de la visita a la institución (hecha o programada).' },
+    { clave: 'estado', etiqueta: 'Estado', tipo: 'opcion', valor: f.estado || 'por_contactar', opciones: ESTADOS_INST.map(([v, t]) => ({ valor: v, etiqueta: t })), ayudaMouse: 'En qué va el convenio. Descartada la saca de Vigentes y ya no se ofrece al ligar una venta desde el lote.' },
+    { clave: 'trabada', etiqueta: '¿Dónde se trabó? / siguiente paso', valor: f.trabada_en || '', ayudaMouse: 'Qué falta o qué sigue, en una línea. Sale debajo del estado en la lista.' },
+    { clave: 'dto', etiqueta: 'Rebaja en la inicial por venta (S/)', tipo: 'monto', valor: f.descuento_inicial ?? 100, ayudaMouse: 'Soles que se le rebajan de la inicial a cada miembro de la institución que compra por este convenio, ej. 100.' },
+    { clave: 'pago', etiqueta: 'Pago a la institución por venta (S/, con recibo, interno)', tipo: 'monto', valor: f.pago_institucion ?? 100, ayudaMouse: 'Soles que se le pagan a la institución por cada venta, con recibo. Es interno: no lo ve el cliente.' },
+    { clave: 'rtipo', etiqueta: 'Precio especial', tipo: 'opcion', valor: f.rebaja_tipo || 'ninguna', opciones: Object.entries(REBAJA).map(([v, t]) => ({ valor: v, etiqueta: t })), ayudaMouse: 'Precio especial para sus miembros: ninguno, soles menos por lote, soles menos por m² o un % menos del precio.' },
+    { clave: 'rvalor', etiqueta: 'Valor de la rebaja (S/ o %)', tipo: 'monto', valor: f.rebaja_valor || '', ayudaMouse: 'Cuánto baja el precio, solo el número: soles o porcentaje según el precio especial elegido.' },
+    { clave: 'mzs', etiqueta: 'Bloque de manzanas (opcional, separadas por coma)', valor: (f.manzanas || []).join(', '), placeholder: 'H, L, P, T', ayudaMouse: 'Opcional. Manzanas a las que aplica el convenio, separadas por coma, ej. H, L, P.' },
+    { clave: 'notas', etiqueta: 'Notas', tipo: 'largo', valor: f.notas || '', ayudaMouse: 'Cualquier otro dato del convenio que sirva al equipo.' },
   ]
   const fila = d => {
     let t = String(d.tel || '').replace(/\D/g, ''); if (t.length === 9) t = '51' + t
@@ -115,7 +115,7 @@ export default function Instituciones() {
   }
   async function marcarPagado(v, file) {
     const d = await pedirDatos({ titulo: '💵 Pago a la institución — ' + v.lot?.mz + '-' + v.lot?.lt, aceptar: 'Marcar pagado',
-      campos: [{ clave: 'fecha', etiqueta: 'Pagado el', tipo: 'fecha', obligatorio: true, valor: new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10) }] })
+      campos: [{ clave: 'fecha', etiqueta: 'Pagado el', tipo: 'fecha', obligatorio: true, valor: new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10), ayudaMouse: 'Fecha en que se le pagó a la institución por esta venta. Al aceptar, la venta queda como pagada.' }] })
     if (!d) return
     let url = v.convenio_recibo_url || null
     if (file) {
@@ -179,7 +179,7 @@ export default function Instituciones() {
                     <td className="small u-nw">{f.carta_enviada ? '✉ ' + fecha(f.carta_enviada) : '✉ —'}<div>{f.visita ? '🚗 ' + fecha(f.visita) : '🚗 —'}</div></td>
                     <td>
                       {puedeEditar
-                        ? <select value={f.estado} onChange={e => estado(f, e.target.value)} style={{ color: EST[f.estado]?.c }}>{ESTADOS_INST.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+                        ? <select value={f.estado} data-ayuda="Elige en qué va el convenio con esta institución; se guarda al toque. Descartada la saca de Vigentes y ya no se puede ligar a ventas nuevas desde el lote." onChange={e => estado(f, e.target.value)} style={{ color: EST[f.estado]?.c }}>{ESTADOS_INST.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
                         : <span style={{ color: EST[f.estado]?.c }}>{EST[f.estado]?.t}</span>}
                       {f.trabada_en && <div className="muted small u-tt-n">{f.trabada_en}</div>}
                     </td>
@@ -215,7 +215,7 @@ export default function Instituciones() {
                     <td className="u-nw">{soles(v.convenio_descuento)}</td>
                     <td className="u-nw">{soles(v.convenio_pago)}<div className="small">{v.convenio_pagado_at ? <span style={{ color: '#6fdd9b' }}>✔ pagado {fecha(v.convenio_pagado_at)}</span> : <span style={{ color: '#e0b34c' }}>por pagar</span>}{v.convenio_recibo_url && <> · <a href={v.convenio_recibo_url} target="_blank" rel="noreferrer">recibo</a></>}</div></td>
                     <td className="u-nw">{puedeEditar && !v.convenio_pagado_at && (
-                      <label className="upload-btn">💵 pagado (recibo)
+                      <label className="upload-btn" data-ayuda="Sube el recibo del pago a la institución por esta venta (foto o PDF). Luego te pide la fecha y la venta queda como pagada.">💵 pagado (recibo)
                         <input type="file" accept="image/*,.pdf" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; marcarPagado(v, f) }} />
                       </label>)}
                     </td>

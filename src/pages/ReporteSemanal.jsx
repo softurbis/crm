@@ -42,7 +42,7 @@ export default function ReporteSemanal() {
         <h1>Reporte semanal</h1>
         <div className="u-d-f u-g-8 u-ai-c u-fwr no-print">
           <button className="btn" onClick={() => setLunes(masDias(lunes, -7))}>◀</button>
-          <input type="date" value={lunes} onChange={e => e.target.value && setLunes(lunesDe(e.target.value))} />
+          <input type="date" data-ayuda="Elige cualquier día: el reporte salta a la semana (lunes a domingo) que lo contiene. Las flechas ◀ ▶ mueven una semana." value={lunes} onChange={e => e.target.value && setLunes(lunesDe(e.target.value))} />
           <button className="btn" onClick={() => setLunes(masDias(lunes, 7))}>▶</button>
           <button className="btn" onClick={() => window.print()}>🖨 Imprimir / PDF</button>
         </div>

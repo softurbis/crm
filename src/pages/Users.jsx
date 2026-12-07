@@ -54,6 +54,9 @@ const ROLES = [
 // la línea que explica al OPERADOR debajo del selector de rol (al crear y en su fila)
 const AYUDA_OPERADOR = 'Trabaja como el superusuario —corrige, migra, edita— pero no ve Usuarios, Bitácora, Corretaje, Campañas ni la configuración de WhatsApp.'
 
+// la burbuja del selector de rol (al crear y en su fila): qué puede hacer cada uno
+const AYUDA_ROL = 'Elige qué puede hacer en el panel:\n· SUPERUSUARIO: todo.\n· OPERADOR: como el superusuario, sin Usuarios, Bitácora, Corretaje, Campañas ni WhatsApp.\n· ADMINISTRADOR: edita todo, sin usuarios.\n· SECRETARIA: opera el día a día.\n· GERENCIA: solo ve.\n· VENDEDOR: sus prospectos, sus chats y precios.\n· SOCIO: solo sus proyectos y firma gastos.\n· SECRETARIA SOCIA: pagos, vouchers y gastos de sus proyectos.'
+
 // menu con el que nace un socio: ver, no operar. El superusuario lo ajusta en
 // "Paneles visibles". WhatsApp y Seguimiento quedan fuera: son del equipo.
 const SOCIO_PANELS = ['/lotes', '/ventas', '/pagos', '/gastos', '/contratos', '/comisiones', '/clientes']
@@ -61,7 +64,7 @@ const SOCIO_PANELS = ['/lotes', '/ventas', '/pagos', '/gastos', '/contratos', '/
 // Campo chico CON botón (celulares, DNI): guardar al salir del casillero no se
 // nota y uno se queda esperando un botón que no existe. También guarda con
 // Enter, y cuando ya está guardado muestra ✓.
-function CampoConBoton({ valor, placeholder, titulo, onGuardar }) {
+function CampoConBoton({ valor, placeholder, ayuda, onGuardar }) {
   const [v, setV] = useState(valor || '')
   const [guardando, setGuardando] = useState(false)
   useEffect(() => { setV(valor || '') }, [valor])
@@ -70,7 +73,7 @@ function CampoConBoton({ valor, placeholder, titulo, onGuardar }) {
   const guardar = async () => { setGuardando(true); await onGuardar(v); setGuardando(false) }
   return (
     <span className="u-d-if u-g-4 u-ai-c u-fwr">
-      <input value={v} placeholder={placeholder} title={titulo} style={{ width: 170, fontSize: 11 }}
+      <input value={v} placeholder={placeholder} data-ayuda={ayuda} style={{ width: 170, fontSize: 11 }}
         onChange={e => setV(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); guardar() } }} />
       {cambio
@@ -136,7 +139,7 @@ export default function Users() {
     let args = { p_uid: u.id, p_advisor: val }
     if (val === 'nueva') {
       const sugerido = (u.full_name || '').split(/\s+/).filter(Boolean).map(x => x[0]).join('').slice(0, 3).toUpperCase()
-      const cod = await pedir('CÓDIGO CORTO para ' + (u.full_name || u.email) + '\n\nEs el que sale en Comisiones y al elegir el vendedor de una venta (ej. VM, AP).', { valor: sugerido, titulo: 'Crear su ficha de vendedor', obligatorio: true })
+      const cod = await pedir('CÓDIGO CORTO para ' + (u.full_name || u.email) + '\n\nEs el que sale en Comisiones y al elegir el vendedor de una venta (ej. VM, AP).', { valor: sugerido, titulo: 'Crear su ficha de vendedor', obligatorio: true, ayudaMouse: 'Código corto del vendedor, ej. VM o AP; viene sugerido con sus iniciales. Sale en Comisiones y al elegir el vendedor de una venta.' })
       if (!cod) return
       args = { p_uid: u.id, p_codigo: cod }
     }
@@ -160,7 +163,7 @@ export default function Users() {
   async function vincularSeguimiento(u, val) {
     if (!val) return
     if (val === 'nuevo') {
-      const tel = await pedir('NÚMERO DE WHATSAPP de ' + (u.full_name || u.email) + ' para su seguimiento de actividades.\n\nFormato: 51 + número (ej. 51961234567):', { valor: '51', tipo: 'numero' })
+      const tel = await pedir('NÚMERO DE WHATSAPP de ' + (u.full_name || u.email) + ' para su seguimiento de actividades.\n\nFormato: 51 + número (ej. 51961234567):', { valor: '51', tipo: 'numero', ayudaMouse: 'Celular de WhatsApp con el 51 de Perú adelante, sin espacios ni +, ej. 51961234567. Si el número ya está en seguimiento, se vincula ese registro.' })
       if (!tel) return
       const dig = String(tel).replace(/\D/g, '')
       if (dig.length < 11) { avisar('Número inválido: debe incluir el 51 adelante.'); return }
@@ -337,7 +340,7 @@ export default function Users() {
     const nueva = await pedir(
       'Contraseña nueva para ' + (u.full_name || u.email) + '\n\n' +
       'Mínimo 8 caracteres. Dictásela y que la cambie cuando quiera.\n' +
-      'Se le cerrará la sesión en todos sus dispositivos.', { valor: sugerida, titulo: 'Cambiar contraseña' })
+      'Se le cerrará la sesión en todos sus dispositivos.', { valor: sugerida, titulo: 'Cambiar contraseña', ayudaMouse: 'Nueva contraseña, mínimo 8 caracteres; viene una sugerida. Al aceptar se cierran sus sesiones y ya no entra con la anterior.' })
     if (nueva === null) return
     setBusy(true); setMsg(null)
     const { error } = await supabase.rpc('cambiar_password', { uid: u.id, nueva })
@@ -434,11 +437,11 @@ export default function Users() {
         <div className="cfg-face">
           <span className="cfg-face-prev">{caraImg ? <img src={caraImg} alt="" /> : '🙂'}</span>
           <label className="switch">
-            <input type="checkbox" checked={caraOn} disabled={!caraImg} onChange={toggleCara} />
+            <input type="checkbox" checked={caraOn} disabled={!caraImg} data-ayuda="Activado, al guardar en cualquier parte del sistema salta tu foto en vez del ✓ verde. Solo en este navegador; primero sube una foto." onChange={toggleCara} />
             <span className="track" />
             <span className="small">{caraOn ? 'Activado' : 'Desactivado'}</span>
           </label>
-          <label className="btn-act u-cp">
+          <label className="btn-act u-cp" data-ayuda="Elige una foto (JPG o PNG) para el efecto al guardar. Se recorta cuadrada y queda solo en este navegador: no se sube a ningún lado.">
             {caraImg ? 'Cambiar foto' : 'Subir foto'}
             <input type="file" accept="image/*" hidden onChange={subirCara} />
           </label>
@@ -450,12 +453,12 @@ export default function Users() {
       <form className="glass form-card" onSubmit={crearUsuario}>
         <p><b>CREAR USUARIO NUEVO</b></p>
         <div className="form-grid">
-          <label>Correo <input className="u-tt-n" type="email" value={nu.email || ''} onChange={e => setNu(x => ({ ...x, email: e.target.value }))} required /></label>
-          <label>Contrasena <input className="u-tt-n" type="text" value={nu.pass || ''} onChange={e => setNu(x => ({ ...x, pass: e.target.value }))} required minLength="6" /></label>
-          <CampoDni valor={nu.dni} onCambio={v => setNu(x => ({ ...x, dni: v }))} onNombre={n => setNu(x => ({ ...x, name: n }))} />
-          <label>Nombre completo <input value={nu.name || ''} onChange={e => setNu(x => ({ ...x, name: e.target.value }))} required /></label>
+          <label>Correo <input className="u-tt-n" type="email" value={nu.email || ''} data-ayuda="Correo con el que la persona entrará al panel. Si ese correo ya tiene cuenta no se crea otra: búscala en la lista de abajo y edítala ahí." onChange={e => setNu(x => ({ ...x, email: e.target.value }))} required /></label>
+          <label>Contrasena <input className="u-tt-n" type="text" value={nu.pass || ''} data-ayuda="Contraseña con la que entrará la primera vez, mínimo 6 caracteres. Dísela a la persona; luego puedes cambiársela con 🔑 CONTRASEÑA." onChange={e => setNu(x => ({ ...x, pass: e.target.value }))} required minLength="6" /></label>
+          <CampoDni ayuda="DNI de la persona (8 dígitos). Es obligatorio: sin DNI no se crea el usuario. Su nombre completo se llena solo desde el DNI." valor={nu.dni} onCambio={v => setNu(x => ({ ...x, dni: v }))} onNombre={n => setNu(x => ({ ...x, name: n }))} />
+          <label>Nombre completo <input value={nu.name || ''} data-ayuda="Se llena solo al escribir el DNI; corrígelo solo si hace falta. Se guarda en mayúsculas y es el nombre que se ve en todo el panel." onChange={e => setNu(x => ({ ...x, name: e.target.value }))} required /></label>
           <label>Rol
-            <select value={nu.role} onChange={e => setNu(x => ({ ...x, role: e.target.value }))}>
+            <select value={nu.role} data-ayuda={AYUDA_ROL} onChange={e => setNu(x => ({ ...x, role: e.target.value }))}>
               {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             {nu.role === 'operador' && <span className="muted small u-tt-n">{AYUDA_OPERADOR}</span>}
@@ -476,7 +479,7 @@ export default function Users() {
                   <div className="ava-cel">
                     <Avatar url={u.avatar_url} nombre={u.full_name || u.email} size={34} />
                     <div className="ava-acc">
-                      <label className="link-btn u-cp" title="Subir o cambiar la foto">
+                      <label className="link-btn u-cp" data-ayuda="Sube o cambia la foto de perfil de esta persona (imagen de hasta 4 MB). Sale en su menú y junto a su nombre en el panel.">
                         {u.avatar_url ? 'cambiar' : 'subir'}
                         <input type="file" accept="image/*" hidden disabled={busy}
                           onChange={e => { subirFoto(u, e.target.files[0]); e.target.value = '' }} />
@@ -489,16 +492,16 @@ export default function Users() {
                 <td>
                   {/* el nombre sale del DNI (sql/243); el key lo refresca cuando cambia en la base */}
                   <input key={u.id + '|' + (u.full_name || '')} defaultValue={u.full_name || ''} onBlur={e => cambiarNombre(u, e.target.value)} style={{ minWidth: 160 }}
-                    title="Sale solo del DNI. Se puede corregir a mano; si se cambia el DNI, vuelve a salir del DNI." />
+                    data-ayuda="Nombre de la persona: sale solo del DNI. Puedes corregirlo a mano y se guarda al salir del casillero; si cambias el DNI, vuelve a salir del DNI." />
                   {/* el DNI sale solo en las constancias de gastos (sql/87) */}
                   <div className="u-mt-4">
                     <CampoConBoton valor={u.dni} placeholder="DNI"
-                      titulo="Sale solo en las constancias donde esta persona recibe o entrega el dinero"
+                      ayuda="DNI de la persona (8 dígitos o carné de extranjería); no se puede dejar vacío. Al guardarlo su nombre se actualiza según el DNI y sale en las constancias de gastos donde recibe o entrega dinero."
                       onGuardar={dni => guardarDni(u, dni)} />
                   </div>
                 </td>
                 <td>
-                  <select value={u.role} disabled={u.id === profile?.id}
+                  <select value={u.role} disabled={u.id === profile?.id} data-ayuda={AYUDA_ROL + '\nSe guarda al elegir. Tu propio rol no se puede cambiar.'}
                     onChange={e => cambiarRol(u, e.target.value)}>
                     {ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
@@ -510,17 +513,17 @@ export default function Users() {
                   <div className="u-mt-6 u-fs-11 u-d-f u-fd-c u-g-4">
                     {u.role === 'socio' && (
                       <CampoConBoton valor={u.phone} placeholder="WhatsApp de avisos 51…"
-                        titulo="Por aquí le avisa el bot cuando hay una solicitud por firmar"
+                        ayuda="WhatsApp del socio con 51 adelante (ej. 51961234567). Por aquí el bot le avisa cuando hay una solicitud de gasto esperando su firma."
                         onGuardar={tel => guardarTelSocio(u, tel)} />
                     )}
                     {/* el vendedor recibe sus recordatorios por Telegram en este número (sql/191) */}
                     {u.role === 'asesor' && (
                       <CampoConBoton valor={u.phone} placeholder="🔔 Celular de avisos 51…"
-                        titulo="Su celular: con ese número vincula el Telegram (@UrbisAgenteBot → Compartir mi número) y ahí le llegan sus recordatorios y los leads que se le asignan"
+                        ayuda="Celular del vendedor con 51 adelante. Con ese número vincula Telegram (@UrbisAgenteBot → Compartir mi número) y ahí le llegan sus recordatorios y los leads que se le asignan."
                         onGuardar={tel => guardarTelSocio(u, tel)} />
                     )}
                     <CampoConBoton valor={u.firma_phone} placeholder="📲 Celular para FIRMAR 51…"
-                      titulo="Aquí le llega el código de 6 dígitos para firmar. Es su teléfono personal y solo tú puedes cambiarlo."
+                      ayuda="Celular personal con 51 adelante (ej. 51961234567): ahí le llega el código de 6 dígitos para firmar gastos. Sin él no puede firmar; solo tú puedes cambiarlo."
                       onGuardar={tel => guardarTelFirma(u, tel)} />
                     {!u.firma_phone && <span className="muted u-fs-10">Sin celular de firma no puede firmar.</span>}
                     {['socio', 'facturacion'].includes(u.role) && !asig.some(a => a.user_id === u.id) && <span className="bad u-fs-10">⚠ Sin proyectos asignados: no ve nada.</span>}
@@ -536,7 +539,7 @@ export default function Users() {
                       )
                       return (
                         <>
-                          <select value="" onChange={e => enlazarFicha(u, e.target.value)} style={{ fontSize: 11, maxWidth: 260 }}>
+                          <select value="" data-ayuda="Enlaza al vendedor con su ficha de vendedor (la de Comisiones y ventas); los leads se le asignan a esa ficha. CREAR UNA FICHA NUEVA te pide un código corto, ej. VM." onChange={e => enlazarFicha(u, e.target.value)} style={{ fontSize: 11, maxWidth: 260 }}>
                             <option value="">🎯 ENLAZAR SU FICHA DE VENDEDOR…</option>
                             <option value="nueva">➕ CREAR UNA FICHA NUEVA</option>
                             {fichas.filter(x => !x.profile_id && x.activo).map(x => <option key={x.id} value={x.id}>{x.code}{x.full_name && x.full_name !== x.code ? ' - ' + x.full_name : ''}</option>)}
@@ -597,7 +600,7 @@ export default function Users() {
                       </span>
                     )
                     return (
-                      <select className="u-fs-12" value="" onChange={e => vincularSeguimiento(u, e.target.value)}>
+                      <select className="u-fs-12" value="" data-ayuda="Vincula el WhatsApp de seguimiento de actividades de esta persona: elige un número ya registrado o VINCULAR NÚMERO NUEVO (te pide 51 + número). Gerencia queda como gerencia; los demás, como secretaria." onChange={e => vincularSeguimiento(u, e.target.value)}>
                         <option value="">— SIN SEGUIMIENTO —</option>
                         <option value="nuevo">➕ VINCULAR NÚMERO NUEVO…</option>
                         {seguim.filter(s => !s.user_id).map(s => <option key={s.id} value={s.id}>{s.full_name} (+{s.phone})</option>)}
@@ -611,7 +614,7 @@ export default function Users() {
                         const on = segAcc.some(a => a.user_id === u.id && a.secretary_id === s.id)
                         return (
                           <label key={s.id} className="inline-check u-fs-11">
-                            <input type="checkbox" checked={on} onChange={e => toggleSegAcc(u, s.id, e.target.checked)} />
+                            <input type="checkbox" checked={on} data-ayuda="Marca para que este usuario vea el seguimiento de esta persona. Sin marcar ninguna, ve según su rol (admin: todas las secretarias)." onChange={e => toggleSegAcc(u, s.id, e.target.checked)} />
                             {s.tipo === 'gerencia' ? '👔' : ''}{s.full_name.split(' ')[0]}
                           </label>
                         )
@@ -625,7 +628,7 @@ export default function Users() {
                     const on = asig.some(a => a.user_id === u.id && a.project_id === p.id)
                     return (
                       <label key={p.id} className="inline-check">
-                        <input type="checkbox" checked={on} onChange={e => toggleAsig(u, p.id, e.target.checked)} />
+                        <input type="checkbox" checked={on} data-ayuda="Marca para asignarle este proyecto; se guarda al toque. El socio y la secretaria socia solo ven sus proyectos marcados (sin ninguno no ven nada); al vendedor le define de qué proyectos ve precios." onChange={e => toggleAsig(u, p.id, e.target.checked)} />
                         {p.name}
                       </label>
                     )
@@ -642,23 +645,21 @@ export default function Users() {
                       const on = Array.isArray(u.panels) ? u.panels.includes(p.to) : true
                       return (
                         <label key={p.to} className="inline-check u-fs-11">
-                          <input type="checkbox" checked={on} onChange={e => togglePanel(u, p.to, e.target.checked)} />
+                          <input type="checkbox" checked={on} data-ayuda="Marcada, esta pantalla sale en su menú; desmárcala para ocultársela. Todas marcadas = ve según su rol. Se guarda al toque." onChange={e => togglePanel(u, p.to, e.target.checked)} />
                           {p.label}
                         </label>
                       )
                     })}
                   {!['superuser', 'operador', 'facturacion'].includes(u.role) && <p className="muted" style={{ fontSize: 9, margin: '2px 0 0' }}>Todos marcados = ve según su rol. Desmarca para ocultar.</p>}
                   {!['superuser', 'socio', 'facturacion'].includes(u.role) && (
-                    <label className="inline-check u-fs-11 u-mt-8 u-d-f"
-                      title="Valida los vouchers que lee el agente de cobranza, maneja el agente y ve sus conversaciones (sql/76)">
-                      <input type="checkbox" checked={(u.permisos || []).includes('cobranza')} onChange={e => togglePermiso(u, 'cobranza', e.target.checked)} />
+                    <label className="inline-check u-fs-11 u-mt-8 u-d-f">
+                      <input type="checkbox" checked={(u.permisos || []).includes('cobranza')} data-ayuda="Marca para que valide los vouchers que lee el agente de cobranza, maneje el agente y vea sus conversaciones. Debe cerrar sesión y volver a entrar para verlo." onChange={e => togglePermiso(u, 'cobranza', e.target.checked)} />
                       🤝 <b>Responsable de cobranza</b>
                     </label>
                   )}
                   {!['superuser', 'facturacion'].includes(u.role) && (
-                    <label className="inline-check u-fs-11 u-mt-4 u-d-f"
-                      title="Ve y usa la planilla: sueldos, adelantos, descuentos, tardanzas, faltas y bonos (sql/132). Sin esto, solo la ve el superusuario.">
-                      <input type="checkbox" checked={(u.permisos || []).includes('planilla')} onChange={e => togglePermiso(u, 'planilla', e.target.checked)} />
+                    <label className="inline-check u-fs-11 u-mt-4 u-d-f">
+                      <input type="checkbox" checked={(u.permisos || []).includes('planilla')} data-ayuda="Marca para que vea y use la planilla: sueldos, adelantos, descuentos, tardanzas, faltas y bonos. Sin esto solo la ve el superusuario. Debe volver a entrar para verla." onChange={e => togglePermiso(u, 'planilla', e.target.checked)} />
                       👷 <b>Planilla</b>
                     </label>
                   )}

@@ -105,8 +105,8 @@ export default function Contracts() {
       titulo: 'Corregir la fecha de venta',
       mensaje: 'NUEVA FECHA DE VENTA de ' + (v.client?.full_name || 'esta venta') + '.\n\nOJO: no mueve las cuotas del cronograma; solo corrige la fecha del contrato.',
       campos: [
-        { clave: 'nueva', etiqueta: 'Nueva fecha de venta', tipo: 'fecha', valor: v.sale_date || '', obligatorio: true },
-        { clave: 'motivo', etiqueta: 'Motivo de la correccion (queda en bitacora)', tipo: 'largo', obligatorio: true },
+        { clave: 'nueva', etiqueta: 'Nueva fecha de venta', tipo: 'fecha', valor: v.sale_date || '', obligatorio: true, ayudaMouse: 'Fecha de venta que figura en el contrato firmado. Solo corrige la fecha de la venta; las cuotas del cronograma no se mueven.' },
+        { clave: 'motivo', etiqueta: 'Motivo de la correccion (queda en bitacora)', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se corrige la fecha (mínimo 5 letras), ej. no coincide con el contrato firmado. Queda en la bitácora con la fecha anterior.' },
       ],
     })
     if (datos === null) return
@@ -163,6 +163,7 @@ export default function Contracts() {
           <p className="small">VARIABLES: {VARIABLES.map(v => <code key={v} className="tok">{'{{' + v + '}}'}</code>)}</p>
           <p className="small">BLOQUES (tablas automaticas, en linea propia): {BLOQUES.map(v => <code key={v} className="tok tok2">{'{{' + v + '}}'}</code>)}</p>
           <textarea rows="22" value={tplText} spellCheck="false"
+            data-ayuda="Texto del contrato de ESTE proyecto. Usa las variables {{...}} de arriba para que se llenen con los datos de cada venta. Se guarda con «Guardar plantilla» y se usa en los contratos que se generen después."
             style={{ textTransform: 'none', fontFamily: 'monospace', fontSize: '.85rem' }}
             onChange={e => setTplText(e.target.value)} />
           <div>
@@ -180,8 +181,10 @@ export default function Contracts() {
         </div>
       ) : (
         <div className="toolbar">
-          <input className="search" placeholder="Buscar por cliente, DNI o lote..." value={q} onChange={e => setQ(e.target.value)} />
-          <select value={est} onChange={e => setEst(e.target.value)}>
+          <input className="search" placeholder="Buscar por cliente, DNI o lote..." value={q} onChange={e => setQ(e.target.value)}
+            data-ayuda="Filtra las ventas por nombre del titular o del co-comprador, DNI del titular o lote escrito como manzana-lote (ej. K-8)." />
+          <select value={est} onChange={e => setEst(e.target.value)}
+            data-ayuda="Muestra solo las ventas en ese estado: en proceso (todavía pagando), pagados al 100%, expropiados o anulados. «Todos» quita el filtro.">
             <option value="todos">TODOS LOS ESTADOS</option>
             <option value="en_proceso">EN PROCESO</option>
             <option value="pagado">PAGADOS (100%)</option>

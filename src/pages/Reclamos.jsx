@@ -194,7 +194,7 @@ function Hoja({ r, hoy, onCerrar, onRespondida }) {
           </>
         ) : (
           <>
-            <textarea className="u-w-100 u-tt-n" value={texto} onChange={e => setTexto(e.target.value)} rows={7} maxLength={6000}
+            <textarea className="u-w-100 u-tt-n" value={texto} data-ayuda="Escribe la respuesta al cliente: qué se revisó, qué se decidió y qué se hizo. Al guardar sale en su hoja (enlace y PDF); luego hay que enviársela por el medio que pidió." onChange={e => setTexto(e.target.value)} rows={7} maxLength={6000}
               placeholder="Qué se revisó, qué se decidió y qué acciones se tomaron. Esto lo ve el cliente en su hoja." />
             <div className="u-d-f u-g-8 u-fwr u-mt-8">
               <button className="btn-primary" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar respuesta'}</button>

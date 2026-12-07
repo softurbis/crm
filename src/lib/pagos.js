@@ -244,7 +244,7 @@ export function filasDelPago(r, pagos) {
 // (12 oct). Para subir uno distinto a una sola cuota, se le pasa solo esa parte.
 export async function subirDocPago(filas, file, campo, naOk = true) {
   const lista = (Array.isArray(filas) ? filas : [filas]).filter(Boolean)
-  const nota = await pedir('Comentario / nota de este documento (opcional, Enter para saltar):')
+  const nota = await pedir('Comentario / nota de este documento (opcional, Enter para saltar):', { ayudaMouse: 'Nota opcional del voucher o comprobante que vas a subir, ej. BCP · OP 123456. Queda guardada junto al documento del pago.' })
   if (nota === null) return null
   const url = await upload(`${campo === 'voucher_url' ? 'vouchers' : 'comprobantes'}/${lista[0].id}`, file)
   const patch = { [campo]: url, [campoNota(campo)]: nota.trim() || null }
@@ -265,7 +265,8 @@ export async function subirOtroDocPago(g, file, campo, naOk = true) {
       titulo: campo === 'voucher_url' ? 'Otro voucher para este depósito' : 'Otro comprobante para este depósito',
       mensaje: 'Normalmente basta UNO para todo el depósito. Si este es de una sola cuota, elige cuál: esa cuota queda con este archivo y las demás con el que ya tenían.',
       campos: [{ clave: 'id', etiqueta: '¿Para qué cuota es?', tipo: 'opcion', valor: g.items[g.items.length - 1].id,
-        opciones: g.items.map(p => ({ valor: p.id, etiqueta: conceptoPago(p) + ' · ' + soles(p.amount) })) }],
+        opciones: g.items.map(p => ({ valor: p.id, etiqueta: conceptoPago(p) + ' · ' + soles(p.amount) })),
+        ayudaMouse: 'Elige la cuota de este depósito a la que pertenece el archivo. Solo esa cuota queda con este documento; las demás conservan el que ya tenían.' }],
       aceptar: 'Subir',
     })
     if (!r) return null
@@ -297,7 +298,7 @@ export async function marcarNoAplica(filas, campo, { email, pidOp }) {
   const doc = nombreDoc(campo)
   const motivo = await pedir('¿Por qué este pago NO va a tener ' + doc + '?\n\n' +
     'Ej: es parte de una cascada y el voucher está en el primer pago / cuadre de migración sin documento.\n' +
-    'El motivo queda en la bitácora (obligatorio, mínimo 5 caracteres):', { tipo: 'largo', obligatorio: true })
+    'El motivo queda en la bitácora (obligatorio, mínimo 5 caracteres):', { tipo: 'largo', obligatorio: true, ayudaMouse: 'Explica por qué este pago no tendrá ese documento (mínimo 5 letras). Queda en la bitácora y el pago deja de salir como faltante.' })
   if (motivo === null) return null
   if (motivo.trim().length < 5) return { ok: false, t: 'MOTIVO OBLIGATORIO (mínimo 5 caracteres).' }
   const texto = motivo.trim().toUpperCase().slice(0, 300)

@@ -187,34 +187,34 @@ export default function Bitacora() {
       </div>
 
       <div className="toolbar">
-        <select value={fper} onChange={e => setFper(e.target.value)}>
+        <select data-ayuda="Elige desde cuándo ver acciones: hoy, los últimos 7, 30 o 90 días, o todo. Cambia las tarjetas por persona, el gráfico por hora y el detalle." value={fper} onChange={e => setFper(e.target.value)}>
           <option value="hoy">HOY</option>
           <option value="7">ULTIMOS 7 DIAS</option>
           <option value="30">ULTIMOS 30 DIAS</option>
           <option value="90">ULTIMOS 90 DIAS</option>
           <option value="todo">TODO</option>
         </select>
-        <select value={fproj} onChange={e => setFproj(e.target.value)}>
+        <select data-ayuda="Elige un proyecto para ver solo las acciones registradas en él. Con “todos los proyectos” no se filtra; las acciones sin proyecto solo salen así." value={fproj} onChange={e => setFproj(e.target.value)}>
           <option value="todos">TODOS LOS PROYECTOS</option>
           {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <select value={fact} onChange={e => setFact(e.target.value)}>
+        <select data-ayuda="Filtra por tipo de acción: creación (algo nuevo), modificación (algo cambiado) o eliminación (algo borrado). “Todas las acciones” no filtra." value={fact} onChange={e => setFact(e.target.value)}>
           <option value="todos">TODAS LAS ACCIONES</option>
           <option value="INSERT">CREACION</option>
           <option value="UPDATE">MODIFICACION</option>
           <option value="DELETE">ELIMINACION</option>
         </select>
-        <select value={ftab} onChange={e => setFtab(e.target.value)}>
+        <select data-ayuda="Filtra por lo que se tocó: pagos, cuotas, ventas, gastos, lotes, contratos, configuración del bot, etc. “Todas las tablas” no filtra." value={ftab} onChange={e => setFtab(e.target.value)}>
           <option value="todos">TODAS LAS TABLAS</option>
           {tablas.map(t => <option key={t} value={t}>{TABLAS_LBL[t] || t}</option>)}
         </select>
         {vista === 'detalle' && (
-          <select value={fuser} onChange={e => setFuser(e.target.value)} title="Filtrar por usuario">
+          <select value={fuser} onChange={e => setFuser(e.target.value)} data-ayuda="Elige un usuario para ver en el detalle solo lo que hizo esa persona (SISTEMA = cambios automáticos). Las tarjetas por persona no cambian.">
             <option value="todos">TODOS LOS USUARIOS</option>
             {usuarios.map(u => <option key={u} value={u}>{nombreDe(u)}</option>)}
           </select>
         )}
-        <input className="search" placeholder="Buscar por persona o contenido..."
+        <input className="search" data-ayuda="Busca por correo o nombre de quien hizo la acción, o por cualquier dato guardado en ella (ej. un nombre de cliente, lote o monto)." placeholder="Buscar por persona o contenido..."
           value={fq} onChange={e => setFq(e.target.value)} />
       </div>
 

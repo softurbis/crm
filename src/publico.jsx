@@ -8,6 +8,7 @@ import Publico from './pages/Publico'
 import Landing from './pages/Landing'
 import ComprobantePublico from './pages/ComprobantePublico'
 import LibroReclamaciones from './pages/LibroReclamaciones'
+import AyudaCampos from './components/AyudaCampos'
 import './styles/global.css'
 
 // WEB PÚBLICA (urbisgroupinmobiliaria.com): portada con los proyectos (13 nov 2026),
@@ -41,6 +42,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/libro-de-reclamaciones/:token" element={<LibroReclamaciones />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {/* la explicación de cada campo al pasar el mouse (formularios, libro de reclamaciones) */}
+      <AyudaCampos />
     </BrowserRouter>
   </React.StrictMode>
 )

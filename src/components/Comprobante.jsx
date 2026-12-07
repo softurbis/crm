@@ -118,6 +118,7 @@ export function EnviarWsp({ c, proyecto }) {
       <p className="cp-sub">📲 Enviar {que} al cliente por WhatsApp</p>
       <div className="cp-wsp-fila">
         <input value={tel} inputMode="tel" placeholder="Celular (9 dígitos)" aria-label="Celular al que se envía"
+          data-ayuda="Celular al que se envía el comprobante por WhatsApp, 9 dígitos. Viene el de la ficha del cliente; puedes tocar otro registrado o escribir uno nuevo. Enter también envía."
           onChange={e => { tocado.current = true; setTel(e.target.value.replace(/[^\d+ ]/g, '').slice(0, 18)) }}
           onKeyDown={e => { if (e.key === 'Enter' && numeroProyecto !== undefined) (numeroProyecto ? enviar : abrir)() }} />
         {numeroProyecto
@@ -451,7 +452,8 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
                 {cargandoTitulares && <p className="cp-busca span2"><span className="cp-gira" /> Cargando titulares del contrato…</p>}
                 {errTitulares && <p className="cp-nota span2">No se pudieron cargar los titulares. Cierra y vuelve a abrir esta ventana para elegir uno, o completa sus datos a mano.</p>}
                 {titulares.length > 1 && <label className="span2">¿A quién emitir la boleta?
-                  <select value={titular} onChange={e => elegirTitular(e.target.value)}>
+                  <select value={titular} onChange={e => elegirTitular(e.target.value)}
+                    data-ayuda="La venta tiene varios titulares en el contrato: elige a cuál sale la boleta y se llenan solos su documento, nombre y dirección.">
                     <option value="" disabled>Datos ingresados a mano</option>
                     {titulares.map((c, i) => <option key={c.id} value={String(i)}>
                       {c.full_name}{datosBoleta(c).tipo_doc !== '0' ? ' · ' + TIPO_DOC[datosBoleta(c).tipo_doc] + ' ' + c.doc_number : ' · sin documento registrado'}
@@ -459,36 +461,39 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
                   </select>
                 </label>}
                 <label>Documento
-                  <select value={b.tipo_doc} onChange={e => editarDestinatario('b', 'tipo_doc', e.target.value)}>
+                  <select value={b.tipo_doc} onChange={e => editarDestinatario('b', 'tipo_doc', e.target.value)}
+                    data-ayuda="Tipo de documento del cliente que va en la boleta: DNI, carné de extranjería o pasaporte. “Sin documento” solo se permite si el total no pasa de S/ 700.">
                     {['1', '4', '7', '0'].map(k => <option key={k} value={k}>{TIPO_DOC[k]}</option>)}
                   </select>
                 </label>
                 <label>Número
                   <input value={b.tipo_doc === '0' ? '' : b.numero} disabled={b.tipo_doc === '0'} inputMode={b.tipo_doc === '1' ? 'numeric' : 'text'}
+                    data-ayuda="Número del documento del cliente (DNI: 8 dígitos). Con el DNI completo se busca solo el nombre y la dirección para la boleta."
                     onChange={e => cambiarDni(e.target.value)} />
                   {notaBusqueda(busca.b)}
                 </label>
                 <label className="span2">A nombre de
-                  <input value={b.nombre} onChange={e => editarDestinatario('b', 'nombre', e.target.value)} />
+                  <input value={b.nombre} onChange={e => editarDestinatario('b', 'nombre', e.target.value)} data-ayuda="Nombre completo del cliente tal como sale en la boleta. Se llena con el titular o la consulta del DNI; corrígelo si hace falta." />
                 </label>
                 <label className="span2">Dirección <span className="muted small">(opcional)</span>
-                  <input value={b.direccion} onChange={e => editarDestinatario('b', 'direccion', e.target.value)} />
+                  <input value={b.direccion} onChange={e => editarDestinatario('b', 'direccion', e.target.value)} data-ayuda="Opcional: dirección del cliente que se imprime en la boleta." />
                 </label>
               </div>
             ) : (
               <div className="form-grid">
                 <label>RUC del cliente
                   <input value={f.numero} inputMode="numeric" maxLength={11} placeholder="11 dígitos"
+                    data-ayuda="RUC de la empresa a la que sale la factura, 11 dígitos. Al completarlo se traen solos la razón social y el domicilio fiscal, y avisa si SUNAT lo tiene con problemas."
                     onChange={e => cambiarRuc(e.target.value)} />
                   {notaBusqueda(busca.f)}
                   <button type="button" className="link-btn small" disabled={!rucValido(f.numero) || busca.f?.estado === 'buscando' || busy}
                     onClick={() => traerNombre('f', f.numero)}>Buscar datos del RUC</button>
                 </label>
                 <label>Razón social
-                  <input value={f.nombre} onChange={e => editarDestinatario('f', 'nombre', e.target.value)} />
+                  <input value={f.nombre} onChange={e => editarDestinatario('f', 'nombre', e.target.value)} data-ayuda="Razón social de la empresa tal como figura en SUNAT. Sale en la factura; se llena sola al buscar el RUC." />
                 </label>
                 <label className="span2">Domicilio fiscal <span className="muted small">(opcional)</span>
-                  <input value={f.direccion} onChange={e => editarDestinatario('f', 'direccion', e.target.value)} />
+                  <input value={f.direccion} onChange={e => editarDestinatario('f', 'direccion', e.target.value)} data-ayuda="Opcional: domicilio fiscal de la empresa que se imprime en la factura. Se llena solo al buscar el RUC." />
                 </label>
                 {busca.f?.estado === 'ok' && rucConProblema(busca.f.situacion) && (
                   <p className="cp-nota span2 u-m0">SUNAT tiene a este RUC como <b>{busca.f.situacion}</b>: una factura a su nombre puede salir rechazada.</p>
@@ -498,7 +503,8 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
 
             <div className="form-grid">
               <label>Fecha de emisión
-                <select value={fecha} onChange={e => setFecha(e.target.value)} disabled={fechas.opciones.length < 2}>
+                <select value={fecha} onChange={e => setFecha(e.target.value)} disabled={fechas.opciones.length < 2}
+                  data-ayuda="Fecha que lleva el comprobante. SUNAT deja hoy, ayer o anteayer, nunca antes del pago; si el pago es más antiguo, sale con la fecha de hoy.">
                   {fechas.opciones.map(f => <option key={f} value={f}>{nombreDia(f, fechas.hoy)} · {fechaPe(f)}</option>)}
                 </select>
               </label>
@@ -521,6 +527,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
                   return (
                     <label key={p.id} className="cp-linea">
                       <input type="checkbox" checked={propio || !fuera.has(p.id)} disabled={propio || busy}
+                        data-ayuda="Marcado: este pago de la misma venta va en este comprobante (ej: separación + inicial en una sola boleta). Desmárcalo para dejarlo fuera; el pago que abriste siempre va."
                         onChange={e => { const si = e.target.checked; setFuera(x => { const n = new Set(x); if (si) n.delete(p.id); else n.add(p.id); return n }) }} />
                       <span>{p.income_type === 'separacion' ? 'Separación' : p.income_type === 'inicial' ? 'Inicial'
                         : p.income_type === 'cuota' ? 'Cuota N° ' + (p.installment?.installment_number ?? '') : p.income_type === 'mora' ? 'Mora' : 'Otro pago'} del {fechaPe(p.date)}
@@ -546,6 +553,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
             {modo === 'auto' && items.map(p => (
               <div className="cp-linea" key={p.id}>
                 <input value={textoLinea(p)} maxLength={240} aria-label="Descripción de la línea"
+                  data-ayuda="Descripción de esta línea tal como sale en el comprobante (máx. 240 letras). Viene armada según el pago; puedes corregirla, pero no dejarla vacía."
                   onChange={e => setLineas(x => ({ ...x, [p.id]: e.target.value }))} />
                 <b>{soles(p.amount)}</b>
               </div>
@@ -554,6 +562,7 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
             {modo === 'una' && (
               <div className="cp-linea">
                 <input value={una} maxLength={240} aria-label="Descripción de la única línea" autoFocus
+                  data-ayuda="Texto de la única línea del comprobante, que lleva el total cobrado (máx. 240 letras). Escríbelo como quieres que lo vea el cliente."
                   onChange={e => setUna(e.target.value)} />
                 <b>{soles(total)}</b>
               </div>
@@ -562,11 +571,13 @@ export function EmitirComprobante({ grupo, proyecto, cliente, lote, totalCuotas,
             {modo === 'partir' && partes && <>
               {partes.map((x, i) => (
                 <div className="cp-linea cp-parte" key={i}>
-                  <input value={x.desc} maxLength={240} placeholder={'Descripción de la línea ' + (i + 1)} aria-label={'Descripción de la línea ' + (i + 1)}
+                  <input value={x.desc} maxLength={240} placeholder={'Descripción de la línea ' + (i + 1)}
+                    data-ayuda="Descripción de esta línea del comprobante (máx. 240 letras). Ninguna línea puede quedar vacía." aria-label={'Descripción de la línea ' + (i + 1)}
                     onChange={e => cambiarParte(i, 'desc', e.target.value)} />
                   <div className={'cp-monto' + (x.monto !== '' && !montoValido(x.monto) ? ' mal' : '')}>
                     <span>S/</span>
                     <input value={x.monto} inputMode="decimal" placeholder="0.00" aria-label={'Monto de la línea ' + (i + 1)}
+                      data-ayuda="Monto de esta línea en soles, sin S/ (máx. 2 decimales). Todas las líneas deben sumar exactamente lo cobrado."
                       onChange={e => cambiarParte(i, 'monto', limpiarMonto(e.target.value))}
                       onBlur={() => montoValido(x.monto) && cambiarParte(i, 'monto', Number(x.monto).toFixed(2))} />
                   </div>
@@ -631,7 +642,7 @@ export function ComprobanteDetalle({ comprobante: inicial, proyecto, onCerrar, o
         : '')
       + 'El motivo va a SUNAT. Ejemplo: "error en el documento del cliente". '
       + (esDeGasto(c) ? 'El gasto NO se borra: queda sin factura, para emitirle otra o subirle su RH.' : 'El pago NO se borra: queda sin comprobante para emitirle otro.'),
-      { titulo: conNota ? 'Anular con nota de crédito' : 'Anular comprobante', tipo: 'largo', obligatorio: true, peligro: true, aceptar: conNota ? 'Emitir nota de crédito' : 'Anular' })
+      { titulo: conNota ? 'Anular con nota de crédito' : 'Anular comprobante', tipo: 'largo', obligatorio: true, peligro: true, aceptar: conNota ? 'Emitir nota de crédito' : 'Anular', ayudaMouse: 'Motivo de la anulación; es obligatorio y se envía a SUNAT. Ej: error en el documento del cliente. El pago o gasto no se borra, solo queda sin comprobante.' })
     if (motivo === null) return
     setBusy(true)
     try {

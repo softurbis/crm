@@ -52,10 +52,10 @@ export default function MetasAsesores() {
     const d = await pedirDatos({
       titulo: '🎯 Meta de ' + f.full_name + ' — ' + nombreMes(mes), aceptar: 'Guardar',
       campos: [
-        { clave: 'ventas', etiqueta: 'Meta de ventas (cantidad de lotes)', tipo: 'numero', valor: f.meta_ventas || '', obligatorio: true },
-        { clave: 'monto', etiqueta: 'Meta en soles vendidos (opcional)', tipo: 'monto', valor: f.meta_monto ?? '' },
-        { clave: 'bono', etiqueta: 'Bono al cumplir la meta (S/)', tipo: 'monto', valor: f.bono_monto || '', ayuda: 'Cuentan las ventas del mes con la inicial cobrada.' },
-        { clave: 'pct', etiqueta: '% de lo cobrado de sus ventas en el mes (opcional)', tipo: 'numero', valor: f.bono_pct_cobrado || '' },
+        { clave: 'ventas', etiqueta: 'Meta de ventas (cantidad de lotes)', tipo: 'numero', valor: f.meta_ventas || '', obligatorio: true, ayudaMouse: 'Cuántos lotes debe vender el asesor en este mes, ej. 3. Es obligatorio.' },
+        { clave: 'monto', etiqueta: 'Meta en soles vendidos (opcional)', tipo: 'monto', valor: f.meta_monto ?? '', ayudaMouse: 'Meta del mes en soles vendidos, sin S/, ej. 90000. Déjala vacía si solo cuenta la cantidad de lotes.' },
+        { clave: 'bono', etiqueta: 'Bono al cumplir la meta (S/)', tipo: 'monto', valor: f.bono_monto || '', ayuda: 'Cuentan las ventas del mes con la inicial cobrada.', ayudaMouse: 'Bono en soles, sin S/, que gana el asesor al cumplir la meta del mes. Solo cuentan las ventas con la inicial cobrada.' },
+        { clave: 'pct', etiqueta: '% de lo cobrado de sus ventas en el mes (opcional)', tipo: 'numero', valor: f.bono_pct_cobrado || '', ayudaMouse: 'Porcentaje de lo cobrado en el mes de sus ventas que se le da como bono, ej. 2 para 2 %. Es opcional.' },
       ],
     })
     if (!d) return
@@ -70,9 +70,9 @@ export default function MetasAsesores() {
     const d = await pedirDatos({
       titulo: TIPOS[tipo] + ' pagado a ' + f.full_name, aceptar: 'Registrar',
       campos: [
-        { clave: 'monto', etiqueta: 'Monto (S/)', tipo: 'monto', obligatorio: true, valor: tipo === 'bono' && Number(f.bono_ganado) > Number(f.bonos_pagados) ? String(Number(f.bono_ganado) - Number(f.bonos_pagados)) : '' },
-        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', obligatorio: true, valor: new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10) },
-        { clave: 'concepto', etiqueta: 'Concepto', valor: '', placeholder: tipo === 'viatico' ? 'Movilidad a Campo Verde, almuerzo de la feria…' : '' },
+        { clave: 'monto', etiqueta: 'Monto (S/)', tipo: 'monto', obligatorio: true, valor: tipo === 'bono' && Number(f.bono_ganado) > Number(f.bonos_pagados) ? String(Number(f.bono_ganado) - Number(f.bonos_pagados)) : '', ayudaMouse: 'Monto que se le pagó al asesor, en soles, sin S/. Si es bono, viene sugerido lo que falta pagarle.' },
+        { clave: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', obligatorio: true, valor: new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10), ayudaMouse: 'Día en que se le entregó el dinero; por defecto, hoy.' },
+        { clave: 'concepto', etiqueta: 'Concepto', valor: '', placeholder: tipo === 'viatico' ? 'Movilidad a Campo Verde, almuerzo de la feria…' : '', ayudaMouse: 'Para qué fue el pago, ej. movilidad a Campo Verde. Es opcional y se guarda en mayúsculas.' },
       ],
     })
     if (!d) return
@@ -108,7 +108,7 @@ export default function MetasAsesores() {
       <div className="page-head u-d-f u-jc-sb u-ai-c u-fwr u-g-10">
         <h1>{esAsesor ? 'Mi meta del mes' : 'Metas de los asesores'}</h1>
         <div className="u-d-f u-g-8 u-ai-c u-fwr">
-          <input type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} />
+          <input data-ayuda="Elige el mes a revisar. Se cargan la meta, el avance de ventas, la comisión, los viáticos y el bono de ese mes (el vendedor ve solo lo suyo)." type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} />
           {!esAsesor && filas?.length > 0 && <button className="btn" onClick={excel}>📥 Excel</button>}
         </div>
       </div>

@@ -97,7 +97,7 @@ export default function Vendedor() {
 
   // los lotes de la lista, con los filtros de arriba
   const lista = useMemo(() => {
-    const b = buscar.trim().toUpperCase().replace(/MZ|LT|LOTE|MANZANA|\s|\./g, '')
+    const b = buscar.trim().toUpperCase().replace(/MZ|LT|LOTE|MANZANA|\s|\.|-/g, '')
     const t = Number(tope) || 0
     let r = lotes.filter(l => {
       if (soloLibres && !libre(l)) return false
@@ -180,22 +180,22 @@ export default function Vendedor() {
               <button key={p} type="button" className={'chip' + (meses === p ? ' on' : '')} onClick={() => setPlazo(p)}>{p} meses</button>
             ))}
           </div>
-          <label>Lote <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="A-12" /></label>
+          <label>Lote <input data-ayuda="Escribe la manzana y el número de lote (ej. A-12 o A12), o solo la manzana (ej. A) para ver todos sus lotes. Filtra la lista y atenúa en el plano los que no coinciden." value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="A-12" /></label>
           <label>Manzana
-            <select value={mz} onChange={e => setMz(e.target.value)}>
+            <select data-ayuda="Muestra solo los lotes de esa manzana en la lista y atenúa los demás en el plano. “Todas” quita el filtro." value={mz} onChange={e => setMz(e.target.value)}>
               <option value="todas">Todas</option>
               {manzanas.map(m => <option key={m} value={m}>Mz {m}</option>)}
             </select>
           </label>
-          <label title="Lo que el cliente puede pagar al mes">Paga al mes hasta S/ <input type="number" min="0" value={tope} onChange={e => setTope(e.target.value)} placeholder="ej. 300" /></label>
+          <label>Paga al mes hasta S/ <input data-ayuda="Lo que el cliente puede pagar al mes, en soles sin S/ (ej. 300). Solo quedan los lotes cuya cuota, al plazo elegido, no pasa de ese monto. Vacío = sin tope." type="number" min="0" value={tope} onChange={e => setTope(e.target.value)} placeholder="ej. 300" /></label>
           <label>Ordenar
-            <select value={orden} onChange={e => setOrden(e.target.value)}>
+            <select data-ayuda="Cómo ordenar la lista: cuota más baja primero, precio más alto primero, o por manzana y número de lote." value={orden} onChange={e => setOrden(e.target.value)}>
               <option value="cuota">Cuota más baja</option>
               <option value="precio_desc">Precio más alto</option>
               <option value="lote">Manzana y lote</option>
             </select>
           </label>
-          <label className="pv-check"><input type="checkbox" checked={soloLibres} onChange={e => setSoloLibres(e.target.checked)} /> Solo disponibles</label>
+          <label className="pv-check"><input data-ayuda="Marcado: solo salen los lotes que se pueden ofrecer (disponibles y no marcados como “no ofrecer”). Desmárcalo para ver también los separados y vendidos." type="checkbox" checked={soloLibres} onChange={e => setSoloLibres(e.target.checked)} /> Solo disponibles</label>
         </div>
 
         <div className={'pv-grid' + (hayPlano ? '' : ' sin-plano')}>
@@ -230,7 +230,7 @@ export default function Vendedor() {
                 <div className="pv-cifras">
                   <div><span>Precio</span><b>{soles(qSel.precio)}</b></div>
                   <div><span>Inicial</span>
-                    <input type="number" min="0" step="1" value={inicial} onChange={e => setInicial(e.target.value)} />
+                    <input data-ayuda="La inicial que pagaría el cliente, en soles sin S/. Al cambiarla se recalculan el saldo y la cuota, y va así en la cotización que envías. Si es menor que la inicial de lista, te avisa." type="number" min="0" step="1" value={inicial} onChange={e => setInicial(e.target.value)} />
                   </div>
                   <div><span>Saldo</span><b>{soles(qSel.saldo)}</b></div>
                 </div>

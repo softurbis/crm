@@ -74,7 +74,7 @@ function DetalleLectura({ l, puedeRevisar, onCerrar, onCambio }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   async function revisar() {
-    const nota = await pedir('¿Qué revisaste? (opcional, Enter para saltar)\n\nEj: el monto es correcto, la boleta cubre también la mora', { tipo: 'largo', valor: '' })
+    const nota = await pedir('¿Qué revisaste? (opcional, Enter para saltar)\n\nEj: el monto es correcto, la boleta cubre también la mora', { tipo: 'largo', valor: '', ayudaMouse: 'Nota opcional de lo que verificaste en esta lectura de la boleta. Al aceptar, la lectura queda marcada como revisada con esta nota.' })
     if (nota === null) return
     setBusy(true); setErr('')
     const { error } = await supabase.rpc('recibo_revisado', { p_url: l.url, p_nota: nota })

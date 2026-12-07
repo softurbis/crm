@@ -42,7 +42,7 @@ export default function Reset() {
         {listo && !ok && (
           <form className="u-d-f u-fd-c u-g-12" onSubmit={guardar}>
             <label>Nueva contraseña
-              <input className="u-tt-n" type="password" value={pass} onChange={e => setPass(e.target.value)} minLength={6} required />
+              <input className="u-tt-n" type="password" data-ayuda="Escribe tu nueva contraseña, mínimo 8 caracteres. Al guardar reemplaza a la anterior y desde ahí entras con esta." value={pass} onChange={e => setPass(e.target.value)} minLength={6} required />
             </label>
             <button className="btn-primary">GUARDAR</button>
           </form>

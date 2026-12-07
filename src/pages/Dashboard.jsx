@@ -560,7 +560,7 @@ export default function Dashboard() {
     <>
       <div className="toolbar">
         <h1 className="u-m0 u-f1">Dashboard {pid === 'general' ? '- GENERAL' : empresaSel ? '- ' + empresaSel : ''}</h1>
-        <select value={fmes} onChange={e => verMes(e.target.value)}>
+        <select data-ayuda="“Todo el tiempo” muestra el resumen histórico. Al elegir un mes pasas a Cobranza con el resumen de ese mes (en la pestaña Gastos te quedas ahí, con ese mes)." value={fmes} onChange={e => verMes(e.target.value)}>
           <option value="todos">RESUMEN: TODO EL TIEMPO</option>
           {D.mesesOrden.map(ym => <option key={ym} value={ym}>{mesLbl(ym)}</option>)}
         </select>

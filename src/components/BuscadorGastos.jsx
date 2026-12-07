@@ -14,6 +14,7 @@ export default function BuscadorGastos({ base, f, setF }) {
     <div className="glass bg-panel">
       <div className="bg-fila">
         <input className="search bg-q" value={f.q} onChange={e => poner({ q: e.target.value })}
+          data-ayuda="Busca por motivo, tipo, quién recibe o entrega, DNI, N° de solicitud (SOL), lote (G4 o MZ G LT 4), monto exacto o notas. Con varias palabras, el gasto debe tener todas."
           placeholder="Buscar: motivo, quién recibe, SOL, lote (G4), monto… (varias palabras)" />
         {hayFiltro(f) && <button type="button" className="fx-clear" onClick={() => setF(FILTRO_VACIO)} title="Quitar la búsqueda y los filtros">✕ Limpiar</button>}
       </div>
@@ -31,8 +32,8 @@ export default function BuscadorGastos({ base, f, setF }) {
         {ATAJOS_FECHA.map(([k, t]) => (
           <button type="button" key={k || 'todo'} className={'chip' + (atajo === k ? ' on' : '')} onClick={() => poner(rangoDe(k))}>{t}</button>
         ))}
-        <label className="bg-fecha">desde <input type="date" value={f.desde} onChange={e => poner({ desde: e.target.value })} /></label>
-        <label className="bg-fecha">hasta <input type="date" value={f.hasta} onChange={e => poner({ hasta: e.target.value })} /></label>
+        <label className="bg-fecha">desde <input type="date" value={f.desde} onChange={e => poner({ desde: e.target.value })} data-ayuda="Muestra solo los gastos con fecha desde este día (inclusive). Vacío: sin límite de inicio." /></label>
+        <label className="bg-fecha">hasta <input type="date" value={f.hasta} onChange={e => poner({ hasta: e.target.value })} data-ayuda="Muestra solo los gastos con fecha hasta este día (inclusive). Vacío: sin límite de fin." /></label>
       </div>
     </div>
   )

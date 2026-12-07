@@ -136,28 +136,29 @@ export default function FacturadorProyecto({ proyecto: p, puedeEditar, onGuardad
       {abierto && f && (
         <form className="u-mt-10" onSubmit={guardar}>
           <label className="cp-interruptor">
-            <input type="checkbox" checked={f.fact_activo} onChange={e => setF(x => ({ ...x, fact_activo: e.target.checked }))} />
+            <input type="checkbox" checked={f.fact_activo} onChange={e => setF(x => ({ ...x, fact_activo: e.target.checked }))} data-ayuda="Marcado: en los cobros de este proyecto sale el botón “Emitir” para sacar boletas y facturas electrónicas. Pide RUC y razón social. Desmarcado: la boleta se sube a mano." />
             <span><b>Usar el facturador en este proyecto.</b> Apagado, la boleta de cada cobro se sigue subiendo a mano como hasta ahora.</span>
           </label>
           <div className="form-grid">
             <label>RUC de quien factura
               <input value={f.fact_ruc} inputMode="numeric" maxLength={11} placeholder="11 dígitos"
+                data-ayuda="RUC del dueño del proyecto, que emite los comprobantes: 11 dígitos, solo números. Su certificado y clave SOL se cargan aparte en el servidor."
                 onChange={e => setF(x => ({ ...x, fact_ruc: e.target.value.replace(/\D/g, '') }))} />
             </label>
             <label>Razón social (como en la ficha RUC)
-              <input value={f.fact_razon_social} onChange={e => setF(x => ({ ...x, fact_razon_social: e.target.value }))} />
+              <input value={f.fact_razon_social} onChange={e => setF(x => ({ ...x, fact_razon_social: e.target.value }))} data-ayuda="Nombre o razón social exactamente como figura en la ficha RUC de SUNAT. Sale como emisor en cada boleta y factura; se guarda en mayúsculas." />
             </label>
             <label className="span2">Domicilio fiscal <span className="muted small">(sale impreso en el comprobante)</span>
-              <input value={f.fact_direccion} onChange={e => setF(x => ({ ...x, fact_direccion: e.target.value }))} />
+              <input value={f.fact_direccion} onChange={e => setF(x => ({ ...x, fact_direccion: e.target.value }))} data-ayuda="Domicilio fiscal del emisor, como en la ficha RUC. Sale impreso en el comprobante." />
             </label>
             <label>Serie de boletas
-              <input value={f.fact_serie_boleta} maxLength={4} onChange={e => setF(x => ({ ...x, fact_serie_boleta: e.target.value }))} />
+              <input value={f.fact_serie_boleta} maxLength={4} onChange={e => setF(x => ({ ...x, fact_serie_boleta: e.target.value }))} data-ayuda="Serie de las boletas de este proyecto: empieza con B y tiene 4 caracteres (ej: B001). No uses las que empiezan con E, que son del portal SUNAT." />
             </label>
             <label>Serie de facturas
-              <input value={f.fact_serie_factura} maxLength={4} onChange={e => setF(x => ({ ...x, fact_serie_factura: e.target.value }))} />
+              <input value={f.fact_serie_factura} maxLength={4} onChange={e => setF(x => ({ ...x, fact_serie_factura: e.target.value }))} data-ayuda="Serie de las facturas de este proyecto: empieza con F y tiene 4 caracteres (ej: F001). No uses las que empiezan con E, que son del portal SUNAT." />
             </label>
             <label>Logo de quien factura {p.fact_logo_url && <a className="u-tt-n" href={p.fact_logo_url} target="_blank" rel="noreferrer">ver actual</a>}
-              <input type="file" accept="image/*" onChange={e => setLogo(e.target.files[0] || null)} />
+              <input type="file" accept="image/*" onChange={e => setLogo(e.target.files[0] || null)} data-ayuda="Opcional: imagen del logo de quien factura. Se guarda en PNG, recortando el margen blanco, y sale en la boleta y en el panel. Sin logo se usa el del proyecto." />
               <span className="muted small u-tt-n">Sale en la boleta y en el panel. Si no se sube, se usa el logo del proyecto.</span>
             </label>
             <label>Color de la marca
@@ -166,7 +167,7 @@ export default function FacturadorProyecto({ proyecto: p, puedeEditar, onGuardad
                   <button type="button" key={c} title={c} className={`color-op ${(f.fact_color || '').toLowerCase() === c.toLowerCase() ? 'on' : ''}`}
                     style={{ '--co': c }} onClick={() => setF(x => ({ ...x, fact_color: c }))} />
                 ))}
-                <input type="color" value={f.fact_color || '#D71920'} title="Otro color" className="color-libre"
+                <input type="color" value={f.fact_color || '#D71920'} data-ayuda="Elige otro color de marca, si no está entre los de al lado. Es el color con que sale el comprobante." className="color-libre"
                   onChange={e => setF(x => ({ ...x, fact_color: e.target.value }))} />
                 {f.fact_color && <button type="button" className="link-btn" onClick={() => setF(x => ({ ...x, fact_color: '' }))}>quitar</button>}
               </div>

@@ -73,7 +73,8 @@ async function cargarGente(pids) {
 //   cargar = otra fuente de lotes ([{ id, mz, lt, status, project_id, proyecto, personas }]):
 //   la usa facturación, que no lee las tablas (sql/146). onElegir = qué hacer al
 //   elegir uno (si no llega, se abre la ficha del lote).
-export default function BuscarLote({ autoFocus, placeholder = 'Buscar lote (G7), nombre, DNI o celular…', proyectos, cargar, onElegir }) {
+// ayuda: explicación al pasar el mouse (data-ayuda); si no viene, va la de cómo se busca.
+export default function BuscarLote({ autoFocus, placeholder = 'Buscar lote (G7), nombre, DNI o celular…', proyectos, cargar, onElegir, ayuda }) {
   const { pidOp, projects } = useProject()
   const pids = proyectos?.length ? proyectos : (pidOp ? [pidOp] : [])
   const clavePids = pids.join(',')
@@ -146,6 +147,7 @@ export default function BuscarLote({ autoFocus, placeholder = 'Buscar lote (G7),
   return (
     <div className="bsc buscar-lote" ref={caja}>
       <input className="bsc-in search u-tt-n" value={q} placeholder={placeholder} autoFocus={autoFocus}
+        data-ayuda={ayuda || 'Escribe el lote (G7, G-7 o mz g lt 7) o el nombre, DNI o celular del titular, co-comprador o de quien lo separó. Elige con clic o con las flechas y Enter.'}
         onFocus={() => { asegurarDatos(); setAbierto(true) }}
         onChange={e => { setQ(e.target.value); setAbierto(true) }}
         onKeyDown={tecla} />

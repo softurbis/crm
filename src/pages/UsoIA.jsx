@@ -76,8 +76,8 @@ export default function UsoIA() {
     <>
       <div className="toolbar">
         <h1 className="u-m0 u-f1">Uso de la IA</h1>
-        <label className="small">Desde <input type="date" value={desde} max={hasta} onChange={e => e.target.value && setDesde(e.target.value)} /></label>
-        <label className="small">Hasta <input type="date" value={hasta} min={desde} max={hoy} onChange={e => e.target.value && setHasta(e.target.value)} /></label>
+        <label className="small">Desde <input data-ayuda="Primer día del periodo a revisar (por defecto, el 1 del mes). Se suman las llamadas a Claude y su costo desde esta fecha." type="date" value={desde} max={hasta} onChange={e => e.target.value && setDesde(e.target.value)} /></label>
+        <label className="small">Hasta <input data-ayuda="Último día del periodo a revisar, como máximo hoy. No puede ser anterior a “Desde”." type="date" value={hasta} min={desde} max={hoy} onChange={e => e.target.value && setHasta(e.target.value)} /></label>
       </div>
       <p className="muted small" style={{ margin: '-.4rem 0 .8rem' }}>
         Cada llamada que el sistema hace a Claude, con sus tokens y su costo aproximado. El cobro exacto es el de la consola de Anthropic;

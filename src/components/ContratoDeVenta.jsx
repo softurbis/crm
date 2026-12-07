@@ -39,7 +39,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
     guardar({ signed_contract_url: null, contract_note: null }, 'CONTRATO QUITADO — YA PUEDES SUBIR OTRO')
   }
   async function nota() {
-    const t = await pedir('Comentario / nota de este contrato:', { tipo: 'largo', valor: v.contract_note || '' })
+    const t = await pedir('Comentario / nota de este contrato:', { tipo: 'largo', valor: v.contract_note || '', ayudaMouse: 'Nota interna sobre el contrato firmado de esta venta (ej. firmado en notaría, falta una firma). Si la dejas vacía, la nota se borra.' })
     if (t === null) return
     guardar({ contract_note: t.trim() || null }, 'NOTA DEL CONTRATO GUARDADA')
   }
@@ -47,7 +47,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
   // ---- documentos de respaldo (máx. 2 por contrato): traspaso, iniciales, adenda… ----
   async function subirRespaldo(file) {
     if (docs.length >= 2) { fallo('MÁXIMO 2 documentos de respaldo por contrato.'); return }
-    const etiqueta = await pedir('¿Qué documento es? (etiqueta corta)\n\nEj: TRASPASO · DOCUMENTO DE INICIALES · ADENDA · CARTA DE COMPROMISO')
+    const etiqueta = await pedir('¿Qué documento es? (etiqueta corta)\n\nEj: TRASPASO · DOCUMENTO DE INICIALES · ADENDA · CARTA DE COMPROMISO', { ayudaMouse: 'Nombre corto del documento de respaldo que vas a subir, ej. TRASPASO o ADENDA. Si lo dejas vacío queda como "Documento de respaldo".' })
     if (etiqueta === null) return
     const ext = (file.name.split('.').pop() || 'pdf').toLowerCase()
     let url
@@ -60,7 +60,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
     guardar({ extra_docs: docs.filter((_, k) => k !== i) }, 'DOCUMENTO QUITADO')
   }
   async function etiquetarRespaldo(i) {
-    const etiqueta = await pedir('¿Qué documento es? (etiqueta corta)', { valor: docs[i]?.note || '' })
+    const etiqueta = await pedir('¿Qué documento es? (etiqueta corta)', { valor: docs[i]?.note || '', ayudaMouse: 'Cambia el nombre corto de este documento de respaldo, ej. TRASPASO o ADENDA. Si lo dejas vacío queda como "Documento de respaldo".' })
     if (etiqueta === null) return
     guardar({ extra_docs: docs.map((d, k) => (k === i ? { ...d, note: etiqueta.trim() || 'Documento de respaldo' } : d)) }, 'ETIQUETA GUARDADA')
   }
@@ -98,7 +98,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
                 <span className="cv-titulo">Contrato nuevo</span>
                 <div className="cv-fila">
                   {alGenerar && <button type="button" className="cv-btn" onClick={alGenerar} title={AYUDA.generarNuevo}>1 · &#128196; Generar</button>}
-                  <label className="cv-btn" title={AYUDA.subirNuevo}>{alGenerar ? '2 · ' : ''}&#11014; Subir firmado
+                  <label className="cv-btn" data-ayuda={AYUDA.subirNuevo}>{alGenerar ? '2 · ' : ''}&#11014; Subir firmado
                     <input type="file" accept="image/*,.pdf" hidden onChange={elegir(subirFirmado)} />
                   </label>
                 </div>
@@ -108,7 +108,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
         : puedeEditar
           ? <div className="cv-fila">
               {alGenerar && <button type="button" className="cv-btn" onClick={alGenerar} title={AYUDA.generar}>&#128196; Generar contrato</button>}
-              <label className="cv-btn malo" title={AYUDA.subir}>&#9888; Subir firmado
+              <label className="cv-btn malo" data-ayuda={AYUDA.subir}>&#9888; Subir firmado
                 <input type="file" accept="image/*,.pdf" hidden onChange={elegir(subirFirmado)} />
               </label>
             </div>
@@ -138,7 +138,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
             </div>
           ))}
           {puedeEditar && docs.length < 2 && (
-            <label className="cv-btn" title={AYUDA.respaldo}>
+            <label className="cv-btn" data-ayuda={AYUDA.respaldo}>
               &#10133; Documento de respaldo
               <input type="file" accept="image/*,.pdf" hidden onChange={elegir(subirRespaldo)} />
             </label>

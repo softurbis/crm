@@ -91,7 +91,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
 
   async function subirAnexo(file) {
     try {
-      const nota = await pedir('Comentario / nota de este anexo (opcional, Enter para saltar):')
+      const nota = await pedir('Comentario / nota de este anexo (opcional, Enter para saltar):', { ayudaMouse: 'Nota opcional que acompaña al anexo de este pago, ej. constancia del banco o captura del Yape. Puedes dejarla vacía.' })
       if (nota === null) return
       const url = await upload(`anexos/${view.id}`, file)
       const { error } = await actualizar({ extra_url: url, extra_note: nota.trim() || null })
@@ -104,7 +104,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
   // editar/agregar la nota de un documento ya subido
   async function notaDoc(campo) {
     const kn = campoNota(campo)
-    const nota = await pedir('Comentario / nota de este documento:', { tipo: 'largo', valor: conDoc(campo)?.[kn] || '' })
+    const nota = await pedir('Comentario / nota de este documento:', { tipo: 'largo', valor: conDoc(campo)?.[kn] || '', ayudaMouse: 'Nota del documento ya subido a este pago (ej. BCP · OP 123456). Si la dejas vacía, la nota se borra.' })
     if (nota === null) return
     const { error } = await actualizar({ [kn]: nota.trim() || null })
     if (error) { setMsg({ ok: false, t: error.message }); return }
@@ -130,7 +130,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
     cambio({ [campo]: null, [campoNota(campo)]: null })
   }
   async function editarFecha() {
-    const nueva = await pedir('NUEVA FECHA del pago:', { tipo: 'fecha', valor: view.date, obligatorio: true })
+    const nueva = await pedir('NUEVA FECHA del pago:', { tipo: 'fecha', valor: view.date, obligatorio: true, ayudaMouse: 'Fecha correcta en que se hizo este pago. Se cambia en todas las partes del depósito y en la observación queda la fecha anterior.' })
     if (!nueva || !/^\d{4}-\d{2}-\d{2}$/.test(nueva)) { if (nueva !== null) await avisar('Fecha inválida.'); return }
     const sufijo = ' | FECHA CORREGIDA POR SUPERUSUARIO (antes ' + view.date + ')'
     for (const f of filas) {
@@ -258,19 +258,20 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
         {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
         <div className="form-grid">
           {!readOnly && <label className="span2">Observacion / comentario del pago
-            <textarea rows="2" value={obsEdit} onChange={e => setObsEdit(e.target.value)} />
+            <textarea rows="2" value={obsEdit} onChange={e => setObsEdit(e.target.value)} data-ayuda="Comentario sobre este pago (ej: pagó un familiar, se cruzó con otra cuota). Se guarda en mayúsculas al pulsar “Guardar observación”." />
           </label>}
           {readOnly && notas && <p className="muted span2 u-m0">OBS: {notas}</p>}
           {puedeCorregir && (<>
             <label className="span2">N de operacion (correccion, solo superusuario - queda en bitacora)
               <span style={{ display: 'flex', gap: '.4rem' }}>
-                <input className="u-f1" value={opEdit} onChange={e => setOpEdit(e.target.value)} />
+                <input className="u-f1" value={opEdit} onChange={e => setOpEdit(e.target.value)} data-ayuda="Corrige el N° de operación si no coincide con el voucher. Se cambia en todo el pago al pulsar “Corregir N Op.” y el cambio queda en la bitácora." />
                 <button type="button" className="btn-ghost" onClick={guardarNroOp}>Corregir N Op.</button>
               </span>
             </label>
             <label className="span2">Banco de origen - con qué pagó el cliente (corregir si no coincide con el voucher - queda en bitacora)
               <span style={{ display: 'flex', gap: '.4rem' }}>
-                <select className="u-f1" value={origenEdit} onChange={e => setOrigenEdit(e.target.value)}>
+                <select className="u-f1" value={origenEdit} onChange={e => setOrigenEdit(e.target.value)}
+                  data-ayuda="Con qué pagó el cliente (su banco o Yape, Plin…). Elige el correcto y pulsa “Corregir origen”; queda en la bitácora.">
                   <option value="">(sin banco)</option>
                   {opcionesBanco(origenEdit || view.banco_origen).map(b => <option key={b}>{b}</option>)}
                 </select>
@@ -279,7 +280,8 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
             </label>
             <label className="span2">Cuenta destino - dónde entró la plata (corregir si no coincide con el voucher - queda en bitacora)
               <span style={{ display: 'flex', gap: '.4rem' }}>
-                <select className="u-f1" value={accEdit} onChange={e => setAccEdit(e.target.value)}>
+                <select className="u-f1" value={accEdit} onChange={e => setAccEdit(e.target.value)}
+                  data-ayuda="Cuenta del proyecto donde entró la plata, según el voucher. Elige la correcta y pulsa “Corregir destino”; queda en la bitácora.">
                   <option value="">(sin cuenta)</option>
                   {cuentas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
@@ -290,7 +292,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
               ? `Monto del voucher (el total de las ${filas.length} partes) - si lo cambias, se vuelve a repartir entre las cuotas`
               : 'Monto del pago (corregir si no coincide con el voucher - recalcula la cuota, queda en bitacora)'}
               <span style={{ display: 'flex', gap: '.4rem' }}>
-                <input className="u-f1" type="number" step="0.01" min="0" value={amtEdit} onChange={e => setAmtEdit(e.target.value)} />
+                <input className="u-f1" type="number" step="0.01" min="0" value={amtEdit} onChange={e => setAmtEdit(e.target.value)} data-ayuda="Monto real del voucher, en soles. Al pulsar “Corregir monto” se recalculan las cuotas (y se reparte de nuevo si el pago cubre varias); queda en la bitácora." />
                 <button type="button" className="btn-ghost" disabled={busy} onClick={guardarMonto}>Corregir monto</button>
               </span>
             </label>
@@ -304,7 +306,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
             {conDoc('extra_url')
               ? <a href={conDoc('extra_url').extra_url} target="_blank" rel="noreferrer">VER ANEXO ADICIONAL</a>
               : readOnly ? null
-              : <label className="upload-btn">+ Adjuntar anexo adicional (2do voucher, boleta, etc.)
+              : <label className="upload-btn" data-ayuda="Sube una imagen o PDF extra para este pago (segundo voucher, boleta, constancia…). Te pide una nota opcional y queda como anexo del pago.">+ Adjuntar anexo adicional (2do voucher, boleta, etc.)
                   <input type="file" accept="image/*,.pdf" hidden onChange={e => e.target.files[0] && subirAnexo(e.target.files[0])} />
                 </label>}
             {conDoc('extra_url') && !readOnly && <> <button className="link-btn" onClick={() => notaDoc('extra_url')}>&#128221; nota</button></>}
@@ -482,6 +484,7 @@ function EnviarRecibo({ pago, filas, total, proyecto, enDialogo = false }) {
       </div>}
       <div className="cp-wsp-fila">
         <input value={tel} inputMode="tel" placeholder="Celular (9 dígitos)" aria-label="Celular al que se envía"
+          data-ayuda="Celular al que se envía el comprobante por WhatsApp, 9 dígitos. Viene el de la ficha del cliente; puedes escribir otro. Enter también envía."
           onChange={e => { tocado.current = true; setTel(e.target.value.replace(/[^\d+ ]/g, '').slice(0, 18)) }}
           onKeyDown={e => { if (e.key === 'Enter') (sale ? enviar : abrir)() }} />
         {sale

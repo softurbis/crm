@@ -45,12 +45,12 @@ export default function EntrarVendedor() {
         <h1>VENDEDORES</h1>
         <p className="muted u-tt-n">Entra con tu celular y tu clave</p>
         <label>Tu celular
-          <input type="tel" inputMode="numeric" autoComplete="username" placeholder="987 654 321" maxLength={15}
+          <input data-ayuda="Tu celular de 9 dígitos que empieza con 9 (ej. 987 654 321): es tu usuario. Queda recordado en este teléfono para la próxima vez." type="tel" inputMode="numeric" autoComplete="username" placeholder="987 654 321" maxLength={15}
             value={cel} onChange={e => setCel(e.target.value)} required autoFocus={!cel} />
         </label>
         <label>Tu clave
           <span className="u-d-f u-g-6">
-            <input type={ver ? 'text' : 'password'} autoComplete="current-password" style={{ flex: 1, minWidth: 0, textTransform: 'none' }}
+            <input data-ayuda="La clave que te dio el administrador. Con el botón Ver la muestras mientras escribes. Si la olvidaste, pídele una nueva." type={ver ? 'text' : 'password'} autoComplete="current-password" style={{ flex: 1, minWidth: 0, textTransform: 'none' }}
               value={clave} onChange={e => setClave(e.target.value)} required autoFocus={!!cel} />
             <button type="button" className="btn-ghost" onClick={() => setVer(v => !v)}>{ver ? 'Ocultar' : 'Ver'}</button>
           </span>

@@ -81,7 +81,7 @@ export default function Planilla() {
     const datos = await pedirDatos({
       titulo: 'Descuento por tardanza',
       mensaje: 'Monto fijo que se descuenta por cada tardanza. Al anotar una tardanza se puede poner otro monto, y cada trabajador puede tener el suyo en su ficha.',
-      campos: [{ clave: 'monto', etiqueta: 'Monto por tardanza (S/)', tipo: 'monto', valor: String(cfg?.descuento_tardanza ?? 0), obligatorio: true }],
+      campos: [{ clave: 'monto', etiqueta: 'Monto por tardanza (S/)', tipo: 'monto', valor: String(cfg?.descuento_tardanza ?? 0), obligatorio: true, ayudaMouse: 'Monto fijo en soles, sin S/, que se descuenta por cada tardanza, ej. 10. Pon 0 si no se descuenta.' }],
     })
     if (datos === null) return
     const v = r2(String(datos.monto).replace(',', '.'))
@@ -127,9 +127,9 @@ export default function Planilla() {
 
       {tab === 'trabajadores' && (<>
         <div className="toolbar">
-          <input className="search" placeholder="Buscar por nombre, cargo o DNI…" value={q} onChange={e => setQ(e.target.value)} />
+          <input className="search" data-ayuda="Filtra la lista de trabajadores por nombre, cargo o DNI. Basta con escribir una parte; no distingue mayúsculas." placeholder="Buscar por nombre, cargo o DNI…" value={q} onChange={e => setQ(e.target.value)} />
           <label className="muted small" style={{ display: 'flex', flexDirection: 'row', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}>
-            <input type="checkbox" checked={verInactivos} onChange={e => setVerInactivos(e.target.checked)} /> ver los que ya no trabajan
+            <input type="checkbox" data-ayuda="Marca para ver también a los que ya no trabajan (salen atenuados, con su historia). Desmarcado, la lista muestra solo a los activos." checked={verInactivos} onChange={e => setVerInactivos(e.target.checked)} /> ver los que ya no trabajan
           </label>
         </div>
         {!trab.length && <p className="muted">Todavía no hay trabajadores. Empieza con <b>+ Trabajador</b>.</p>}
@@ -169,7 +169,7 @@ export default function Planilla() {
 
       {tab === 'cierres' && (<>
         <div className="toolbar">
-          <select value={mesCierres} onChange={e => setMesCierres(e.target.value)}>
+          <select data-ayuda="Elige el mes: se listan los periodos cerrados que terminan en ese mes, con su total y el reparto por proyecto." value={mesCierres} onChange={e => setMesCierres(e.target.value)}>
             {meses.map(m => <option key={m} value={m}>{m.slice(5, 7)}/{m.slice(0, 4)}</option>)}
           </select>
           <span className="muted small">Periodos que terminan en ese mes.</span>
@@ -245,7 +245,7 @@ function FichaTrabajador({ t, cfg, pers, esSuper, nombreProy, onEditar, onClose,
 
   async function anular(m) {
     const datos = await pedirDatos({ titulo: 'Anular ' + TIPOS[m.tipo].label.toLowerCase(), mensaje: TIPOS[m.tipo].label + ' del ' + fechaPe(m.fecha) + ' por ' + soles(m.monto) + '. Queda a la vista, tachado, pero ya no cuenta.',
-      campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true }] })
+      campos: [{ clave: 'motivo', etiqueta: 'Motivo', tipo: 'largo', obligatorio: true, ayudaMouse: 'Por qué se anula este movimiento de planilla. Es obligatorio; el movimiento queda tachado y ya no cuenta en el pago.' }] })
     if (datos === null) return
     const { error } = await supabase.from('planilla_movimientos').update({ anulado_at: new Date().toISOString(), anulado_motivo: String(datos.motivo).trim().toUpperCase() }).eq('id', m.id)
     if (error) { setMsg({ ok: false, t: error.message }); return }
@@ -266,7 +266,7 @@ function FichaTrabajador({ t, cfg, pers, esSuper, nombreProy, onEditar, onClose,
   }
   async function pagado(file) {
     const datos = await pedirDatos({ titulo: 'Marcar como pagado', mensaje: nombrePeriodo(p, t.periodicidad) + ' · ' + soles(cierre.neto),
-      campos: [{ clave: 'fecha', etiqueta: 'Fecha de pago', tipo: 'fecha', valor: hoy, obligatorio: true }] })
+      campos: [{ clave: 'fecha', etiqueta: 'Fecha de pago', tipo: 'fecha', valor: hoy, obligatorio: true, ayudaMouse: 'Día en que se le pagó al trabajador este periodo; por defecto, hoy.' }] })
     if (datos === null) return
     setBusy(true)
     try {
@@ -348,7 +348,7 @@ function FichaTrabajador({ t, cfg, pers, esSuper, nombreProy, onEditar, onClose,
           {!cierre && <button className="btn-primary" disabled={busy || p.desde > hoy} onClick={cerrar}>🔒 Cerrar este periodo</button>}
           {cierre?.estado === 'cerrado' && <>
             <button className="btn-primary" disabled={busy} onClick={() => pagado(null)}>✅ Marcar pagado</button>
-            <label className="upload-btn">✅ Marcar pagado con voucher
+            <label className="upload-btn" data-ayuda="Sube la foto o PDF del voucher con que pagaste este periodo. Luego eliges la fecha de pago y el cierre queda como PAGADO, con el voucher a la vista.">✅ Marcar pagado con voucher
               <input type="file" accept="image/*,.pdf" hidden onChange={e => e.target.files[0] && pagado(e.target.files[0])} />
             </label>
           </>}
@@ -404,18 +404,18 @@ function FormMovimiento({ t, cfg, tipo: tipo0, p, onClose, onListo }) {
         </div>
         <div className="form-grid">
           <label>Qué es
-            <select value={f.tipo} onChange={e => cambiarTipo(e.target.value)}>
+            <select data-ayuda="Elige qué anotas: adelanto, descuento, tardanza y falta restan del sueldo; bono suma. Al cambiar a tardanza o falta, el monto se llena con el valor por defecto." value={f.tipo} onChange={e => cambiarTipo(e.target.value)}>
               {ORDEN_TIPOS.map(k => <option key={k} value={k}>{TIPOS[k].label}</option>)}
             </select>
           </label>
-          <label>Fecha <input type="date" value={f.fecha} min={p.desde} max={p.hasta} onChange={e => set('fecha', e.target.value)} /></label>
-          <label>Monto S/ <input type="number" step="0.01" min="0" value={f.monto} onChange={e => set('monto', e.target.value)} autoFocus /></label>
-          {f.tipo === 'tardanza' && <label>Minutos tarde <span className="muted small">(opcional)</span><input type="number" min="0" value={f.minutos} onChange={e => set('minutos', e.target.value)} /></label>}
+          <label>Fecha <input type="date" data-ayuda="Día en que pasó el movimiento. Tiene que caer dentro del periodo que estás viendo; si no, no se guarda." value={f.fecha} min={p.desde} max={p.hasta} onChange={e => set('fecha', e.target.value)} /></label>
+          <label>Monto S/ <input type="number" step="0.01" min="0" data-ayuda="Monto en soles, sin S/ (ej. 150 o 150.50). Se resta o suma al sueldo de este periodo. Debe ser mayor a cero, salvo en tardanza." value={f.monto} onChange={e => set('monto', e.target.value)} autoFocus /></label>
+          {f.tipo === 'tardanza' && <label>Minutos tarde <span className="muted small">(opcional)</span><input type="number" min="0" data-ayuda="Opcional: cuántos minutos llegó tarde (ej. 25). Solo queda anotado en el detalle; el descuento lo da el monto." value={f.minutos} onChange={e => set('minutos', e.target.value)} /></label>}
           <label className="span2">Motivo {['descuento', 'bono'].includes(f.tipo) ? '' : <span className="muted small">(opcional)</span>}
-            <input value={f.motivo} onChange={e => set('motivo', e.target.value)} placeholder={{ adelanto: 'ej: adelanto por YAPE', descuento: 'ej: uniforme', tardanza: 'ej: llegó 9:40', falta: 'ej: no vino', bono: 'ej: meta de ventas' }[f.tipo]} />
+            <input data-ayuda="Por qué se anota (se guarda en mayúsculas y sale en la boleta). Obligatorio en descuento y bono; opcional en los demás." value={f.motivo} onChange={e => set('motivo', e.target.value)} placeholder={{ adelanto: 'ej: adelanto por YAPE', descuento: 'ej: uniforme', tardanza: 'ej: llegó 9:40', falta: 'ej: no vino', bono: 'ej: meta de ventas' }[f.tipo]} />
           </label>
           {TIPOS[f.tipo].voucher && <label className="span2">Voucher o constancia <span className="muted small">(opcional)</span>
-            <input type="file" accept="image/*,.pdf" onChange={e => set('file', e.target.files[0] || null)} /></label>}
+            <input type="file" accept="image/*,.pdf" data-ayuda="Opcional: foto o PDF del voucher o constancia del adelanto o bono. Se sube al guardar y queda como link “voucher” en el movimiento." onChange={e => set('file', e.target.files[0] || null)} /></label>}
         </div>
         {f.tipo === 'tardanza' && <p className="muted small">El monto fijo por tardanza es {soles(tardanzaPorDefecto(t, cfg))}; si esta vez es otro, cámbialo.</p>}
         {f.tipo === 'falta' && <p className="muted small">Viene con un día de sueldo ({soles(faltaPorDefecto(t))}); si es otro monto, cámbialo.</p>}
@@ -473,19 +473,19 @@ function FormTrabajador({ inicial, projects, onClose, onListo }) {
           <button type="button" className="btn-ghost" onClick={onClose}>&#10005;</button>
         </div>
         <div className="form-grid">
-          <label className="span2">Nombre completo <input value={f.nombre} onChange={e => set('nombre', e.target.value)} autoFocus /></label>
-          <label>DNI <input value={f.dni} onChange={e => set('dni', e.target.value)} inputMode="numeric" /></label>
-          <label>Celular <input value={f.celular} onChange={e => set('celular', e.target.value)} inputMode="tel" /></label>
-          <label>Cargo <input value={f.cargo} onChange={e => set('cargo', e.target.value)} placeholder="ej: secretaria" /></label>
-          <label>Ingresó el <input type="date" value={f.fecha_ingreso} onChange={e => set('fecha_ingreso', e.target.value)} /></label>
+          <label className="span2">Nombre completo <input data-ayuda="Nombres y apellidos del trabajador (mínimo 3 letras). Se guarda en mayúsculas y sale en la lista y en su boleta de pago." value={f.nombre} onChange={e => set('nombre', e.target.value)} autoFocus /></label>
+          <label>DNI <input data-ayuda="DNI del trabajador, 8 dígitos (opcional). Sale en su ficha y en la boleta de pago, y sirve para buscarlo en la lista." value={f.dni} onChange={e => set('dni', e.target.value)} inputMode="numeric" /></label>
+          <label>Celular <input data-ayuda="Celular del trabajador (opcional), ej. 987654321. Solo queda como dato de contacto." value={f.celular} onChange={e => set('celular', e.target.value)} inputMode="tel" /></label>
+          <label>Cargo <input data-ayuda="Puesto que ocupa (opcional), ej. secretaria o vigilante. Se guarda en mayúsculas, sale bajo su nombre y en la boleta." value={f.cargo} onChange={e => set('cargo', e.target.value)} placeholder="ej: secretaria" /></label>
+          <label>Ingresó el <input type="date" data-ayuda="Día en que empezó a trabajar (opcional). Sirve para avisar periodos sin cerrar solo desde que trabaja aquí." value={f.fecha_ingreso} onChange={e => set('fecha_ingreso', e.target.value)} /></label>
           <label>Se le paga
-            <select value={f.periodicidad} onChange={e => set('periodicidad', e.target.value)}>
+            <select data-ayuda="Cada cuánto se le paga. Semanal: lunes a domingo; quincenal: 1-15 y 16-fin de mes; mensual: el mes. Define sus periodos y el descuento por falta." value={f.periodicidad} onChange={e => set('periodicidad', e.target.value)}>
               {Object.entries(PERIODICIDAD).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
-          <label>Sueldo {SUELDO_POR[f.periodicidad]} (S/) <input type="number" step="0.01" min="0" value={f.sueldo} onChange={e => set('sueldo', e.target.value)} /></label>
+          <label>Sueldo {SUELDO_POR[f.periodicidad]} (S/) <input type="number" step="0.01" min="0" data-ayuda="Sueldo de un periodo completo según la forma de pago elegida, en soles sin S/ (ej. 1200). Es obligatorio; una falta descuenta un día de este sueldo." value={f.sueldo} onChange={e => set('sueldo', e.target.value)} /></label>
           <label className="span2">Descuento por tardanza solo para él/ella (S/) <span className="muted small">(vacío = el monto fijo de la planilla)</span>
-            <input type="number" step="0.01" min="0" value={f.descuento_tardanza} onChange={e => set('descuento_tardanza', e.target.value)} /></label>
+            <input type="number" step="0.01" min="0" data-ayuda="Monto en soles que se le descuenta por cada tardanza solo a esta persona. Déjalo vacío para usar el monto fijo de la planilla (botón ⏰ Tardanza)." value={f.descuento_tardanza} onChange={e => set('descuento_tardanza', e.target.value)} /></label>
         </div>
         <p style={{ margin: '.6rem 0 .3rem' }}><b>¿Para qué proyecto trabaja?</b> <span className="muted small">(solo para el resumen por proyecto; si son varios, el porcentaje de cada uno)</span></p>
         <div className="planilla-proys">
@@ -493,16 +493,16 @@ function FormTrabajador({ inicial, projects, onClose, onListo }) {
             const pct = pctDe(pr.id)
             return (
               <label key={pr.id} className="planilla-proy">
-                <input type="checkbox" checked={pct !== undefined} onChange={e => tocarProy(pr.id, e.target.checked)} />
+                <input type="checkbox" data-ayuda="Marca los proyectos para los que trabaja. Solo sirve para repartir su pago en el resumen por proyecto; al marcar varios, el porcentaje se reparte en partes iguales." checked={pct !== undefined} onChange={e => tocarProy(pr.id, e.target.checked)} />
                 <span className="u-f1">{pr.name}</span>
-                {pct !== undefined && <><input type="number" min="0" max="100" value={pct} onChange={e => setPct(pr.id, e.target.value)} style={{ width: 70 }} /> %</>}
+                {pct !== undefined && <><input type="number" min="0" max="100" data-ayuda="Qué parte de su pago (en %) va a este proyecto en el resumen por proyecto. Los porcentajes de todos los proyectos marcados deben sumar 100." value={pct} onChange={e => setPct(pr.id, e.target.value)} style={{ width: 70 }} /> %</>}
               </label>
             )
           })}
         </div>
-        <label style={{ display: 'block', marginTop: '.6rem' }}>Notas <input value={f.notas} onChange={e => set('notas', e.target.value)} /></label>
+        <label style={{ display: 'block', marginTop: '.6rem' }}>Notas <input data-ayuda="Cualquier dato extra del trabajador (opcional), ej. número de cuenta o acuerdo de pago. Solo queda guardado en su registro." value={f.notas} onChange={e => set('notas', e.target.value)} /></label>
         {f.id && <label className="muted small" style={{ display: 'flex', flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: '.5rem' }}>
-          <input type="checkbox" checked={!f.activo} onChange={e => set('activo', !e.target.checked)} /> ya no trabaja (sale de la lista; su historia se queda)</label>}
+          <input type="checkbox" data-ayuda="Marca si ya no trabaja: sale de la lista y del total por pagar, pero sus movimientos y cierres se quedan. Desmarca para volverlo a activar." checked={!f.activo} onChange={e => set('activo', !e.target.checked)} /> ya no trabaja (sale de la lista; su historia se queda)</label>}
         {err && <p className="error">{err}</p>}
         <div className="acc-row"><button className="btn-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button></div>

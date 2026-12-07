@@ -432,10 +432,11 @@ export default function Migracion() {
         <div className="form-grid">
           <label className="span2">Carpeta del proyecto (bajada del Drive)
             <input type="file" webkitdirectory="" directory="" multiple disabled={subiendo}
+              data-ayuda="Elige la carpeta del proyecto ya descomprimida del ZIP de Drive (con VOUCHERS, BOLETAS, DOCUMENTOS y DNI por lote). Solo se lee: nada se sube hasta que revises el plan."
               onChange={e => { setArchivos([...e.target.files]); setListo(null); setErrores([]) }} />
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 400 }}>
-            <input type="checkbox" checked={reemplazar} disabled={subiendo} onChange={e => setReemplazar(e.target.checked)} />
+            <input type="checkbox" data-ayuda="Marca para que también se suban archivos a pagos, contratos o DNI que ya tienen uno: el nuevo reemplaza al anterior. Desmarcado, esos salen como “ya tenía” y no se tocan." checked={reemplazar} disabled={subiendo} onChange={e => setReemplazar(e.target.checked)} />
             Reemplazar los que ya tienen archivo
           </label>
         </div>
@@ -492,7 +493,7 @@ export default function Migracion() {
                 {' '}Aprobados: <b>{aceptarTodo ? porRevisar.length : [...confirmados].filter(r => porRevisar.some(f => f.ruta === r)).length}</b> de {porRevisar.length}.
               </p>
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 6, fontWeight: 400 }}>
-                <input type="checkbox" checked={aceptarTodo} disabled={subiendo}
+                <input type="checkbox" data-ayuda="Marca para aprobar de golpe todas las sugerencias “revisar” y que se suban sin marcarlas una por una. Úsalo solo si el plan se ve bien; luego revisa cada ficha." checked={aceptarTodo} disabled={subiendo}
                   onChange={e => setAceptarTodo(e.target.checked)} />
                 Acepto todas las sugerencias de golpe (reviso después desde cada ficha)
               </label>
@@ -506,7 +507,7 @@ export default function Migracion() {
                   <tr key={i}>
                     <td>
                       {f.estado === 'revisar' && !subiendo && (
-                        <input type="checkbox" title="Aprobar esta sugerencia"
+                        <input type="checkbox" data-ayuda="Marca para aprobar esta sugerencia: el archivo se subirá al destino que dice la fila. Sin marcar, este archivo no se sube."
                           checked={aceptarTodo || confirmados.has(f.ruta)} disabled={aceptarTodo}
                           onChange={e => setConfirmados(s => {
                             const n = new Set(s); e.target.checked ? n.add(f.ruta) : n.delete(f.ruta); return n
@@ -530,6 +531,7 @@ export default function Migracion() {
                       {/* en los documentos de gasto se puede elegir a mano a cuál va */}
                       {f.gasto && !subiendo && (
                         <select value={f.id || ''} style={{ display: 'block', marginTop: 3, maxWidth: 420, fontSize: 11 }}
+                          data-ayuda="Elige a qué gasto exacto va este documento (fecha · monto · tipo · descripción). La lista son los gastos que calzan; lo que elijas cambia el destino en el plan."
                           onChange={e => setManual(m => ({ ...m, [f.ruta]: e.target.value }))}>
                           <option value="">— elegir el gasto —</option>
                           {(f.candidatos || []).map(g => (

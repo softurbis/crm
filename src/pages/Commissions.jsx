@@ -162,7 +162,7 @@ export default function Commissions() {
     const sol = g => (g.request_number ? 'SOL-' + g.request_number : 'GASTO') + ' · S/ ' + Number(g.amount || 0).toFixed(2) + ' · ' + (g.recipient || '') + ' · ' + String(g.issue_date || g.created_at || '').slice(0, 10)
     const d = await pedirDatos({ titulo: '🔗 LIGAR EL GASTO DE ESTA COMISIÓN', aceptar: 'Ligar',
       mensaje: (r.advisor?.code || '') + ' · ' + (r.sale?.lot ? r.sale.lot.mz + '-' + r.sale.lot.lt : '') + ' · comisión S/ ' + Number(r.amount || 0).toFixed(2),
-      campos: [{ clave: 'g', etiqueta: 'Gasto PAGO DE COMISIÓN', tipo: 'opcion', valor: r.gasto_id || '', opciones: [{ valor: '', etiqueta: '— Sin ligar —' }, ...libres.map(g => ({ valor: g.id, etiqueta: sol(g) }))] }] })
+      campos: [{ clave: 'g', etiqueta: 'Gasto PAGO DE COMISIÓN', tipo: 'opcion', valor: r.gasto_id || '', opciones: [{ valor: '', etiqueta: '— Sin ligar —' }, ...libres.map(g => ({ valor: g.id, etiqueta: sol(g) }))], ayudaMouse: 'Elige el gasto PAGO DE COMISIÓN con el que se paga esta comisión. Solo salen los que aún no están ligados; elige Sin ligar para soltarla.' }] })
     if (!d) return
     const { error } = await supabase.from('commissions').update({ gasto_id: d.g || null }).eq('id', r.id)
     if (error) { setMsg({ ok: false, t: 'ERROR: ' + error.message }); return }
@@ -215,8 +215,8 @@ export default function Commissions() {
         <div className="glass form-card u-mxw-n">
           <p><b>VENDEDORES / ASESORES</b> <span className="muted small">(no necesitan usuario del sistema, solo el nombre)</span></p>
           <form onSubmit={crearAsesor} className="form-grid">
-            <label>Codigo corto <input value={nCode} onChange={e => setNCode(e.target.value)} placeholder="EJ: JUAN" required /></label>
-            <label>Nombre completo <input value={nName} onChange={e => setNName(e.target.value)} placeholder="EJ: JUAN PEREZ RIOS" /></label>
+            <label>Codigo corto <input data-ayuda="Código corto del asesor, como lo reconoce el equipo (ej. JUAN). Es obligatorio, se guarda en mayúsculas y es lo que sale en la tabla de comisiones y en el filtro." value={nCode} onChange={e => setNCode(e.target.value)} placeholder="EJ: JUAN" required /></label>
+            <label>Nombre completo <input data-ayuda="Nombre completo del asesor (ej. JUAN PEREZ RIOS). Si lo dejas vacío se usa el código. Se guarda en mayúsculas." value={nName} onChange={e => setNName(e.target.value)} placeholder="EJ: JUAN PEREZ RIOS" /></label>
             <div style={{ alignSelf: 'end' }}><button className="btn-primary">+ Agregar asesor</button></div>
           </form>
           <div className="table-wrap">
@@ -226,8 +226,8 @@ export default function Commissions() {
                 {advisors.map(a => (
                   <tr key={a.id} style={a.active ? {} : { opacity: .45 }}>
                     {advEdit?.id === a.id ? (<>
-                      <td><input value={advEdit.code} onChange={e => setAdvEdit({ ...advEdit, code: e.target.value })} style={{ width: '7em' }} /></td>
-                      <td><input value={advEdit.full_name || ''} onChange={e => setAdvEdit({ ...advEdit, full_name: e.target.value })} /></td>
+                      <td><input data-ayuda="Corrige el código corto del asesor. Se guarda en mayúsculas al pulsar Guardar y cambia en todas sus comisiones." value={advEdit.code} onChange={e => setAdvEdit({ ...advEdit, code: e.target.value })} style={{ width: '7em' }} /></td>
+                      <td><input data-ayuda="Corrige el nombre completo del asesor. Se guarda en mayúsculas al pulsar Guardar." value={advEdit.full_name || ''} onChange={e => setAdvEdit({ ...advEdit, full_name: e.target.value })} /></td>
                       <td colSpan="2">
                         <button className="btn-primary" onClick={guardarAsesor}>Guardar</button>{' '}
                         <button className="btn-ghost" onClick={() => setAdvEdit(null)}>Cancelar</button>
@@ -257,13 +257,13 @@ export default function Commissions() {
       </div>
 
       <div className="toolbar">
-        <input className="search" placeholder="Buscar por lote, cliente, asesor o RH..." value={q} onChange={e => setQ(e.target.value)} />
-        <select value={fEst} onChange={e => setFEst(e.target.value)}>
+        <input data-ayuda="Busca por lote (ej. A-12), nombre del cliente, código del asesor o número de RH. Filtra la tabla y los totales de arriba." className="search" placeholder="Buscar por lote, cliente, asesor o RH..." value={q} onChange={e => setQ(e.target.value)} />
+        <select data-ayuda="Muestra todas las comisiones, solo las pendientes de pago o solo las pagadas. También cambia los totales de arriba." value={fEst} onChange={e => setFEst(e.target.value)}>
           <option value="todos">ESTADO: TODOS</option>
           <option value="pendiente">PENDIENTES</option>
           <option value="pagado">PAGADAS</option>
         </select>
-        <select value={fAdv} onChange={e => setFAdv(e.target.value)}>
+        <select data-ayuda="Muestra solo las comisiones de ese asesor (por su código). También cambia los totales de arriba." value={fAdv} onChange={e => setFAdv(e.target.value)}>
           <option value="todos">ASESOR: TODOS</option>
           {advisors.map(a => <option key={a.id} value={a.id}>{a.code}</option>)}
         </select>
@@ -283,7 +283,7 @@ export default function Commissions() {
                 <td>
                   {amtEdit?.id === r.id ? (
                     <span className="u-nw">
-                      <input type="number" step="0.01" value={amtEdit.amount} onChange={e => setAmtEdit({ ...amtEdit, amount: e.target.value })} style={{ width: '6.5em' }} />{' '}
+                      <input data-ayuda="Comisión del asesor por esta venta, en soles (ej. 500.00). Se guarda al pulsar ok, junto con la comisión Urbis." type="number" step="0.01" value={amtEdit.amount} onChange={e => setAmtEdit({ ...amtEdit, amount: e.target.value })} style={{ width: '6.5em' }} />{' '}
                       <button className="link-btn ok" onClick={guardarMonto}>ok</button>{' '}
                       <button className="link-btn" onClick={() => setAmtEdit(null)}>x</button>
                     </span>
@@ -294,7 +294,7 @@ export default function Commissions() {
                 </td>
                 <td>
                   {amtEdit?.id === r.id
-                    ? <input type="number" step="0.01" value={amtEdit.urbis} onChange={e => setAmtEdit({ ...amtEdit, urbis: e.target.value })} style={{ width: '6.5em' }} title="Comision Urbis" />
+                    ? <input type="number" step="0.01" value={amtEdit.urbis} onChange={e => setAmtEdit({ ...amtEdit, urbis: e.target.value })} style={{ width: '6.5em' }} data-ayuda="Comisión que le toca a Urbis por esta venta, en soles. Se guarda al pulsar ok, junto con la del asesor." />
                     : soles(r.urbis_amount || 0)}
                 </td>
                 <td>{r.status === 'pagado' ? <span className="st-chip st-ok">PAGADA</span> : <span className="st-chip st-per">PENDIENTE</span>}</td>
@@ -303,7 +303,7 @@ export default function Commissions() {
                     {r.rh_number}{' '}
                     {r.rh_url
                       ? <a href={r.rh_url} target="_blank" rel="noreferrer">VER</a>
-                      : canPay && <label className="upload-btn warn">subir archivo
+                      : canPay && <label data-ayuda="Sube la foto o el PDF del recibo por honorarios (RH) de esta comisión ya pagada. Queda guardado y en su lugar aparece VER para abrirlo." className="upload-btn warn">subir archivo
                           <input type="file" accept="image/*,.pdf" hidden onChange={async e => {
                             const f = e.target.files[0]; if (!f) return
                             try {
@@ -384,7 +384,7 @@ export default function Commissions() {
                   <p><b>&#128206; ESTE MISMO RH CUBRE TAMBIEN:</b> <span className="muted small">(marca las otras comisiones pendientes de {pay.advisor?.code} que entran en este recibo)</span></p>
                   {otras.map(o => (
                     <label key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 400, margin: '2px 0' }}>
-                      <input type="checkbox" checked={payExtra.includes(o.id)}
+                      <input data-ayuda="Márcala si este mismo RH también paga esta comisión. Al confirmar, todas las marcadas quedan pagadas con el mismo número de RH, la misma fecha y el mismo archivo." type="checkbox" checked={payExtra.includes(o.id)}
                         onChange={e => setPayExtra(ids => e.target.checked ? [...ids, o.id] : ids.filter(x => x !== o.id))} />
                       Lote {o.sale?.lot?.mz}-{o.sale?.lot?.lt} — {o.sale?.client?.full_name || '-'} — <b>{soles(o.amount)}</b>
                     </label>
@@ -394,10 +394,10 @@ export default function Commissions() {
               )
             })()}
             <div className="form-grid">
-              <label>N de RH (recibo por honorarios) <input value={rhNum} onChange={e => setRhNum(e.target.value)} placeholder="E001-123" required /></label>
-              <label>Fecha de pago <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} required /></label>
+              <label>N de RH (recibo por honorarios) <input data-ayuda="Número del recibo por honorarios que emitió el asesor (ej. E001-123). Es obligatorio, se guarda en mayúsculas y luego sirve para buscar la comisión." value={rhNum} onChange={e => setRhNum(e.target.value)} placeholder="E001-123" required /></label>
+              <label>Fecha de pago <input data-ayuda="Día en que se le pagó la comisión al asesor. Queda como fecha de pago debajo del número de RH." type="date" value={payDate} onChange={e => setPayDate(e.target.value)} required /></label>
               <label className="span2">Archivo del RH (foto o PDF, recomendado)
-                <input type="file" accept="image/*,.pdf" onChange={e => setRhFile(e.target.files[0] || null)} />
+                <input data-ayuda="Foto o PDF del recibo por honorarios (recomendado). Se sube al confirmar el pago y luego se abre con VER en la columna RH." type="file" accept="image/*,.pdf" onChange={e => setRhFile(e.target.files[0] || null)} />
               </label>
             </div>
             <button className="btn-primary" disabled={busy}>{busy ? 'Guardando...' : payExtra.length > 0 ? 'Confirmar pago de ' + (payExtra.length + 1) + ' comisiones con este RH' : 'Confirmar pago de comision'}</button>
@@ -414,8 +414,8 @@ export default function Commissions() {
             </div>
             <p className="muted">{addSale.client?.full_name} | Venta: {soles(addSale.total_sale_price)} | Asesor: {addSale.advisor?.code || 'SIN ASESOR'}</p>
             <div className="form-grid">
-              <label>Comision del asesor S/ <input type="number" step="0.01" min="0" value={addMonto} onChange={e => setAddMonto(e.target.value)} required autoFocus /></label>
-              <label>Comision Urbis S/ <input type="number" step="0.01" min="0" value={addUrbis} onChange={e => setAddUrbis(e.target.value)} placeholder="0.00" /></label>
+              <label>Comision del asesor S/ <input data-ayuda="Comisión que le corresponde al asesor por esta venta, en soles (ej. 500). Queda registrada como pendiente de pago." type="number" step="0.01" min="0" value={addMonto} onChange={e => setAddMonto(e.target.value)} required autoFocus /></label>
+              <label>Comision Urbis S/ <input data-ayuda="Comisión que le toca a Urbis por esta venta, en soles. Opcional: vacío cuenta como 0." type="number" step="0.01" min="0" value={addUrbis} onChange={e => setAddUrbis(e.target.value)} placeholder="0.00" /></label>
             </div>
             <button className="btn-primary">Registrar comision pendiente</button>
           </form>

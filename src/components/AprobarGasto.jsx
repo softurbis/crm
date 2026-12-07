@@ -172,6 +172,7 @@ export default function AprobarGasto({ gasto: g, proyecto, profile, firmaUrl, mo
             {!envio ? (
               <label className="u-mt-10">Tu contraseña, para confirmar que eres tú
                 <input className="u-tt-n" type="password" autoComplete="current-password" value={pass}
+                  data-ayuda="Escribe la contraseña con la que entras al panel. Confirma que eres tú; después te llega un código al celular para terminar de firmar."
                   onChange={e => setPass(e.target.value)} autoFocus />
               </label>
             ) : (
@@ -180,6 +181,7 @@ export default function AprobarGasto({ gasto: g, proyecto, profile, firmaUrl, mo
                   📲 Te mandamos un código al celular {envio.destino ? <b>{envio.destino}</b> : ''}. Escríbelo aquí:
                 </p>
                 <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={codigo} autoFocus
+                  data-ayuda="Escribe el código de 6 dígitos que te llegó al celular (Telegram o WhatsApp). Vence en unos minutos; si venció, usa Reenviar."
                   onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))}
                   placeholder="000000"
                   style={{ fontSize: 30, letterSpacing: 8, textAlign: 'center', width: '100%', fontVariantNumeric: 'tabular-nums' }} />
@@ -209,7 +211,8 @@ export default function AprobarGasto({ gasto: g, proyecto, profile, firmaUrl, mo
         ) : (
           <div className="u-mt-14">
             <label>Motivo del rechazo
-              <textarea className="u-tt-n" rows="3" value={rechazo} onChange={e => setRechazo(e.target.value)} autoFocus placeholder="Ej: el monto no coincide con la cotización; falta el detalle de gastos…" />
+              <textarea className="u-tt-n" rows="3" value={rechazo} onChange={e => setRechazo(e.target.value)} autoFocus
+                data-ayuda="Explica por qué rechazas la solicitud (mínimo 5 letras). Quien pidió el gasto lo lee para corregirla y volver a enviarla." placeholder="Ej: el monto no coincide con la cotización; falta el detalle de gastos…" />
             </label>
             {err && <p className="error">{err}</p>}
             <div className="u-d-f u-g-8 u-mt-10 u-fwr">

@@ -106,12 +106,12 @@ export default function ResultadosCanal() {
       <div className="page-head u-d-f u-jc-sb u-ai-c u-fwr u-g-10">
         <h1>Resultado por canal</h1>
         <div className="u-d-f u-g-8 u-ai-c u-fwr">
-          <select value={proy} onChange={e => setProy(e.target.value)}>
+          <select data-ayuda="Calcula los resultados de un solo proyecto o de todos juntos. También filtra la lista de gastos de publicidad que aún no tienen canal." value={proy} onChange={e => setProy(e.target.value)}>
             <option value="">Todos los proyectos</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <input type="date" value={desde} onChange={e => setDesde(e.target.value)} title="Desde (vacío = desde el primer lead)" />
-          <input type="date" value={hasta} onChange={e => setHasta(e.target.value)} title="Hasta" />
+          <input type="date" value={desde} onChange={e => setDesde(e.target.value)} data-ayuda="Desde qué fecha se cuentan leads, visitas, ventas y gasto por canal y campaña. Vacío = desde el primer lead." />
+          <input type="date" value={hasta} onChange={e => setHasta(e.target.value)} data-ayuda="Hasta qué fecha se cuentan los resultados. Vacío = sin límite, hasta hoy." />
           {(desde || hasta) && <button className="link-btn" onClick={() => { setDesde(''); setHasta('') }}>desde el primer lead</button>}
           {filas?.length > 0 && <button className="btn" onClick={excel}>📥 Excel</button>}
         </div>
@@ -135,9 +135,9 @@ export default function ResultadosCanal() {
                     <td className="small">{projects.find(p => p.id === g.project_id)?.name || '—'}</td>
                     <td className="small">{g.description || g.detail}{g.recipient && <div className="muted">{g.recipient}</div>}</td>
                     <td className="u-nw">{soles(g.amount)}</td>
-                    <td>{puedeMarcar ? <select value="" onChange={e => marcar(g, 'canal', e.target.value)}><option value="">— elegir —</option>{CANALES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select> : '—'}</td>
+                    <td>{puedeMarcar ? <select data-ayuda="Elige de qué canal fue este gasto (anuncio, volanteo, radio…). Se guarda al elegirlo, sale de esta lista y pasa a sumar al gasto y al costo por lead de ese canal." value="" onChange={e => marcar(g, 'canal', e.target.value)}><option value="">— elegir —</option>{CANALES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select> : '—'}</td>
                     <td>{puedeMarcar && campanas.filter(c => !g.project_id || c.project_id === g.project_id).length > 0
-                      ? <select value="" onChange={e => marcar(g, 'campaign_id', e.target.value)}><option value="">— elegir —</option>{campanas.filter(c => !g.project_id || c.project_id === g.project_id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select> : '—'}</td>
+                      ? <select data-ayuda="Elige a qué campaña pertenece este gasto (solo salen las de su proyecto). Se guarda al elegirla, sale de esta lista y suma al gasto y al costo por lead de esa campaña." value="" onChange={e => marcar(g, 'campaign_id', e.target.value)}><option value="">— elegir —</option>{campanas.filter(c => !g.project_id || c.project_id === g.project_id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select> : '—'}</td>
                   </tr>
                 ))}</tbody>
               </table>

@@ -189,6 +189,7 @@ function Bloqueo({ nombre, onAbierta }) {
           Pasaron 30 minutos sin usar el panel. Escribe tu PIN para seguir.
         </p>
         <input type="password" inputMode="numeric" autoComplete="off" autoFocus value={pin}
+          data-ayuda="Escribe tu PIN de desbloqueo (4 a 6 números) para seguir donde estabas. Con varios intentos fallidos se cierra la sesión y tendrás que entrar con tu contraseña."
           onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
           placeholder="PIN" style={{ textAlign: 'center', fontSize: 24, letterSpacing: 8 }} />
         {err && <p className="error u-m0">{err}</p>}

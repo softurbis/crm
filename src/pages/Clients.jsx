@@ -13,15 +13,20 @@ import EstadoCuentaDownload from '../components/EstadoCuentaDownload'
 import { cuotaVencida } from '../lib/lotes'
 
 // 'phone' se maneja aparte (abajo): son 2 celulares, cada uno con nota y check de bot.
+// [campo, etiqueta, ayuda al pasar el mouse]
 const CAMPOS = [
-  ['doc_number', 'DNI / Documento'], ['full_name', 'Nombres completos'],
-  ['address', 'Direccion'], ['district', 'Distrito'],
-  ['province', 'Provincia'], ['department', 'Departamento'], ['civil_status', 'Estado civil'],
+  ['doc_number', 'DNI / Documento', 'Escribe el número del documento (DNI: 8 dígitos). Es obligatorio e identifica al cliente en todo el sistema; si subes el DNI, la IA lo llena sola.'],
+  ['full_name', 'Nombres completos', 'Escribe nombres y apellidos completos tal como figuran en el DNI. Se guarda en mayúsculas y sale así en el contrato y el estado de cuenta.'],
+  ['address', 'Direccion', 'Escribe el domicilio del cliente (calle o AA.HH., manzana y lote). Sale impreso en el contrato como su dirección legal.'],
+  ['district', 'Distrito', 'Escribe el distrito del domicilio (ej. Callería, Yarinacocha, Manantay). Completa la dirección que sale en el contrato.'],
+  ['province', 'Provincia', 'Escribe la provincia del domicilio (ej. Coronel Portillo). Completa la dirección que sale en el contrato.'],
+  ['department', 'Departamento', 'Escribe el departamento del domicilio (ej. Ucayali). Completa la dirección que sale en el contrato.'],
+  ['civil_status', 'Estado civil', 'Escribe el estado civil según el DNI (ej. SOLTERO(A), CASADO(A), CONVIVIENTE). Sale impreso en el contrato.'],
 ]
 // [campo del numero, campo de la nota, campo del check de bot, etiqueta]
 const CELULARES = [
-  ['phone', 'phone_note', 'phone_bot', 'Celular principal'],
-  ['phone2', 'phone2_note', 'phone2_bot', 'Celular 2 (opcional)'],
+  ['phone', 'phone_note', 'phone_bot', 'Celular principal', 'Escribe el celular principal (9 dígitos, ej. 961234567). Si tiene menos de 9 dígitos queda como inválido y el bot de WhatsApp no le escribe.'],
+  ['phone2', 'phone2_note', 'phone2_bot', 'Celular 2 (opcional)', 'Opcional: otro celular de contacto (9 dígitos). Solo recibe mensajes del bot si marcas «usa el bot» a su lado.'],
 ]
 const soles = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })
 
@@ -265,8 +270,10 @@ export default function Clients() {
 
       <div className="filtros">
         <input className="search fx-search" placeholder="Buscar por nombre, DNI, celular o lote (G-7)..."
-          value={q} onChange={e => setQ(e.target.value)} />
-        <select className={`fx-sel ${fproj !== 'todos' ? 'on' : ''}`} value={fproj} onChange={e => setFproj(e.target.value)}>
+          value={q} onChange={e => setQ(e.target.value)}
+          data-ayuda="Filtra la lista por nombre, número de documento, celular principal o lote del cliente (se acepta G7, G-7 o «mz g lt 7»)." />
+        <select className={`fx-sel ${fproj !== 'todos' ? 'on' : ''}`} value={fproj} onChange={e => setFproj(e.target.value)}
+          data-ayuda="Muestra solo los clientes que tienen una venta en el proyecto elegido; en la columna Lotes se ven solo los de ese proyecto. «Todos» quita el filtro.">
           <option value="todos">🏗️ Proyecto: todos</option>
           {allProjects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
@@ -380,12 +387,15 @@ export default function Clients() {
                 {!readOnly && (dosPartes ? (
                   <div className="form-grid u-m-600">
                     <input className="u-tt-n" value={form.dni_front_note || ''} placeholder="nota / comentario del frente"
+                      data-ayuda="Opcional: un comentario sobre la foto del frente del DNI (ej. «borrosa», «DNI vencido»). Se guarda en la ficha del cliente."
                       onChange={e => setForm(f => ({ ...f, dni_front_note: e.target.value }))} />
                     <input className="u-tt-n" value={form.dni_back_note || ''} placeholder="nota / comentario del reverso"
+                      data-ayuda="Opcional: un comentario sobre la foto del reverso del DNI (ej. «falta la dirección»). Se guarda en la ficha del cliente."
                       onChange={e => setForm(f => ({ ...f, dni_back_note: e.target.value }))} />
                   </div>
                 ) : (
                   <input className="u-tt-n u-mt-6" value={form.dni_note || ''} placeholder="nota / comentario del documento"
+                    data-ayuda="Opcional: un comentario sobre el documento subido (ej. «DNI vencido», «es carné de extranjería»). Se guarda en la ficha del cliente."
                     onChange={e => setForm(f => ({ ...f, dni_note: e.target.value }))} />
                 ))}
                 <AvisoLecturaDni estado={dniIA.estado} />
@@ -397,35 +407,38 @@ export default function Clients() {
                 )}
               </div>
               <label>Tipo de documento
-                <select value={docType} onChange={e => setDocType(e.target.value)}>
+                <select value={docType} onChange={e => setDocType(e.target.value)}
+                  data-ayuda="Elige el documento de identidad: DNI (peruano, 8 dígitos), carné de extranjería, pasaporte o RUC. Sale impreso en el contrato junto al número.">
                   <option value="DNI">DNI</option>
                   <option value="CE">CARNET DE EXTRANJERIA</option>
                   <option value="PASAPORTE">PASAPORTE</option>
                   <option value="RUC">RUC</option>
                 </select>
               </label>
-              {CAMPOS.map(([k, label]) => (
+              {CAMPOS.map(([k, label, ayuda]) => (
                 <label key={k} className={k === 'full_name' || k === 'address' ? 'span2' : ''}>
                   {label}
-                  <input value={form[k] || ''} required={['doc_number', 'full_name'].includes(k)} disabled={readOnly}
+                  <input value={form[k] || ''} required={['doc_number', 'full_name'].includes(k)} disabled={readOnly} data-ayuda={ayuda}
                     onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
                 </label>
               ))}
               {/* 2 celulares: cada uno con su comentario y su check de "lo usa el bot" */}
               <div className="span2" style={{ border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, padding: '8px 10px' }}>
                 <span className="muted small">CELULARES — marca cual(es) usa el bot de WhatsApp para cobranza. Un numero sin marcar (o invalido) no recibe nada del bot.</span>
-                {CELULARES.map(([kp, kn, kb, label]) => (
+                {CELULARES.map(([kp, kn, kb, label, ayuda]) => (
                   <div key={kp} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 8 }}>
                     <label style={{ flex: '0 1 150px' }}>{label}
-                      <input value={form[kp] || ''} disabled={readOnly}
+                      <input value={form[kp] || ''} disabled={readOnly} data-ayuda={ayuda}
                         onChange={e => setForm(f => ({ ...f, [kp]: e.target.value }))} />
                     </label>
                     <label style={{ flex: '1 1 200px' }}>Comentario
                       <input className="u-tt-n" value={form[kn] || ''} disabled={readOnly} placeholder="ej: es el celular de la esposa"
+                        data-ayuda="Opcional: de quién es este número o cuándo llamar (ej. «es el celular de la esposa»). Es solo una nota interna."
                         onChange={e => setForm(f => ({ ...f, [kn]: e.target.value }))} />
                     </label>
                     <label style={{ flex: '0 0 auto', display: 'flex', gap: 4, alignItems: 'center', cursor: 'pointer', paddingBottom: 7, whiteSpace: 'nowrap' }}>
                       <input type="checkbox" checked={!!form[kb]} disabled={readOnly}
+                        data-ayuda="Márcalo para que el bot de WhatsApp de cobranza use este número. Si no está marcado (o el número es inválido), no recibe mensajes del bot."
                         onChange={e => setForm(f => ({ ...f, [kb]: e.target.checked }))} /> usa el bot
                     </label>
                   </div>
@@ -446,7 +459,8 @@ export default function Clients() {
           <div className="glass modal print-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-head no-print">
               <h2>Estado de cuenta</h2>
-              <select aria-label="Ventas a incluir en el PDF" value={ctaVenta} onChange={e => setCtaVenta(e.target.value)}>
+              <select aria-label="Ventas a incluir en el PDF" value={ctaVenta} onChange={e => setCtaVenta(e.target.value)}
+                data-ayuda="Elige qué ventas entran en el PDF del estado de cuenta: todas las del cliente o solo la de un lote (proyecto, manzana y lote).">
                 <option value="">Todas las ventas</option>
                 {(ctaData?.ventas || []).map(v => <option key={v.id} value={v.id}>{nombreProyFull(v.lot?.project_id)} · Mz {v.lot?.mz} Lt {v.lot?.lt}</option>)}
               </select>

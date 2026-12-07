@@ -108,7 +108,7 @@ export default function Comprobantes() {
       </div>
 
       <div className="toolbar">
-        <input className="search" placeholder="Buscar por número, cliente, documento o lote…" value={q} onChange={e => setQ(e.target.value)} />
+        <input className="search" placeholder="Buscar por número, cliente, documento o lote…" data-ayuda="Busca comprobantes por serie y número (B001-5), nombre del cliente, su DNI o RUC, fecha de emisión o lote (G-7). Con varias palabras salen los que tienen todas." value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <div className="chips">
         {FILTROS.map(([k, t]) => (

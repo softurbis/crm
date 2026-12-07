@@ -71,6 +71,7 @@ export default function FirmarCarta({ c, profile, onHecho }) {
       {!envio ? (
         <label>Tu contraseña, para confirmar que eres tú
           <input className="u-tt-n" type="password" autoComplete="current-password" value={pass}
+            data-ayuda="Escribe tu contraseña del panel para confirmar que eres tú. Si es correcta, te llega un código al celular para terminar de firmar."
             onChange={e => setPass(e.target.value)} />
         </label>
       ) : (
@@ -79,6 +80,7 @@ export default function FirmarCarta({ c, profile, onHecho }) {
             📲 Te mandamos un código al celular {envio.destino ? <b>{envio.destino}</b> : ''}. Escríbelo aquí:
           </p>
           <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={codigo} autoFocus
+            data-ayuda="Escribe el código de 6 dígitos que te llegó al celular. Al confirmarlo, la carta queda firmada con tu firma registrada y ya no se puede cambiar."
             onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="000000"
             style={{ fontSize: 30, letterSpacing: 8, textAlign: 'center', width: '100%', fontVariantNumeric: 'tabular-nums' }} />
           <p className="muted small u-tt-n u-mt-4">

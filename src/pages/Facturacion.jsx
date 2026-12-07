@@ -149,10 +149,10 @@ export default function Facturacion() {
             {atajos.map(([t, d, h]) => <button key={t} className={`chip ${exp.desde === d && exp.hasta === h ? 'on' : ''}`} onClick={() => setExp({ desde: d, hasta: h })}>{t}</button>)}
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label>Desde<input type="date" value={exp.desde} max={exp.hasta || hoy} onChange={e => setExp(x => ({ ...x, desde: e.target.value }))} /></label>
-            <label>Hasta<input type="date" value={exp.hasta} min={exp.desde || undefined} max={hoy} onChange={e => setExp(x => ({ ...x, hasta: e.target.value }))} /></label>
+            <label>Desde<input type="date" data-ayuda="Primer día de los pagos que entran al Excel (por fecha del pago). Vacío: desde el primer pago." value={exp.desde} max={exp.hasta || hoy} onChange={e => setExp(x => ({ ...x, desde: e.target.value }))} /></label>
+            <label>Hasta<input type="date" data-ayuda="Último día de los pagos que entran al Excel. Vacío: hasta hoy." value={exp.hasta} min={exp.desde || undefined} max={hoy} onChange={e => setExp(x => ({ ...x, hasta: e.target.value }))} /></label>
             {proyectos.length > 1 && (
-              <label>Proyecto<select value={proy} onChange={e => setProy(e.target.value)}>
+              <label>Proyecto<select value={proy} onChange={e => setProy(e.target.value)} data-ayuda="Elige de qué proyecto salen los pagos del Excel, o todos los tuyos juntos. También filtra la lista de abajo.">
                 <option value="todos">Todos los proyectos</option>
                 {proyectos.map(p => <option key={p} value={p}>{p}</option>)}
               </select></label>
@@ -179,12 +179,12 @@ export default function Facturacion() {
         <button className={`chip ${vista === 'pendientes' ? 'on' : ''}`} onClick={() => setVista('pendientes')}>⏳ Pendientes{vista === 'pendientes' && filas ? ' (' + totalPend + ')' : ''}</button>
         <button className={`chip ${vista === 'mes' ? 'on' : ''}`} onClick={() => setVista('mes')}>📅 Todos los pagos del mes</button>
         {vista === 'mes' && (
-          <select value={mes} onChange={e => setMes(e.target.value)}>
+          <select value={mes} onChange={e => setMes(e.target.value)} data-ayuda="Mes del que se listan todos los pagos, tengan o no su boleta o factura.">
             {meses.map(m => <option key={m} value={m}>{m.slice(5, 7)}/{m.slice(0, 4)}</option>)}
           </select>
         )}
         {proyectos.length > 1 && (
-          <select value={proy} onChange={e => setProy(e.target.value)}>
+          <select value={proy} onChange={e => setProy(e.target.value)} data-ayuda="Muestra solo los pagos de un proyecto, o de todos tus proyectos juntos.">
             <option value="todos">Todos los proyectos</option>
             {proyectos.map(p => <option key={p} value={p}>{p}</option>)}
           </select>
@@ -221,14 +221,14 @@ export default function Facturacion() {
                       <button className="link-btn" onClick={() => setVerDoc({ url: g.comprobante.receipt_url, titulo: 'Comprobante · ' + (g.comprobante.receipt_note || fechaPe(g.r.date)) })}>VER</button>
                       {g.comprobante.receipt_note && <span className="muted small"> {g.comprobante.receipt_note}</span>}
                       {' '}<ChipLectura l={lecturas.porUrl[g.comprobante.receipt_url]} puedeRevisar onCambio={lecturas.recargar} />
-                      {g.esMio && <label className="link-btn small u-ml-6">cambiar
+                      {g.esMio && <label className="link-btn small u-ml-6" data-ayuda="Reemplaza la boleta o factura que subiste por otra imagen o PDF. La IA la vuelve a leer.">cambiar
                         <input type="file" accept="image/*,.pdf" hidden onChange={e => e.target.files[0] && subir(g, e.target.files[0])} /></label>}
                     </>) : g.electronico ? (
                       g.electronico.ce_pdf
                         ? <button className="link-btn" onClick={() => setVerDoc({ url: g.electronico.ce_pdf, titulo: g.electronico.ce_serie + '-' + (g.electronico.ce_numero || '') })}>{g.electronico.ce_serie}-{g.electronico.ce_numero || '…'}</button>
                         : <span className="muted small">{g.electronico.ce_serie} en proceso</span>
                     ) : g.noAplica ? <span className="muted small">no aplica</span>
-                      : <label className={'upload-btn ' + (subiendo === g.key ? '' : 'warn')}>{subiendo === g.key ? 'Subiendo…' : '⬆ Subir'}
+                      : <label className={'upload-btn ' + (subiendo === g.key ? '' : 'warn')} data-ayuda="Sube la foto o PDF de la boleta o factura de este pago (una por pago). La IA la lee y su número queda como nota del comprobante.">{subiendo === g.key ? 'Subiendo…' : '⬆ Subir'}
                           <input type="file" accept="image/*,.pdf" hidden disabled={!!subiendo} onChange={e => e.target.files[0] && subir(g, e.target.files[0])} /></label>}
                   </td>
                 </tr>

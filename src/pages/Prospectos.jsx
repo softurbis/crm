@@ -273,25 +273,25 @@ export default function Prospectos() {
 
       <div className="pv-ctrl glass">
         <label style={{ flex: '1 1 220px' }}>Buscar
-          <input className="u-w-100" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Nombre o celular" />
+          <input data-ayuda="Escribe parte del nombre o del celular. Si escribes solo números (3 o más) busca en el celular y en el otro celular; si no, busca en el nombre. Busca solo al dejar de escribir." className="u-w-100" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Nombre o celular" />
         </label>
         {projects.length > 1 && (
           <label>Proyecto
-            <select style={{ width: 170 }} value={fProy} onChange={e => setFProy(e.target.value)}>
+            <select data-ayuda="Muestra solo los prospectos de ese proyecto, incluidos los que lo tienen en “También le interesa”. “Todos” quita el filtro. El Excel también sale con este filtro." style={{ width: 170 }} value={fProy} onChange={e => setFProy(e.target.value)}>
               <option value="">Todos</option>
               {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
         )}
         <label>Temperatura
-          <select value={fTemp} onChange={e => setFTemp(e.target.value)}>
+          <select data-ayuda="Filtra por qué tan interesado está el prospecto: frío, tibio o caliente. “Todas” muestra todos, incluso los que no tienen temperatura puesta." value={fTemp} onChange={e => setFTemp(e.target.value)}>
             <option value="">Todas</option>
             {TEMPS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select>
         </label>
         {!esVendedor && (
           <label>Vendedor
-            <select style={{ width: 190 }} value={fVend} onChange={e => setFVend(e.target.value)}>
+            <select data-ayuda="Muestra solo los prospectos asignados a ese vendedor (entre paréntesis, cuántos lleva en seguimiento). “Sin vendedor” muestra los que faltan repartir." style={{ width: 190 }} value={fVend} onChange={e => setFVend(e.target.value)}>
               <option value="">Todos</option>
               <option value="ninguno">— Sin vendedor —</option>
               {vendedores.map(v => <option key={v.id} value={v.id}>{v.usuario || v.full_name} ({v.abiertos})</option>)}
@@ -303,7 +303,7 @@ export default function Prospectos() {
       {esJefe && marcados.length > 0 && (
         <div className="glass pr-repartir">
           <b>{marcados.length} {marcados.length === 1 ? 'marcado' : 'marcados'}</b>
-          <select value={darA} onChange={e => setDarA(e.target.value)}>
+          <select data-ayuda="Elige a qué vendedor pasarle los prospectos marcados y pulsa Asignar. “Dejar sin vendedor” se los quita. “Lleva” es cuántos tiene en seguimiento ahora." value={darA} onChange={e => setDarA(e.target.value)}>
             <option value="">Asignar a…</option>
             {vendedores.map(v => <option key={v.id} value={v.id}>{v.usuario || v.full_name}{v.profile_id ? '' : ' (sin usuario)'} · lleva {v.abiertos}</option>)}
             <option value="ninguno">— Dejar sin vendedor —</option>
@@ -330,7 +330,7 @@ export default function Prospectos() {
               const a = alerta(l, hoy)
               return (
                 <div key={l.id} role="button" tabIndex={0} className={'glass pr-card' + (marcados.includes(l.id) ? ' marcado' : '')} style={{ '--ec': EST[l.status]?.c }} onClick={() => setAbierto(l.id)}>
-                  {esJefe && <input type="checkbox" className="pr-card-chk" checked={marcados.includes(l.id)} title="Marcar para asignar" onClick={e => e.stopPropagation()}
+                  {esJefe && <input type="checkbox" className="pr-card-chk" checked={marcados.includes(l.id)} data-ayuda="Márcalo para asignarlo a un vendedor junto con los demás marcados; arriba aparece la barra para elegir a quién." onClick={e => e.stopPropagation()}
                     onChange={e => setMarcados(m => e.target.checked ? [...m, l.id] : m.filter(x => x !== l.id))} />}
                   <span className="pr-card-n">{l.full_name}{!l.nombre_confirmado && <span className="muted small" title="Nombre de WhatsApp, falta confirmar el real"> (WhatsApp)</span>}</span>
                   <span className="pr-card-e">{EST[l.status]?.t}{l.temperature && l.temperature !== 'frio' ? ' · ' + TEMP[l.temperature].t : ''}{l.intentos_sin_respuesta > 0 ? ' · 📵×' + l.intentos_sin_respuesta : ''}{!l.filtrado_at && !l.assigned_to && !esVendedor ? ' · 🧹' : ''}</span>
@@ -346,7 +346,7 @@ export default function Prospectos() {
           <div className="glass table-wrap">
             <table>
               <thead><tr>
-                {esJefe && <th style={{ width: 28 }}><input type="checkbox" checked={todosMarcados} title="Marcar todos los de la lista"
+                {esJefe && <th style={{ width: 28 }}><input type="checkbox" checked={todosMarcados} data-ayuda="Marca o desmarca todos los prospectos que se ven en la lista, para asignarlos de una vez a un vendedor."
                   onChange={e => setMarcados(e.target.checked ? filas.map(l => l.id) : [])} /></th>}
                 <th>Prospecto</th><th>Celular</th><th>Proyecto</th><th>Estado</th><th>Siguiente paso</th><th>Último contacto</th>
                 {!esVendedor && <th>Vendedor</th>}
@@ -356,7 +356,7 @@ export default function Prospectos() {
                   const a = alerta(l, hoy)
                   return (
                     <tr key={l.id} className="pr-fila" onClick={() => setAbierto(l.id)}>
-                      {esJefe && <td onClick={e => e.stopPropagation()}><input type="checkbox" checked={marcados.includes(l.id)}
+                      {esJefe && <td onClick={e => e.stopPropagation()}><input data-ayuda="Márcalo para asignarlo a un vendedor junto con los demás marcados; arriba aparece la barra para elegir a quién." type="checkbox" checked={marcados.includes(l.id)}
                         onChange={e => setMarcados(m => e.target.checked ? [...m, l.id] : m.filter(x => x !== l.id))} /></td>}
                       <td><b>{l.full_name}</b>{!l.nombre_confirmado && <span className="muted small" title="Nombre de WhatsApp, falta confirmar el real"> (WhatsApp)</span>}
                         {(l.intentos_sin_respuesta > 0 || (!l.filtrado_at && !l.assigned_to && !esVendedor)) && <div className="small">{l.intentos_sin_respuesta > 0 && <span style={{ color: '#ff8e7a' }}>📵 {l.intentos_sin_respuesta} sin respuesta </span>}{!l.filtrado_at && !l.assigned_to && !esVendedor && <span className="muted">🧹 por filtrar</span>}</div>}
@@ -431,24 +431,24 @@ function Nuevo({ datos, projects, vendedores, esVendedor, onCerrar, onListo }) {
       <form className="glass modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()} onSubmit={guardar}>
         <div className="modal-head"><h2>Nuevo prospecto</h2><button type="button" className="btn-ghost" onClick={onCerrar}>✕</button></div>
         <div className="form-grid">
-          <label>Nombre <input value={f.nombre || ''} onChange={e => set('nombre', e.target.value)} required autoFocus /></label>
-          <label>Celular <input inputMode="numeric" value={f.phone || ''} onChange={e => set('phone', e.target.value)} placeholder="9 dígitos" required /></label>
-          <label>Otro celular (opcional) <input inputMode="numeric" value={f.phone2 || ''} onChange={e => set('phone2', e.target.value)} /></label>
+          <label>Nombre <input data-ayuda="Nombre y apellido del prospecto (obligatorio). Es como aparecerá en la lista y en su ficha." value={f.nombre || ''} onChange={e => set('nombre', e.target.value)} required autoFocus /></label>
+          <label>Celular <input data-ayuda="Su celular de 9 dígitos, sin +51 (obligatorio). Si ese número ya está en el sistema, te abre la ficha que ya existe o te dice qué vendedor lo atiende." inputMode="numeric" value={f.phone || ''} onChange={e => set('phone', e.target.value)} placeholder="9 dígitos" required /></label>
+          <label>Otro celular (opcional) <input data-ayuda="Opcional: un segundo número del prospecto (9 dígitos). La búsqueda también lo encuentra por este número." inputMode="numeric" value={f.phone2 || ''} onChange={e => set('phone2', e.target.value)} /></label>
           <label>Proyecto
-            <select value={f.project_id || ''} onChange={e => set('project_id', e.target.value)}>
+            <select data-ayuda="El proyecto que le interesa. Deja “Aún no sabe” si todavía no lo decide; puedes cambiarlo después en su ficha." value={f.project_id || ''} onChange={e => set('project_id', e.target.value)}>
               <option value="">— Aún no sabe —</option>
               {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
           <label>¿De dónde salió?
-            <select value={f.source} onChange={e => set('source', e.target.value)}>
+            <select data-ayuda="Por dónde llegó el prospecto (anuncio, letrero, referido, feria, vino a la oficina…). Sirve para medir qué canal trae más clientes." value={f.source} onChange={e => set('source', e.target.value)}>
               {ORIGENES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
           </label>
-          <label>Qué le interesa <input value={f.interes || ''} onChange={e => set('interes', e.target.value)} placeholder="Lote en esquina, hasta S/ 300 al mes…" /></label>
+          <label>Qué le interesa <input data-ayuda="Qué busca el prospecto: tipo de lote, ubicación, cuánto puede pagar al mes. Se ve debajo de su nombre en la lista." value={f.interes || ''} onChange={e => set('interes', e.target.value)} placeholder="Lote en esquina, hasta S/ 300 al mes…" /></label>
           {!esVendedor && (
             <label>Vendedor
-              <select value={f.vendedor || ''} onChange={e => set('vendedor', e.target.value)}>
+              <select data-ayuda="A qué vendedor se le asigna desde ya. Si lo dejas “Sin vendedor por ahora”, queda en la lista para repartirlo después." value={f.vendedor || ''} onChange={e => set('vendedor', e.target.value)}>
                 <option value="">— Sin vendedor por ahora —</option>
                 {vendedores.map(v => <option key={v.id} value={v.id}>{v.usuario || v.full_name}</option>)}
               </select>
@@ -456,7 +456,7 @@ function Nuevo({ datos, projects, vendedores, esVendedor, onCerrar, onListo }) {
           )}
         </div>
         <label style={{ display: 'block', marginTop: '.9rem' }}>Primera nota (opcional)
-          <textarea className="u-w-100 u-tt-n" rows={2} value={f.nota || ''} onChange={e => set('nota', e.target.value)} />
+          <textarea data-ayuda="Opcional: lo que conversaste o lo que quedó pendiente. Se guarda como la primera nota de su historial." className="u-w-100 u-tt-n" rows={2} value={f.nota || ''} onChange={e => set('nota', e.target.value)} />
         </label>
         {aviso && <p className="error u-tt-n">{aviso}</p>}
         <div style={{ display: 'flex', gap: 8, marginTop: '1rem' }}>
@@ -521,7 +521,7 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
   async function cambiarEstado(st) {
     if (st === l.status) return
     if (st === 'perdido') {
-      const motivo = await pedir('¿Por qué se perdió?\n\nSirve para saber qué está fallando: precio, ubicación, no contesta, compró en otro lado…', { valor: l.lost_reason || '', obligatorio: true, titulo: 'Marcar como perdido' })
+      const motivo = await pedir('¿Por qué se perdió?\n\nSirve para saber qué está fallando: precio, ubicación, no contesta, compró en otro lado…', { valor: l.lost_reason || '', obligatorio: true, titulo: 'Marcar como perdido', ayudaMouse: 'Por qué no compró este prospecto, ej. precio, ubicación o no contesta. Es obligatorio, se guarda en mayúsculas y se borra su próxima acción.' })
       if (motivo === null) return
       return guardar({ status: st, lost_reason: String(motivo).trim().toUpperCase(), next_action: null, next_action_date: null, next_action_time: null })
     }
@@ -587,7 +587,7 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
           : !l ? <p className="muted">Cargando…</p> : (
             <>
               <div className="modal-head">
-                <input className="pr-nombre" defaultValue={l.full_name} readOnly={soloVer} title="Su nombre real (no el de WhatsApp)"
+                <input className="pr-nombre" defaultValue={l.full_name} readOnly={soloVer} data-ayuda="Su nombre real, no el de WhatsApp. Al salir del campo se guarda en mayúsculas y queda marcado como nombre confirmado."
                   onBlur={e => { const v = e.target.value.trim().toUpperCase(); if (v && v !== l.full_name) guardar({ full_name: v, nombre_confirmado: true }) }} />
                 <button type="button" className="btn-ghost" onClick={onCerrar}>✕</button>
               </div>
@@ -646,15 +646,15 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
               <p className="pr-sub" id="pr-paso">Siguiente paso {a && a.k !== 'luego' && <span style={{ color: a.c }}>· {a.t}</span>}</p>
               {pidePaso && <p className="pr-pide">Nota guardada. ¿Cuándo lo vuelves a contactar? Ponle fecha y hora y te llega el aviso por Telegram.</p>}
               <div className={'pr-paso' + (pidePaso ? ' pide' : '')}>
-                <select value={l.next_action_tipo || ''} disabled={soloVer} title="Qué tipo de contacto es (la llamada o videollamada con hora pactada te avisa antes)" onChange={e => guardar({ next_action_tipo: e.target.value || null })}>
+                <select value={l.next_action_tipo || ''} disabled={soloVer} data-ayuda="Qué tipo de contacto toca: llamada, videollamada, WhatsApp, visita u otro. Se guarda al elegirlo y su ícono sale junto al siguiente paso en la lista." onChange={e => guardar({ next_action_tipo: e.target.value || null })}>
                   <option value="">— Tipo —</option>
                   {TIPOS_PASO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select>
-                <input defaultValue={l.next_action || ''} key={'na' + (l.next_action || '')} readOnly={soloVer} placeholder="Llamarlo, mandarle el plano, llevarlo al terreno…"
+                <input data-ayuda="Qué vas a hacer con este prospecto (ej. llamarlo, mandarle el plano, llevarlo al terreno). Se guarda en mayúsculas al salir del campo y sale en la lista como siguiente paso." defaultValue={l.next_action || ''} key={'na' + (l.next_action || '')} readOnly={soloVer} placeholder="Llamarlo, mandarle el plano, llevarlo al terreno…"
                   onBlur={e => { const v = e.target.value.trim().toUpperCase() || null; if (v !== (l.next_action || null)) guardar({ next_action: v }) }} />
-                <input type="date" value={l.next_action_date || ''} readOnly={soloVer} min={hoy} title="Qué día"
+                <input type="date" value={l.next_action_date || ''} readOnly={soloVer} min={hoy} data-ayuda="Qué día toca el siguiente paso. Ese día te llega el aviso por Telegram y sale en “Toca hoy”; si pasa la fecha, queda como vencido. Si la borras, también se borra la hora."
                   onChange={e => { setPidePaso(false); guardar({ next_action_date: e.target.value || null, ...(e.target.value ? {} : { next_action_time: null }) }) }} />
-                <input type="time" value={(l.next_action_time || '').slice(0, 5)} readOnly={soloVer} disabled={!l.next_action_date} title="A qué hora te aviso (vacío = 9:00 a. m.)"
+                <input type="time" value={(l.next_action_time || '').slice(0, 5)} readOnly={soloVer} disabled={!l.next_action_date} data-ayuda="A qué hora quedaste en contactarlo. El aviso por Telegram llega 30 min antes; si lo dejas vacío, llega a las 9:00 a. m. Primero pon la fecha."
                   onChange={e => guardar({ next_action_time: e.target.value || null })} />
                 {!soloVer && [['Mañana', 1], ['3 días', 3], ['1 semana', 7]].map(([t, n]) => (
                   <button key={t} type="button" className="chip" onClick={() => { const d = new Date(hoy + 'T12:00:00'); d.setDate(d.getDate() + n); setPidePaso(false); guardar({ next_action_date: d.toLocaleDateString('en-CA') }) }}>{t}</button>
@@ -665,22 +665,22 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
               <p className="pr-sub">Sus datos</p>
               <div className="form-grid">
                 <label>Proyecto
-                  <select value={l.project_id || ''} disabled={soloVer} onChange={e => guardar({ project_id: e.target.value || null })}>
+                  <select data-ayuda="El proyecto que le interesa; se guarda al elegirlo. Deja “Aún no sabe” si no lo decide. Es uno de los datos que pide el filtro antes de pasárselo a un vendedor." value={l.project_id || ''} disabled={soloVer} onChange={e => guardar({ project_id: e.target.value || null })}>
                     <option value="">— Aún no sabe —</option>
                     {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                     {l.project_id && !projects.some(p => p.id === l.project_id) && <option value={l.project_id}>Otro proyecto</option>}
                   </select>
                 </label>
                 <label>Qué le interesa
-                  <input defaultValue={l.interes || ''} readOnly={soloVer}
+                  <input data-ayuda="Qué busca: tipo de lote, ubicación, forma de pago. Se guarda al salir del campo y se ve debajo de su nombre en la lista." defaultValue={l.interes || ''} readOnly={soloVer}
                     onBlur={e => { const v = e.target.value.trim() || null; if (v !== (l.interes || null)) guardar({ interes: v }) }} />
                 </label>
                 <label>Puede pagar (S/)
-                  <input type="number" min="0" defaultValue={l.budget_estimate ?? ''} readOnly={soloVer}
+                  <input data-ayuda="Cuánto dice que puede pagar, en soles, solo el número (ej. 300). Se guarda al salir del campo; déjalo vacío si no lo sabes." type="number" min="0" defaultValue={l.budget_estimate ?? ''} readOnly={soloVer}
                     onBlur={e => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== (l.budget_estimate ?? null)) guardar({ budget_estimate: v }) }} />
                 </label>
                 <label>Otro celular
-                  <input inputMode="numeric" defaultValue={cel(l.phone2)} readOnly={soloVer}
+                  <input data-ayuda="Un segundo celular de 9 dígitos. Se guarda al salir del campo; si tiene menos dígitos no se guarda y te avisa. Bórralo para quitarlo." inputMode="numeric" defaultValue={cel(l.phone2)} readOnly={soloVer}
                     onBlur={e => {
                       let d = dig(e.target.value); if (d.length === 9) d = '51' + d
                       if (d && d.length < 11) { avisar('El celular tiene que tener 9 dígitos.'); return }
@@ -689,22 +689,22 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
                 </label>
                 {/* C1: origen, ciudad y bono de vivienda */}
                 <label>Cómo llegó
-                  <select value={l.source || 'otro'} disabled={soloVer} onChange={e => guardar({ source: e.target.value })}>
+                  <select data-ayuda="Por dónde llegó el prospecto (anuncio, letrero, referido, feria…). Se guarda al elegirlo y sirve para medir qué canal trae más clientes." value={l.source || 'otro'} disabled={soloVer} onChange={e => guardar({ source: e.target.value })}>
                     {ORIGENES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                   </select>
                 </label>
                 <label>De qué ciudad viene
-                  <input defaultValue={l.ciudad || ''} readOnly={soloVer} placeholder="Pucallpa, Lima, Aguaytía…"
+                  <input data-ayuda="La ciudad donde vive o de donde viene (ej. Pucallpa, Lima, Aguaytía). Se guarda en mayúsculas al salir del campo." defaultValue={l.ciudad || ''} readOnly={soloVer} placeholder="Pucallpa, Lima, Aguaytía…"
                     onBlur={e => { const v = e.target.value.trim().toUpperCase() || null; if (v !== (l.ciudad || null)) guardar({ ciudad: v }) }} />
                 </label>
                 <label>¿Bono de vivienda?
-                  <select value={l.bono_vivienda || ''} disabled={soloVer} onChange={e => guardar({ bono_vivienda: e.target.value || null })}>
+                  <select data-ayuda="Si podría usar un bono de vivienda para comprar: “Podría calificar”, “No califica” o “No se sabe” si aún no lo averiguas. Se guarda al elegirlo." value={l.bono_vivienda || ''} disabled={soloVer} onChange={e => guardar({ bono_vivienda: e.target.value || null })}>
                     <option value="">No se sabe</option><option value="posible">Podría calificar</option><option value="no">No califica</option>
                   </select>
                 </label>
                 {esJefe && (
                   <label>Vendedor
-                    <select value={l.assigned_to || ''} onChange={e => reasignar(e.target.value)}>
+                    <select data-ayuda="A qué vendedor le toca este prospecto. Al cambiarlo se reasigna al instante; “Sin vendedor” lo devuelve a la lista por repartir." value={l.assigned_to || ''} onChange={e => reasignar(e.target.value)}>
                       <option value="">— Sin vendedor —</option>
                       {vendedores.map(v => <option key={v.id} value={v.id}>{v.usuario || v.full_name}{v.profile_id ? '' : ' (sin usuario)'}</option>)}
                     </select>
@@ -743,7 +743,7 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
                       <button type="button" className={'chip' + (resultado === 'no_respondio' ? ' on' : '')} onClick={() => setResultado(resultado === 'no_respondio' ? null : 'no_respondio')}>📵 No respondió{l.intentos_sin_respuesta ? ' (' + (l.intentos_sin_respuesta + 1) + '° seguido)' : ''}</button>
                     </div>
                   )}
-                  <textarea rows={2} value={nota} onChange={e => setNota(e.target.value)} placeholder={resultado === 'no_respondio' ? 'Opcional: apagado, buzón, lo dejó en visto…' : 'Qué pasó, qué dijo, qué quedó pendiente…'}
+                  <textarea data-ayuda="Qué pasó en el contacto, qué dijo, qué quedó pendiente. Elige arriba el tipo (nota, llamada…). Ctrl+Enter guarda. Si no tiene siguiente paso a futuro, te pide uno." rows={2} value={nota} onChange={e => setNota(e.target.value)} placeholder={resultado === 'no_respondio' ? 'Opcional: apagado, buzón, lo dejó en visto…' : 'Qué pasó, qué dijo, qué quedó pendiente…'}
                     onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) agregarNota() }} />
                   <button type="button" className="btn-primary" disabled={ocupado || (!nota.trim() && resultado !== 'no_respondio')} onClick={agregarNota}>{ocupado ? 'Guardando…' : 'Guardar nota'}</button>
                 </div>

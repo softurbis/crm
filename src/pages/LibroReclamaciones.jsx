@@ -110,7 +110,8 @@ function Formulario() {
 
   const emp = useMemo(() => (empresas || []).find(e => e.slug === f.slug), [empresas, f.slug])
   const set = (k, v) => { setF(x => ({ ...x, [k]: v })); if (err?.[0] === k) setErr(null) }
-  const campo = k => ({ value: f[k], onChange: e => set(k, e.target.value), 'aria-invalid': err?.[0] === k || undefined, id: 'lr-' + k })
+  // ayuda = explicación que sale al pasar el mouse por el campo (AyudaCampos.jsx)
+  const campo = (k, ayuda) => ({ value: f[k], onChange: e => set(k, e.target.value), 'aria-invalid': err?.[0] === k || undefined, id: 'lr-' + k, 'data-ayuda': ayuda })
   const errDe = k => err?.[0] === k && <p className="lr-err" role="alert">{err[1]}</p>
 
   async function enviar(e) {
@@ -152,7 +153,7 @@ function Formulario() {
         <div className="lr-proys" id="lr-slug">
           {(empresas || []).map(e => (
             <label key={e.slug} className={'lr-proy' + (f.slug === e.slug ? ' lr-on' : '')}>
-              <input type="radio" name="proyecto" value={e.slug} checked={f.slug === e.slug} onChange={() => set('slug', e.slug)} />
+              <input type="radio" name="proyecto" value={e.slug} checked={f.slug === e.slug} data-ayuda="Elige el proyecto donde compraste o sobre el que es tu reclamo. Tu hoja saldrá a nombre de la empresa que vende ese proyecto, con su RUC." onChange={() => set('slug', e.slug)} />
               <b>{e.proyecto}</b>
               <small>{e.razon_social}</small>
             </label>
@@ -172,46 +173,46 @@ function Formulario() {
       <section className="lr-sec">
         <h2><span>2</span> Tus datos</h2>
         <label className="lr-lab" htmlFor="lr-nombre">Nombre completo</label>
-        <input {...campo('nombre')} autoComplete="name" maxLength={200} />
+        <input {...campo('nombre', 'Escribe tu nombre completo, con nombres y apellidos, tal como figura en tu documento.')} autoComplete="name" maxLength={200} />
         {errDe('nombre')}
         <div className="lr-dos">
           <div>
             <label className="lr-lab" htmlFor="lr-doc_tipo">Documento</label>
-            <select {...campo('doc_tipo')}>{Object.entries(DOCS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+            <select {...campo('doc_tipo', 'Elige el documento con el que te identificas: DNI si eres peruano, carné de extranjería o pasaporte si eres extranjero.')}>{Object.entries(DOCS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
           </div>
           <div>
             <label className="lr-lab" htmlFor="lr-doc_numero">Número</label>
-            <input {...campo('doc_numero')} inputMode={f.doc_tipo === 'DNI' ? 'numeric' : 'text'} maxLength={15} />
+            <input {...campo('doc_numero', f.doc_tipo === 'DNI' ? 'Escribe el número de tu DNI: son 8 números, sin espacios ni guiones.' : 'Escribe el número de tu documento, solo letras y números (de 6 a 15), sin espacios ni guiones.')} inputMode={f.doc_tipo === 'DNI' ? 'numeric' : 'text'} maxLength={15} />
           </div>
         </div>
         {errDe('doc_numero')}
         <label className="lr-lab" htmlFor="lr-domicilio">Domicilio</label>
-        <input {...campo('domicilio')} autoComplete="street-address" maxLength={300} placeholder="Dirección, distrito, provincia" />
+        <input {...campo('domicilio', 'Escribe la dirección donde vives, con distrito y provincia. Si eliges respuesta por carta, te la enviaremos ahí.')} autoComplete="street-address" maxLength={300} placeholder="Dirección, distrito, provincia" />
         {errDe('domicilio')}
         <div className="lr-dos">
           <div>
             <label className="lr-lab" htmlFor="lr-telefono">Celular o teléfono</label>
-            <input {...campo('telefono')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} />
+            <input {...campo('telefono', 'Escribe tu celular o teléfono, ej. 987 654 321, para poder comunicarnos contigo sobre tu reclamo.')} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} />
           </div>
           <div>
             <label className="lr-lab" htmlFor="lr-correo">Correo electrónico {f.respuesta_medio !== 'correo' && <i>(opcional)</i>}</label>
-            <input {...campo('correo')} type="email" inputMode="email" autoComplete="email" maxLength={150} />
+            <input {...campo('correo', 'Escribe tu correo, ej. nombre@gmail.com. Es opcional, salvo que quieras recibir la respuesta por correo electrónico.')} type="email" inputMode="email" autoComplete="email" maxLength={150} />
           </div>
         </div>
         {errDe('telefono')}{errDe('correo')}
         <label className="lr-check">
-          <input type="checkbox" checked={f.menor_de_edad} onChange={e => set('menor_de_edad', e.target.checked)} />
+          <input type="checkbox" checked={f.menor_de_edad} data-ayuda="Márcala si tienes menos de 18 años. Te pediremos el nombre de tu padre, madre o apoderado." onChange={e => set('menor_de_edad', e.target.checked)} />
           Soy menor de edad
         </label>
         {f.menor_de_edad && (
           <div className="lr-dos">
             <div>
               <label className="lr-lab" htmlFor="lr-apoderado_nombre">Nombre del padre, madre o apoderado</label>
-              <input {...campo('apoderado_nombre')} maxLength={200} />
+              <input {...campo('apoderado_nombre', 'Escribe el nombre completo de tu padre, madre o apoderado, quien te representa en este reclamo.')} maxLength={200} />
             </div>
             <div>
               <label className="lr-lab" htmlFor="lr-apoderado_doc">Su DNI <i>(opcional)</i></label>
-              <input {...campo('apoderado_doc')} inputMode="numeric" maxLength={15} />
+              <input {...campo('apoderado_doc', 'Si quieres, escribe el DNI de tu padre, madre o apoderado (8 números). Es opcional.')} inputMode="numeric" maxLength={15} />
             </div>
           </div>
         )}
@@ -223,15 +224,15 @@ function Formulario() {
         <div className="lr-seg" role="radiogroup" aria-label="Producto o servicio">
           {[['producto', 'Producto (lote)'], ['servicio', 'Servicio']].map(([k, t]) => (
             <label key={k} className={f.bien_tipo === k ? 'lr-on' : ''}>
-              <input type="radio" name="bien_tipo" checked={f.bien_tipo === k} onChange={() => set('bien_tipo', k)} />{t}
+              <input type="radio" name="bien_tipo" checked={f.bien_tipo === k} data-ayuda={k === 'producto' ? 'Elige Producto si tu reclamo es sobre el lote que compraste.' : 'Elige Servicio si es sobre la atención, un trámite u otro servicio que te dimos.'} onChange={() => set('bien_tipo', k)} />{t}
             </label>
           ))}
         </div>
         <label className="lr-lab" htmlFor="lr-bien_descripcion">Descripción</label>
-        <input {...campo('bien_descripcion')} maxLength={500} placeholder="Ej.: Lote Mz. K Lt. 8, contrato de compraventa" />
+        <input {...campo('bien_descripcion', 'Escribe qué contrataste, ej. Lote Mz. K Lt. 8, contrato de compraventa. Así ubicamos rápido tu caso.')} maxLength={500} placeholder="Ej.: Lote Mz. K Lt. 8, contrato de compraventa" />
         {errDe('bien_descripcion')}
         <label className="lr-lab" htmlFor="lr-monto">Monto reclamado <i>(opcional)</i></label>
-        <div className="lr-soles"><span>S/</span><input {...campo('monto')} inputMode="decimal" maxLength={14} placeholder="0.00" /></div>
+        <div className="lr-soles"><span>S/</span><input {...campo('monto', 'Si tu reclamo es por dinero, escribe el monto en soles, solo números (ej. 1500 o 1500.50). Si no, déjalo vacío.')} inputMode="decimal" maxLength={14} placeholder="0.00" /></div>
         {errDe('monto')}
       </section>
 
@@ -240,18 +241,18 @@ function Formulario() {
         <div className="lr-tipos" id="lr-tipo" role="radiogroup" aria-label="Tipo">
           {Object.entries(TIPOS).map(([k, x]) => (
             <label key={k} className={'lr-tipo' + (f.tipo === k ? ' lr-on' : '')}>
-              <input type="radio" name="tipo" checked={f.tipo === k} onChange={() => set('tipo', k)} />
+              <input type="radio" name="tipo" checked={f.tipo === k} data-ayuda={k === 'reclamo' ? 'Elige Reclamo si no estás conforme con el lote o el servicio que contrataste.' : 'Elige Queja si tu malestar no es por el lote o servicio, sino por cómo te atendieron.'} onChange={() => set('tipo', k)} />
               <b>{x.t}</b><small>{x.d}</small>
             </label>
           ))}
         </div>
         {errDe('tipo')}
         <label className="lr-lab" htmlFor="lr-detalle">Detalle: ¿qué pasó?</label>
-        <textarea {...campo('detalle')} rows={6} maxLength={4000} />
+        <textarea {...campo('detalle', 'Cuéntanos qué pasó, con fechas y nombres si los tienes. Mínimo 10 letras, máximo 4000.')} rows={6} maxLength={4000} />
         <div className="lr-cuenta">{f.detalle.length} / 4000</div>
         {errDe('detalle')}
         <label className="lr-lab" htmlFor="lr-pedido">Pedido: ¿qué solución esperas?</label>
-        <textarea {...campo('pedido')} rows={3} maxLength={2000} />
+        <textarea {...campo('pedido', 'Escribe qué solución esperas de nosotros, ej. la devolución de un pago o la corrección de un dato.')} rows={3} maxLength={2000} />
         {errDe('pedido')}
       </section>
 
@@ -260,7 +261,7 @@ function Formulario() {
         <div className="lr-seg lr-seg3" id="lr-respuesta_medio" role="radiogroup" aria-label="Medio de respuesta">
           {Object.entries(MEDIOS).map(([k, t]) => (
             <label key={k} className={f.respuesta_medio === k ? 'lr-on' : ''}>
-              <input type="radio" name="respuesta_medio" checked={f.respuesta_medio === k} onChange={() => set('respuesta_medio', k)} />{t}
+              <input type="radio" name="respuesta_medio" checked={f.respuesta_medio === k} data-ayuda={k === 'correo' ? 'Te responderemos al correo que escribiste arriba (si eliges esta opción, el correo es obligatorio).' : k === 'whatsapp' ? 'Te responderemos por WhatsApp o llamada al celular que escribiste arriba.' : 'Te enviaremos la respuesta en una carta al domicilio que escribiste arriba.'} onChange={() => set('respuesta_medio', k)} />{t}
             </label>
           ))}
         </div>
@@ -268,7 +269,7 @@ function Formulario() {
       </section>
 
       <label className="lr-check lr-acepta" id="lr-acepta_datos">
-        <input type="checkbox" checked={f.acepta_datos} onChange={e => set('acepta_datos', e.target.checked)} />
+        <input type="checkbox" checked={f.acepta_datos} data-ayuda="Márcala para autorizarnos a usar tus datos solo para atender este reclamo. Sin esta autorización no se puede enviar la hoja." onChange={e => set('acepta_datos', e.target.checked)} />
         <span>Acepto que usen mis datos solo para atender este reclamo, conforme a la <a href="/privacidad" target="_blank" rel="noreferrer">política de privacidad</a>.</span>
       </label>
       {errDe('acepta_datos')}
