@@ -310,6 +310,8 @@ export default function Expenses() {
       adelanto_por: g.adelanto_por || '',
       plantilla_propia: g.plantilla_propia || '',
       requester_papel: !!g.requester_papel, approval_papel: !!g.approval_papel,
+      // consorcio: "a cuenta de quién" sale del paréntesis del concepto
+      favor: String(g.description || '').startsWith('ADELANTO A CUENTA DE PARTICIP') ? (String(g.description).match(/\(([^)]+)\)\s*$/) || [])[1] || '' : '',
     })
     setEditTexto(false); setAnexosNuevos([])
     setEditId(g.id); setShow(true); setMsg(null)
@@ -333,9 +335,12 @@ export default function Expenses() {
 
   async function guardar(e) {
     e.preventDefault()
-    // por pasos: Enter o "Siguiente" en los pasos 1 a 3 solo avanza
-    if (paso < 4) { irAPaso(paso + 1); return }
-    for (const n of [1, 2, 3]) { const t = faltaEn(n); if (t) { setPaso(n); setFaltaPaso(t); return } }
+    // el consorcio es una sola pantalla; lo demás va por pasos: Enter o "Siguiente" en los pasos 1 a 3 solo avanza
+    if (enConsorcio) { const t = faltaConsorcio(); if (t) { setFaltaPaso(t); return } }
+    else {
+      if (paso < 4) { irAPaso(paso + 1); return }
+      for (const n of [1, 2, 3]) { const t = faltaEn(n); if (t) { setPaso(n); setFaltaPaso(t); return } }
+    }
     // sin el proyecto cargado, la constancia saldría con otro nombre o en blanco
     if (!proyectoListo) { setFaltaPaso('Espera un segundo: todavía se está cargando el proyecto.'); return }
     setBusy(true); setMsg(null)
@@ -370,6 +375,11 @@ export default function Expenses() {
         description: up(f.description), discount_from: f.discount_from || 'URBIS GROUP',
         detail: (f.detail || '').trim() || null,
       }
+      // consorcio: siempre el mismo formato (la tabla del detalle se arma con fecha, concepto y monto)
+      if (enConsorcio) Object.assign(campos, {
+        type: 'ADELANTO DE DINERO', discount_from: 'URBIS GROUP', document_type: null,
+        detail: detalleConsorcio({ issue_date: campos.issue_date, description: campos.description, amount: campos.amount }),
+      })
       // quién adelantó el dinero (sql/125). Ya repuesto, no se cambia desde aquí.
       if (hay125 && !(editId && list.find(x => x.id === editId)?.reposicion_id)) campos.adelanto_por = up(f.adelanto_por)
       // el texto propio de ESTA constancia (sql/143): vacío = la plantilla del proyecto.
@@ -767,7 +777,38 @@ export default function Expenses() {
   const elegirQue = a => { setF(x => ({ ...x, ...a.f })); setFaltaPaso('') }
   const atajoActivo = a => a.f.type === f.type && (!a.f.description || String(f.description || '').startsWith(a.f.description.slice(0, 15)))
   const primerNombre = s => String(s || '').trim().split(/\s+/)[0] || ''
-  const abrirNueva = () => { setEditId(null); setF(porDefecto()); setShow(true); setPaso(1); setFaltaPaso(''); setConDetalle(false); setFilasEd(null); setEditTexto(false); setAnexosNuevos([]); setMsg(null) }
+  // ---- CONSORCIO GENERAL: UN SOLO FORMATO, SIMPLE (7 dic 2026, pedido del dueño) ----
+  // Lo del consorcio no son gastos de obra: es dinero de los ingresos (adelantos a cuenta de
+  // utilidades). Una sola pantalla, sin tipo, sin "se descuenta de" ni comprobante; la
+  // constancia es siempre la del consorcio (la de la SOL-00450, sql/267) y la tabla del
+  // detalle se arma sola. Firma quien recibe (con su código) y aprueba la socia.
+  const CONCEPTO_CONSORCIO = 'ADELANTO A CUENTA DE PARTICIPACIÓN EN UTILIDADES'
+  const conceptoDe = favor => CONCEPTO_CONSORCIO + (String(favor || '').trim() ? ' (' + String(favor).trim().toUpperCase() + ')' : '')
+  const detalleConsorcio = x => {
+    const d = x.issue_date || hoy()
+    return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + ' | ' + String(x.description || '').toUpperCase().trim() + ' | ' + Number(x.amount || 0).toFixed(2)
+  }
+  function porDefectoConsorcio() {
+    // arranca con quien recibió la última vez (en el consorcio casi siempre es el mismo)
+    const ult = list.find(g => g.requester_id) || {}
+    const quien = firmantes.find(p => p.id === ult.requester_id) || (firmantes.length === 1 ? firmantes[0] : null)
+    return {
+      type: 'ADELANTO DE DINERO', discount_from: 'URBIS GROUP', issue_date: hoy(), payment_method: '',
+      requester_id: quien?.id || '', recipient: quien ? nombreCompleto(quien) : '', recipient_dni: quien?.dni || '',
+      sender: sociaFija?.full_name || '', sender_dni: sociaFija?.dni || '',
+      favor: '', description: CONCEPTO_CONSORCIO, requester_papel: false, approval_papel: false, plantilla_propia: '',
+    }
+  }
+  function faltaConsorcio() {
+    if (!f.requester_id) return 'Elige quién recibe el dinero: firma la constancia con su código.'
+    if (!String(f.recipient_dni || '').trim()) return 'Quien recibe no tiene DNI en el sistema: cárgalo en Usuarios.'
+    if (!(Number(f.amount) > 0)) return 'Escribe el monto.'
+    if (!f.issue_date) return 'Falta la fecha.'
+    if (String(f.description || '').trim().length < 6) return 'Escribe el concepto.'
+    if (!sociaFija) return 'El consorcio no tiene una socia que apruebe: asígnala en Usuarios.'
+    return ''
+  }
+  const abrirNueva = () => { setEditId(null); setF(enConsorcio ? porDefectoConsorcio() : porDefecto()); setShow(true); setPaso(1); setFaltaPaso(''); setConDetalle(false); setFilasEd(null); setEditTexto(false); setAnexosNuevos([]); setMsg(null) }
   // atajo N (components/Atajos.jsx, fase 3): lo mismo que el botón de arriba — "Registrar gasto
   // con voucher" en los proyectos de registro directo, "Solicitar gasto" en los demás
   const nuevoRef = useRef(null)
@@ -1203,7 +1244,7 @@ export default function Expenses() {
         {/* REGISTRO DIRECTO (sql/200): en estos proyectos el gasto no se solicita */}
         {proyecto?.gasto_directo
           ? esOficina && <button className="btn-primary" onClick={() => { setShow(false); setMsg(null); setDirectoOpen(true) }}>+ Registrar gasto con voucher</button>
-          : !readOnly && <button className="btn-primary" onClick={() => show ? setShow(false) : abrirNueva()}>{show ? 'Cerrar' : '+ Solicitar gasto'}</button>}
+          : !readOnly && <button className="btn-primary" onClick={() => show ? setShow(false) : abrirNueva()}>{show ? 'Cerrar' : enConsorcio ? '+ Nuevo adelanto' : '+ Solicitar gasto'}</button>}
       </div>
       {enConsorcio && (
         <p className="hint u-tt-n">
@@ -1291,20 +1332,20 @@ export default function Expenses() {
               {/* a qué proyecto va: si alguien cambia de proyecto con el formulario abierto, lo ve */}
               {' · '}<span style={{ color: 'var(--accent, #c9a24a)' }}>{proyectoListo ? proyecto.name : 'cargando el proyecto…'}</span></b>
             <span className="muted small u-tt-n">
-              {editId ? 'Se mantiene el mismo número. Si ya tenía firmas, hay que volver a firmarla.' : 'Cuatro pasos. Al final ves la constancia tal como se va a firmar.'}
+              {editId ? 'Se mantiene el mismo número. Si ya tenía firmas, hay que volver a firmarla.' : enConsorcio ? 'Un solo formato: llena lo de abajo y abajo ves la constancia tal como se va a firmar.' : 'Cuatro pasos. Al final ves la constancia tal como se va a firmar.'}
             </span>
           </div>
           {/* los cuatro pasos: tocando uno se vuelve a él (hacia adelante, solo si
               lo anterior está completo) */}
-          <ol className="sg-pasos">
+          {!enConsorcio && <ol className="sg-pasos">
             {PASOS.map((t, i) => (
               <li key={t} className={paso === i + 1 ? 'on' : paso > i + 1 ? 'hecho' : ''}>
                 <button type="button" onClick={() => irAPaso(i + 1)}><span className="sg-n">{paso > i + 1 ? '✓' : i + 1}</span>{t}</button>
               </li>
             ))}
-          </ol>
+          </ol>}
 
-          {paso === 1 && (
+          {!enConsorcio && paso === 1 && (
             <div className="sg-paso">
               <p className="sg-preg">1. ¿Qué se paga?</p>
               <div className="chips u-m-0012">
@@ -1372,7 +1413,7 @@ export default function Expenses() {
             </div>
           )}
 
-          {paso === 2 && (
+          {!enConsorcio && paso === 2 && (
             <div className="sg-paso">
               <p className="sg-preg">2. ¿Quién pide el gasto y quién recibe el dinero?</p>
               <div className="form-grid">
@@ -1453,7 +1494,7 @@ export default function Expenses() {
             </div>
           )}
 
-          {paso === 3 && (
+          {!enConsorcio && paso === 3 && (
             <div className="sg-paso">
               <p className="sg-preg">3. ¿Cuánto, cuándo y cómo se paga?</p>
               <div className="form-grid">
@@ -1541,7 +1582,7 @@ export default function Expenses() {
             </div>
           )}
 
-          {paso === 4 && (() => {
+          {!enConsorcio && paso === 4 && (() => {
             const quienPide = solicitante?.full_name || ''
             const recibe = String(f.recipient || '').trim().toUpperCase()
             const mismo = quienPide && recibe === quienPide.toUpperCase()
@@ -1681,13 +1722,78 @@ export default function Expenses() {
             )
           })()}
 
+          {/* CONSORCIO GENERAL: una sola pantalla, siempre el mismo formato (7 dic 2026) */}
+          {enConsorcio && (() => {
+            const entrega = sociaFija?.full_name || f.sender || ''
+            const dniEntrega = sociaFija?.dni || f.sender_dni || ''
+            const g = { ...f, sender: entrega, sender_dni: dniEntrega, amount: Number(f.amount || 0), issue_date: f.issue_date || hoy(),
+              detail: detalleConsorcio(f), request_number: editId ? (list.find(x => x.id === editId)?.request_number ?? null) : null }
+            return (
+              <div className="sg-paso">
+                <p className="sg-preg">Adelanto a cuenta de utilidades</p>
+                <div className="form-grid">
+                  <label>¿Quién recibe el dinero? <span className="muted small u-tt-n">(firma la constancia con su código)</span>
+                    <select value={f.requester_id || ''} onChange={e => {
+                      const p = firmantes.find(x => x.id === e.target.value)
+                      setFaltaPaso('')
+                      setF(x => ({ ...x, requester_id: e.target.value, recipient: p ? nombreCompleto(p) : '', recipient_dni: p?.dni || '' }))
+                    }}>
+                      <option value="">- elegir -</option>
+                      {firmantes.map(p => <option key={p.id} value={p.id}>{nombreCompleto(p)}{p.dni ? ' · DNI ' + p.dni : ' — SIN DNI (cargarlo en Usuarios)'}</option>)}
+                    </select>
+                  </label>
+                  <label>¿A cuenta de quién? <span className="muted small u-tt-n">(opcional: el socio al que se le descuenta)</span>
+                    <input list="personas-gasto" value={f.favor || ''} placeholder="ROYER ALEXANDER PULGAR MAIZ"
+                      onChange={e => { const v = e.target.value; setFaltaPaso(''); setF(x => ({ ...x, favor: v, description: conceptoDe(v) })) }} />
+                  </label>
+                  <label>Monto S/
+                    <input type="number" step="0.01" min="0" value={f.amount || ''} placeholder="3000.00"
+                      onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, amount: e.target.value })) }} />
+                  </label>
+                  <label>Fecha
+                    <input type="date" value={f.issue_date || ''} onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, issue_date: e.target.value })) }} />
+                  </label>
+                  <label>¿Cómo se paga?
+                    <select value={f.payment_method || ''} onChange={e => setF(x => ({ ...x, payment_method: e.target.value }))}>
+                      <option value="">EFECTIVO</option>
+                      {['TRANSFERENCIA', 'DEPOSITO', 'YAPE'].map(m => <option key={m}>{m}</option>)}
+                    </select>
+                  </label>
+                  <label className="span2">Concepto <span className="muted small u-tt-n">(sale en la tabla de la constancia)</span>
+                    <input value={f.description || ''} onChange={e => { setFaltaPaso(''); setF(x => ({ ...x, description: e.target.value })) }} />
+                  </label>
+                </div>
+                <div className="sg-fija u-mt-8">
+                  Entrega y aprueba: <b>{entrega || '⚠ el consorcio no tiene socia asignada'}</b>{dniEntrega ? ' · DNI ' + dniEntrega : ''}
+                  <div className="muted small u-tt-n">Se descuenta de la próxima liquidación de utilidades de URBIS GROUP. No va a ningún proyecto ni a sus totales.</div>
+                </div>
+                <p className="u-fs-13 u-mt-10"><b>👁️ ASÍ SALE LA CONSTANCIA</b></p>
+                <div className="print-area contract"
+                  style={{ background: '#fff', color: '#111', padding: '20px 22px', borderRadius: 8, marginTop: 6, maxHeight: 460, overflow: 'auto' }}>
+                  <p className="small u-ta-r"><b>SOLICITUD N. {numeroDe(editId ? (list.find(x => x.id === editId) || {}) : {})}</b></p>
+                  {constanciaDe(g, { conFirmas: true })}
+                  <table className="ctable firmas"><tbody><tr>
+                    <td style={{ textAlign: 'center', paddingTop: '4.5em', width: '50%' }}>
+                      ______________________________<br /><b>RECEPTOR</b><br />{f.recipient || ''}
+                      {f.recipient_dni ? <><br />DNI: {f.recipient_dni}</> : null}
+                    </td>
+                    <td style={{ textAlign: 'center', paddingTop: '4.5em', width: '50%' }}>
+                      ______________________________<br /><b>REMITENTE</b><br />{entrega}
+                      {dniEntrega ? <><br />DNI: {dniEntrega}</> : null}
+                    </td>
+                  </tr></tbody></table>
+                </div>
+              </div>
+            )
+          })()}
+
           <datalist id="personas-gasto">
             {opcionesPersonas.map(([n, d]) => <option key={n} value={n}>{d ? 'DNI ' + d : ''}</option>)}
           </datalist>
           {faltaPaso && <p className="error u-tt-n u-m-1000">{faltaPaso}</p>}
           <div className="sg-botones">
-            {paso > 1 && <button type="button" className="btn-ghost" onClick={() => { setPaso(paso - 1); setFaltaPaso('') }}>← Atrás</button>}
-            {paso < 4
+            {!enConsorcio && paso > 1 && <button type="button" className="btn-ghost" onClick={() => { setPaso(paso - 1); setFaltaPaso('') }}>← Atrás</button>}
+            {!enConsorcio && paso < 4
               ? <button className="btn-primary">Siguiente →</button>
               : <button className="btn-primary" disabled={busy}>{busy ? 'Guardando...' : (editId ? 'Guardar cambios' : 'Registrar solicitud')}</button>}
             <button type="button" className="btn-ghost u-ml-a" onClick={() => setShow(false)} disabled={busy}>Cancelar</button>
