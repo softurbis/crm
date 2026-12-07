@@ -248,11 +248,11 @@ export default function LandingEditor({ pr, setPub, avisar }) {
       <div style={bloque}>
         {titulo('CÓMO PAGAS')}
         <div style={grid}>
-          {campo('inicial_desde', 'Inicial desde', 'S/ 500', 'Inicial mínima que se anuncia, ej. S/ 500. Ojo: si hay lotes disponibles con inicial, la página muestra la más baja de ellos y este texto no sale.')}
+          {campo('inicial_desde', 'Inicial desde (solo si no hay lotes disponibles)', 'S/ 500', 'Inicial mínima que se anuncia, ej. S/ 500. Ojo: si hay lotes disponibles con inicial, la página muestra la más baja de ellos y este texto no sale.')}
           {campo('cuotas_txt', 'Cuotas', '48 cuotas sin intereses', 'Texto de cuotas que se muestra en la landing, ej. 48 cuotas sin intereses.')}
-          {campo('precio_desde_txt', 'Precio desde (si lo dejas vacío sale el menor de tus lotes)', '20100', 'Precio en soles, sin S/ (20100 sale como S/ 20,100). Ojo: si hay lotes disponibles, la página muestra el menor precio de ellos; este valor sale cuando no hay.')}
+          {campo('precio_desde_txt', 'Precio desde (solo si no hay lotes disponibles)', '20100', 'Precio en soles, sin S/ (20100 sale como S/ 20,100). Ojo: si hay lotes disponibles, la página muestra el menor precio de ellos; este valor sale cuando no hay.')}
         </div>
-        <span className="muted u-fs-12">Si escribes un precio, ese manda (20100 se muestra como S/ 20,100). Si lo dejas vacío, la página muestra el menor precio de tus lotes disponibles. Los contadores siempre van en vivo.</span>
+        <span className="muted u-fs-12">El precio y la inicial van en vivo: la página muestra el lote disponible más barato y la inicial más baja (si ese lote se separa o se vende, sale el siguiente). Lo que escribas aquí solo sale cuando el proyecto no tiene lotes disponibles (20100 se muestra como S/ 20,100). Los contadores también van en vivo.</span>
         <label style={{ flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
           <input type="checkbox" checked={l.mostrar_stock !== false} data-ayuda="Marcada, la landing muestra en vivo cuántos lotes quedan disponibles y cuántos se vendieron. Desmárcala para ocultar esos contadores." onChange={e => set('mostrar_stock', e.target.checked)} /> Mostrar lotes disponibles y vendidos
         </label>
