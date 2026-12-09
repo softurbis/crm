@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Club House Cirujanos Dentistas · Recorrido 360°</title>
+<meta name="description" content="Camine por las calles, entre a las casas de ejemplo y conozca el club desde el aire. Recreación digital de la propuesta.">
+<meta name="theme-color" content="#0e1110">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Club House Cirujanos Dentistas · Recorrido 360°">
+<meta property="og:description" content="Camine por las calles, entre a las casas de ejemplo y conozca el club desde el aire. Recreación digital de la propuesta.">
+<meta property="og:image" content="https://pub-04e0a91c024a4012960f304ed7528b55.r2.dev/recorridos/club-house-cirujanos-dentistas/og-4712529216.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://urbisgroupinmobiliaria.com/recorrido/club-house-cirujanos-dentistas/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Jost:wght@500&display=swap">
+<style>
+  :root{color-scheme:dark;--panel:rgba(14,17,16,.76);--borde:rgba(255,255,255,.18);--texto:#f3f1ea;--suave:#c9c5b8;--acento:#e8c37a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0e1110;color:var(--texto);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;cursor:grab;display:block}
+  #gl.arrastra{cursor:grabbing}
+  .flecha{position:fixed;width:68px;height:68px;margin:-34px 0 0 -34px;cursor:pointer;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
+  .flecha svg{width:100%;height:100%;transition:scale .15s}
+  .flecha:hover svg{scale:1.18}
+  #cab{position:fixed;left:16px;top:14px;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--borde)}
+  #cab b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--acento)}
+  #altura{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:var(--panel);border:1px solid var(--borde);text-align:center}
+  #altura small{color:var(--suave);font-size:11px}
+  button{all:unset;cursor:pointer;border-radius:8px;text-align:center}
+  button:focus-visible{outline:2px solid #fff}
+  #altura button{width:58px;padding:10px 0;font-weight:600}
+  #altura button:hover,#menu div:hover,#botones button:hover{background:rgba(255,255,255,.12)}
+  #altura button.act{background:var(--acento);color:#1c1a14}
+  #mapa{position:fixed;left:16px;bottom:16px;width:min(300px,calc(100vw - 110px));border-radius:12px;overflow:hidden;border:1px solid var(--borde);background:#000;transition:width .2s}
+  #mapa.grande{width:min(960px,calc(100vw - 32px))}
+  #mapa img{display:block;width:100%}
+  #mapa svg{position:absolute;inset:0;width:100%;height:100%}
+  .ln{stroke:#fff;stroke-width:2.5;opacity:.8}
+  .pt{fill:#fff;stroke:#000;stroke-width:1;cursor:pointer}
+  .pt.lugar{fill:var(--acento)}
+  .pt.aer{fill:#7fd4ff}
+  #botones{position:fixed;right:16px;bottom:16px;display:flex;gap:8px}
+  #botones button{padding:10px 14px;background:var(--panel);border:1px solid var(--borde);font-size:13px}
+  #menu{position:fixed;right:16px;bottom:68px;max-height:70vh;overflow:auto;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--borde);display:none}
+  #menu.ver{display:block}
+  #menu small{display:block;padding:6px 12px 2px;color:var(--acento);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  #menu div{padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .rot{position:fixed;width:0;height:0;pointer-events:none}.rot i{position:absolute;left:-.5px;bottom:0;width:1px;height:var(--h,36px);background:linear-gradient(to top,rgba(255,255,255,.95),rgba(255,255,255,.35))}.rot b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 1px 4px rgba(0,0,0,.6)}.rot span{position:absolute;left:0;bottom:calc(var(--h,36px) + 5px);transform:translateX(-50%);white-space:nowrap;font:500 11.5px/1 Jost,'Segoe UI',sans-serif;letter-spacing:.17em;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.5)}.rot.prin span{font:italic 500 25px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.02em;text-transform:none;color:#f6e6bf;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 16px rgba(0,0,0,.55)}.rot.prin i{background:linear-gradient(to top,#f6e6bf,rgba(246,230,191,.35))}.rot.prin b{background:#f6e6bf;box-shadow:0 0 0 3px rgba(246,230,191,.3),0 1px 4px rgba(0,0,0,.6)} #cargando{position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--borde);font-size:12px;color:var(--suave);opacity:0;transition:opacity .2s}
+  #pad{position:fixed;left:min(332px,calc(100vw - 180px));bottom:16px;display:grid;grid-template-columns:repeat(3,46px);grid-auto-rows:42px;gap:4px;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--borde);touch-action:none}
+  #pad button{display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.08)}#pad button:hover,#pad button.on{background:var(--acento);color:#1c1a14}
+  #ayudaTeclas{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:7px 13px;border-radius:10px;background:var(--panel);border:1px solid var(--borde);font-size:13px;color:var(--suave);white-space:nowrap;transition:opacity .8s;pointer-events:none}
+  #menu details summary{padding:8px 12px;color:var(--acento);font-size:12px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;border-radius:8px;list-style-position:inside}
+  #menu details summary:hover{background:rgba(255,255,255,.12)}
+  #cenital{position:fixed;inset:0;background:rgba(6,8,7,.94);display:none;place-items:center;z-index:30;padding:14px}#cenital.ver{display:grid}#cenital img{max-width:100%;max-height:100%;border-radius:6px}#cenital button{position:fixed;right:18px;top:16px;padding:9px 14px;background:var(--panel);border:1px solid var(--borde)}
+  #bControles,#bMini{position:fixed;bottom:16px;padding:10px 14px;background:var(--panel);border:1px solid var(--borde);border-radius:8px;font-size:13px}
+  #bControles{right:16px}#bMini{left:16px}#bControles:hover,#bMini:hover{background:rgba(255,255,255,.12)}
+  #bControles.abierto,#bMini.abierto{background:var(--acento);color:#1c1a14}
+  body:not(.controles) #botones,body:not(.controles) #altura,body:not(.controles) #pad,body:not(.controles) #menu{display:none!important}
+  body:not(.mini) #mapa{display:none}
+  #pad{bottom:62px!important;left:16px!important;right:auto!important;transform:none}#mapa{bottom:62px!important;left:192px!important;width:min(300px,calc(100vw - 720px))}#botones{bottom:62px!important;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 530px)}#menu{top:70px;bottom:auto!important;max-height:calc(100vh - 240px)}#altura{top:70px!important;transform:none!important}#menu{right:96px!important}
+  @media (max-width:900px){#ayudaTeclas{display:none}#botones{max-width:calc(100vw - 32px);left:16px;right:16px;justify-content:center}#pad{bottom:auto!important;top:70px;left:16px!important}#mapa{left:16px!important;width:min(240px,calc(100vw - 32px));bottom:62px!important}body.controles #mapa{bottom:auto!important;top:232px}}
+  @media (max-height:480px){#botones{left:auto;right:16px;max-width:calc(100vw - 210px);justify-content:flex-end}#pad{top:auto!important;bottom:62px!important}body.controles #mapa{display:none}#altura{top:14px!important;flex-direction:row;align-items:center}}
+  @media (max-width:700px){#pad{left:auto;right:16px;bottom:76px}#mapa{width:170px}#mapa.grande{width:calc(100vw - 32px)}}
+  #altura,#bColor{display:none!important}
+  #cab small.ref{display:block;margin-top:3px;font-size:11px;color:var(--suave)}
+  #acciones{position:fixed;right:16px;top:14px;display:flex;gap:8px;z-index:5}
+  #acciones a{display:flex;align-items:center;gap:7px;height:40px;padding:0 13px;border-radius:10px;background:#25d366;color:#063b1d;font-size:13.5px;font-weight:600;text-decoration:none}
+  #acciones a:hover{filter:brightness(1.06)}
+  #acciones svg{width:18px;height:18px;flex:none}
+  @media (max-width:900px){#cab{max-width:calc(100vw - 150px)}}
+  @media (max-width:520px){#acciones .solo-ancho{display:none}#acciones a{padding:0 11px}}
+</style>
+<script src="/contador.js" defer></script><!-- visitas de la web (sql/231) -->
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="flechas"></div>
+<div id="cab"><b>Club House · Cirujanos Dentistas</b><div id="nombre"></div><small class="ref">Recreación digital de la propuesta · se venden lotes</small></div>
+<nav id="acciones"><a id="aWa" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.9 2c0 1.2.9 2.4 1 2.5.1.2 1.8 2.7 4.3 3.8 1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.5-.2Z"/></svg><span class="solo-ancho">Quiero información</span></a></nav>
+<div id="mapa"><img id="mapaImg" alt="Plano del proyecto"><svg id="mapaSvg" viewBox="0 0 1000 562" preserveAspectRatio="none"></svg></div>
+<div id="rotulos"></div><div id="menu"></div><div id="altura"><small>Altura</small><button data-n="a" class="act">6 m</button><button data-n="b">3 m</button></div>
+<div id="botones"><button id="bArriba">Ver desde arriba</button><button id="bTour">Recorrido automático</button><button id="bColor">Color: nuevo</button><button id="bFoto">Capturar foto</button><button id="bMapa">Plano</button><button id="bMenu">Lugares</button><button id="bPantalla">Pantalla completa</button></div>
+<div id="pad"><span></span><button data-k="up" aria-label="Avanzar">▲</button><span></span><button data-k="left" aria-label="Girar a la izquierda">◀</button><button data-k="down" aria-label="Retroceder">▼</button><button data-k="right" aria-label="Girar a la derecha">▶</button></div>
+<button id="bControles" aria-expanded="false">☰ Controles</button><button id="bMini" aria-expanded="false">Mapa</button>
+<div id="cenital"><img alt="Toma cenital de todo el proyecto" loading="lazy"><button id="bCerrarC">Cerrar</button></div>
+<div id="ayudaTeclas">Mantén W o ▲ para avanzar · S retrocede · A y D giran · Shift va más rápido</div>
+<div id="cargando">Cargando…</div>
+<script>
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const BASE = LOCAL ? '' : 'https://pub-04e0a91c024a4012960f304ed7528b55.r2.dev/recorridos/club-house-cirujanos-dentistas/';
+const WA = '51904128573', WA_TXT = 'Hola, vi el recorrido 360° del Club House Cirujanos Dentistas y quiero información.';
+const DATOS = {"ver": "1796467826", "rotulos": [{"t": "Club House Cirujanos Dentistas", "x": 78, "y": -70}, {"t": "Sede social", "x": -9, "y": -30}, {"t": "Piscina", "x": -35, "y": -40}, {"t": "Restaurante", "x": -33, "y": -20}, {"t": "Cabañas", "x": -75, "y": -25}, {"t": "Parque y malocas", "x": -58, "y": -105}, {"t": "Quebrada", "x": -92, "y": -125}, {"t": "Losa multiuso", "x": -14, "y": -125}, {"t": "Estacionamiento techado", "x": -15, "y": -72}, {"t": "Casas modelo A · B · C", "x": 98, "y": -125}, {"t": "Zona comercial · 24 lotes comerciales", "x": 150, "y": -80}, {"t": "Pórtico de ingreso", "x": 150, "y": -142}, {"t": "Reja residencial", "x": 144, "y": -14}, {"t": "Jr. Uruguay", "x": 6, "y": -95}, {"t": "Calle de las casas", "x": 78, "y": -60}], "puntos": [{"id": 0, "x": 150, "y": -148, "nombre": "Pórtico de ingreso (Jr. Perú)", "zona": "Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 1, "az": 0.0, "d": 16, "via": []}, {"a": 37, "az": 270.0, "d": 24, "via": []}], "mira": 0.0}, {"id": 1, "x": 150, "y": -132, "nombre": null, "zona": "Jr. Perú · calle comercial", "grupo": "Calles", "saltos": [{"a": 0, "az": 180.0, "d": 16, "via": []}, {"a": 2, "az": 0.0, "d": 18, "via": []}]}, {"id": 2, "x": 150, "y": -114, "nombre": null, "zona": "Jr. Perú · calle comercial", "grupo": "Calles", "saltos": [{"a": 1, "az": 180.0, "d": 18, "via": []}, {"a": 3, "az": 0.0, "d": 18, "via": []}]}, {"id": 3, "x": 150, "y": -96, "nombre": null, "zona": "Jr. Perú · calle comercial", "grupo": "Calles", "saltos": [{"a": 2, "az": 180.0, "d": 18, "via": []}, {"a": 4, "az": 0.0, "d": 18, "via": []}]}, {"id": 4, "x": 150, "y": -78, "nombre": "Calle comercial · 24 lotes comerciales", "zona": "Jr. Perú · calle comercial", "grupo": "Calles", "saltos": [{"a": 3, "az": 180.0, "d": 18, "via": []}, {"a": 5, "az": 0.0, "d": 20, "via": []}, {"a": 8, "az": 271.9, "d": 7, "via": []}], "mira": 0.0}, {"id": 5, "x": 150, "y": -58, "nombre": null, "zona": "Jr. Perú · calle comercial", "grupo": "Calles", "saltos": [{"a": 4, "az": 180.0, "d": 20, "via": []}, {"a": 6, "az": 0.0, "d": 20, "via": []}]}, {"id": 6, "x": 150, "y": -38, "nombre": null, "zona": "Jr. Perú · calle comercial", "grupo": "Calles", "saltos": [{"a": 5, "az": 180.0, "d": 20, "via": []}, {"a": 7, "az": 0.0, "d": 24, "via": []}]}, {"id": 7, "x": 150, "y": -14, "nombre": "Estacionamiento T-13 y reja residencial", "zona": "Jr. Perú con Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 6, "az": 180.0, "d": 24, "via": []}, {"a": 10, "az": 270.0, "d": 15, "via": []}], "mira": 90.0}, {"id": 8, "x": 142.9, "y": -77.76, "nombre": "Lote comercial · terraza", "zona": "Lote comercial", "grupo": "Calles", "saltos": [{"a": 4, "az": 91.9, "d": 7, "via": []}, {"a": 9, "az": 267.5, "d": 10, "via": []}], "mira": 272.9}, {"id": 9, "x": 133.0, "y": -78.2, "nombre": "Lote comercial · ejemplo por dentro", "zona": "Lote comercial", "grupo": "Calles", "saltos": [{"a": 8, "az": 87.5, "d": 10, "via": []}], "int": true, "mira": 279.7}, {"id": 10, "x": 135, "y": -14, "nombre": "Reja residencial (por dentro)", "zona": "Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 7, "az": 90.0, "d": 15, "via": []}, {"a": 11, "az": 270.0, "d": 19, "via": []}], "mira": 90.0}, {"id": 11, "x": 116, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 10, "az": 90.0, "d": 19, "via": []}, {"a": 12, "az": 270.0, "d": 19, "via": []}]}, {"id": 12, "x": 97, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 11, "az": 90.0, "d": 19, "via": []}, {"a": 13, "az": 270.0, "d": 19, "via": []}]}, {"id": 13, "x": 78, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper con la calle de las casas", "grupo": "Calles", "saltos": [{"a": 12, "az": 90.0, "d": 19, "via": []}, {"a": 14, "az": 270.0, "d": 20, "via": []}, {"a": 18, "az": 180.0, "d": 16, "via": []}]}, {"id": 14, "x": 58, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 13, "az": 90.0, "d": 20, "via": []}, {"a": 15, "az": 270.0, "d": 19, "via": []}]}, {"id": 15, "x": 39, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 14, "az": 90.0, "d": 19, "via": []}, {"a": 16, "az": 270.0, "d": 18, "via": []}]}, {"id": 16, "x": 21, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper", "grupo": "Calles", "saltos": [{"a": 15, "az": 90.0, "d": 18, "via": []}, {"a": 17, "az": 270.0, "d": 15, "via": []}]}, {"id": 17, "x": 6, "y": -14, "nombre": null, "zona": "Jr. Agustín Cauper con Jr. Uruguay", "grupo": "Calles", "saltos": [{"a": 16, "az": 90.0, "d": 15, "via": []}, {"a": 27, "az": 180.0, "d": 14, "via": []}]}, {"id": 18, "x": 78, "y": -30, "nombre": null, "zona": "Calle de las casas", "grupo": "Calles", "saltos": [{"a": 13, "az": 0.0, "d": 16, "via": []}, {"a": 19, "az": 180.0, "d": 18, "via": []}]}, {"id": 19, "x": 78, "y": -48, "nombre": null, "zona": "Calle de las casas", "grupo": "Calles", "saltos": [{"a": 18, "az": 0.0, "d": 18, "via": []}, {"a": 20, "az": 180.0, "d": 18, "via": []}]}, {"id": 20, "x": 78, "y": -66, "nombre": "Calle de las casas", "zona": "Calle de las casas", "grupo": "Calles", "saltos": [{"a": 19, "az": 0.0, "d": 18, "via": []}, {"a": 21, "az": 180.0, "d": 18, "via": []}], "mira": 180.0}, {"id": 21, "x": 78, "y": -84, "nombre": null, "zona": "Calle de las casas", "grupo": "Calles", "saltos": [{"a": 20, "az": 0.0, "d": 18, "via": []}, {"a": 22, "az": 180.0, "d": 16, "via": []}]}, {"id": 22, "x": 78, "y": -100, "nombre": null, "zona": "Calle de las casas", "grupo": "Calles", "saltos": [{"a": 21, "az": 0.0, "d": 16, "via": []}, {"a": 23, "az": 180.0, "d": 14, "via": []}]}, {"id": 23, "x": 78, "y": -113.7, "nombre": null, "zona": "Frente a la casa modelo C", "grupo": "Calles", "saltos": [{"a": 22, "az": 0.0, "d": 14, "via": []}, {"a": 24, "az": 180.0, "d": 11, "via": []}, {"a": 53, "az": 90.1, "d": 10, "via": []}]}, {"id": 24, "x": 78, "y": -124.9, "nombre": null, "zona": "Frente a la casa modelo B", "grupo": "Calles", "saltos": [{"a": 23, "az": 0.0, "d": 11, "via": []}, {"a": 25, "az": 180.0, "d": 10, "via": []}, {"a": 45, "az": 90.2, "d": 7, "via": []}]}, {"id": 25, "x": 78, "y": -135.4, "nombre": null, "zona": "Frente a la casa modelo A", "grupo": "Calles", "saltos": [{"a": 24, "az": 0.0, "d": 10, "via": []}, {"a": 26, "az": 180.0, "d": 13, "via": []}, {"a": 38, "az": 90.2, "d": 7, "via": []}]}, {"id": 26, "x": 78, "y": -148, "nombre": null, "zona": "Calle de las casas con Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 25, "az": 0.0, "d": 13, "via": []}, {"a": 35, "az": 270.0, "d": 24, "via": []}, {"a": 36, "az": 90.0, "d": 24, "via": []}]}, {"id": 27, "x": 6, "y": -28.2, "nombre": null, "zona": "Frente a la sede social", "grupo": "Calles", "saltos": [{"a": 17, "az": 0.0, "d": 14, "via": []}, {"a": 28, "az": 180.0, "d": 22, "via": []}, {"a": 60, "az": 270.0, "d": 10, "via": []}]}, {"id": 28, "x": 6, "y": -50.4, "nombre": "Ingreso al club (Jr. Uruguay)", "zona": "Ingreso al club", "grupo": "Calles", "saltos": [{"a": 27, "az": 0.0, "d": 22, "via": []}, {"a": 29, "az": 180.0, "d": 18, "via": []}, {"a": 68, "az": 270.0, "d": 10, "via": []}], "mira": 270.0}, {"id": 29, "x": 6, "y": -68, "nombre": null, "zona": "Jr. Uruguay · frente al club", "grupo": "Calles", "saltos": [{"a": 28, "az": 0.0, "d": 18, "via": []}, {"a": 30, "az": 180.0, "d": 18, "via": []}]}, {"id": 30, "x": 6, "y": -86, "nombre": null, "zona": "Jr. Uruguay · frente al club", "grupo": "Calles", "saltos": [{"a": 29, "az": 0.0, "d": 18, "via": []}, {"a": 31, "az": 180.0, "d": 18, "via": []}]}, {"id": 31, "x": 6, "y": -104, "nombre": null, "zona": "Jr. Uruguay · frente al club", "grupo": "Calles", "saltos": [{"a": 30, "az": 0.0, "d": 18, "via": []}, {"a": 32, "az": 180.0, "d": 20, "via": []}]}, {"id": 32, "x": 6, "y": -124, "nombre": null, "zona": "Jr. Uruguay · frente al club", "grupo": "Calles", "saltos": [{"a": 31, "az": 0.0, "d": 20, "via": []}, {"a": 33, "az": 180.0, "d": 24, "via": []}]}, {"id": 33, "x": 6, "y": -148, "nombre": null, "zona": "Jr. Uruguay con Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 32, "az": 0.0, "d": 24, "via": []}, {"a": 34, "az": 90.0, "d": 24, "via": []}]}, {"id": 34, "x": 30, "y": -148, "nombre": null, "zona": "Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 33, "az": 270.0, "d": 24, "via": []}, {"a": 35, "az": 90.0, "d": 24, "via": []}]}, {"id": 35, "x": 54, "y": -148, "nombre": null, "zona": "Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 34, "az": 270.0, "d": 24, "via": []}, {"a": 26, "az": 90.0, "d": 24, "via": []}]}, {"id": 36, "x": 102, "y": -148, "nombre": null, "zona": "Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 26, "az": 270.0, "d": 24, "via": []}, {"a": 37, "az": 90.0, "d": 24, "via": []}]}, {"id": 37, "x": 126, "y": -148, "nombre": null, "zona": "Jr. Eduardo del Águila", "grupo": "Calles", "saltos": [{"a": 36, "az": 270.0, "d": 24, "via": []}, {"a": 0, "az": 90.0, "d": 24, "via": []}]}, {"id": 38, "x": 85.39, "y": -135.43, "nombre": "Casa A · ingreso y cochera", "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 25, "az": 270.2, "d": 7, "via": []}, {"a": 39, "az": 92.0, "d": 3, "via": []}], "mira": 90.0}, {"id": 39, "x": 88.29, "y": -135.53, "nombre": "Casa A · hall de ingreso", "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 38, "az": 272.0, "d": 3, "via": []}, {"a": 40, "az": 97.0, "d": 8, "via": []}], "int": true, "mira": 97.5}, {"id": 40, "x": 96.59, "y": -136.55, "nombre": null, "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 39, "az": 277.0, "d": 8, "via": []}, {"a": 41, "az": 58.4, "d": 6, "via": []}, {"a": 43, "az": 112.2, "d": 6, "via": []}], "int": true, "mira": 66.3}, {"id": 41, "x": 101.4, "y": -133.59, "nombre": "Casa A · sala y comedor", "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 40, "az": 238.4, "d": 6, "via": []}, {"a": 44, "az": 104.0, "d": 4, "via": []}, {"a": 42, "az": 277.9, "d": 4, "via": []}], "int": true, "mira": 90.0}, {"id": 42, "x": 96.99, "y": -132.98, "nombre": "Casa A · cocina", "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 41, "az": 97.9, "d": 4, "via": []}], "int": true, "mira": 270.0}, {"id": 43, "x": 102.6, "y": -139.0, "nombre": "Casa A · dormitorio principal", "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 40, "az": 292.2, "d": 6, "via": []}], "int": true, "mira": 279.5}, {"id": 44, "x": 105.5, "y": -134.61, "nombre": "Casa A · terraza y jardín", "zona": "Casa modelo A", "grupo": "Casa modelo A", "saltos": [{"a": 41, "az": 284.0, "d": 4, "via": []}], "mira": 100.5}, {"id": 45, "x": 85.39, "y": -124.92, "nombre": "Casa B · ingreso y cochera", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 24, "az": 270.2, "d": 7, "via": []}, {"a": 46, "az": 90.0, "d": 5, "via": []}], "mira": 90.0}, {"id": 46, "x": 89.99, "y": -124.92, "nombre": "Casa B · hall de ingreso", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 45, "az": 270.0, "d": 5, "via": []}, {"a": 47, "az": 105.3, "d": 5, "via": []}], "int": true, "mira": 104.9}, {"id": 47, "x": 94.39, "y": -126.12, "nombre": "Casa B · comedor", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 46, "az": 285.3, "d": 5, "via": []}, {"a": 48, "az": 107.7, "d": 5, "via": []}, {"a": 49, "az": 43.3, "d": 5, "via": []}, {"a": 51, "az": 90.0, "d": 1, "via": []}], "int": true, "mira": 106.9}, {"id": 48, "x": 99.4, "y": -127.72, "nombre": "Casa B · sala", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 47, "az": 287.7, "d": 5, "via": []}, {"a": 50, "az": 52.5, "d": 8, "via": []}], "int": true, "mira": 86.8}, {"id": 49, "x": 97.59, "y": -122.72, "nombre": "Casa B · cocina", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 47, "az": 223.3, "d": 5, "via": []}], "int": true, "mira": 270.0}, {"id": 50, "x": 105.4, "y": -123.12, "nombre": "Casa B · piscina y jardín", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 48, "az": 232.5, "d": 8, "via": []}], "mira": 132.7}, {"id": 51, "x": 95.39, "y": -126.12, "nombre": "Casa B · 2.º piso, estar familiar", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 47, "az": 270.0, "d": 1, "via": []}, {"a": 52, "az": 101.3, "d": 4, "via": []}], "int": true, "mira": 270.0}, {"id": 52, "x": 99.4, "y": -126.92, "nombre": "Casa B · dormitorio principal", "zona": "Casa modelo B", "grupo": "Casa modelo B", "saltos": [{"a": 51, "az": 281.3, "d": 4, "via": []}], "int": true, "mira": 180.0}, {"id": 53, "x": 88.09, "y": -113.72, "nombre": "Casa C · porche de ingreso", "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 23, "az": 270.1, "d": 10, "via": []}, {"a": 54, "az": 114.3, "d": 3, "via": []}], "mira": 90.0}, {"id": 54, "x": 91.19, "y": -115.12, "nombre": "Casa C · sala", "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 53, "az": 294.3, "d": 3, "via": []}, {"a": 55, "az": 85.9, "d": 3, "via": []}], "int": true, "mira": 356.8}, {"id": 55, "x": 93.99, "y": -114.92, "nombre": "Casa C · comedor", "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 54, "az": 265.9, "d": 3, "via": []}, {"a": 56, "az": 165.1, "d": 3, "via": []}, {"a": 57, "az": 92.0, "d": 6, "via": []}], "int": true, "mira": 26.6}, {"id": 56, "x": 94.79, "y": -117.92, "nombre": "Casa C · cocina", "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 55, "az": 345.1, "d": 3, "via": []}], "int": true, "mira": 172.9}, {"id": 57, "x": 99.8, "y": -115.12, "nombre": null, "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 55, "az": 272.0, "d": 6, "via": []}, {"a": 58, "az": 46.6, "d": 2, "via": []}, {"a": 59, "az": 110.1, "d": 6, "via": []}], "int": true, "mira": 90.0}, {"id": 58, "x": 101.6, "y": -113.42, "nombre": "Casa C · dormitorio principal", "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 57, "az": 226.6, "d": 2, "via": []}], "int": true, "mira": 25.3}, {"id": 59, "x": 105.0, "y": -117.02, "nombre": "Casa C · terraza techada", "zona": "Casa modelo C", "grupo": "Casa modelo C", "saltos": [{"a": 57, "az": 290.1, "d": 6, "via": []}], "mira": 84.3}, {"id": 60, "x": -3.5, "y": -28.2, "nombre": "Sede social · ingreso", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 27, "az": 90.0, "d": 10, "via": []}, {"a": 61, "az": 221.6, "d": 6, "via": []}, {"a": 63, "az": 319.0, "d": 6, "via": []}], "int": true, "mira": 223.5}, {"id": 61, "x": -7.4, "y": -32.6, "nombre": null, "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 60, "az": 41.6, "d": 6, "via": []}, {"a": 62, "az": 272.3, "d": 7, "via": []}], "int": true}, {"id": 62, "x": -14.8, "y": -32.3, "nombre": "Sede · salón de eventos", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 61, "az": 92.3, "d": 7, "via": []}], "int": true, "mira": 140.5}, {"id": 63, "x": -7.5, "y": -23.6, "nombre": "Sede · 2.º piso", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 60, "az": 139.0, "d": 6, "via": []}, {"a": 64, "az": 2.3, "d": 12, "via": []}, {"a": 65, "az": 200.3, "d": 5, "via": []}], "int": true}, {"id": 64, "x": -7.0, "y": -11.25, "nombre": "Sede · aula de simulación", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 63, "az": 182.3, "d": 12, "via": []}], "int": true, "mira": 161.5}, {"id": 65, "x": -9.2, "y": -28.2, "nombre": "Sede · 3.er piso", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 63, "az": 20.3, "d": 5, "via": []}, {"a": 66, "az": 214.9, "d": 4, "via": []}, {"a": 67, "az": 186.1, "d": 12, "via": []}], "int": true}, {"id": 66, "x": -11.75, "y": -31.85, "nombre": "Sede · biblioteca", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 65, "az": 34.9, "d": 4, "via": []}], "int": true, "mira": 201.2}, {"id": 67, "x": -10.5, "y": -40.3, "nombre": "Sede · terraza mirador", "zona": "Sede social", "grupo": "Sede social", "saltos": [{"a": 65, "az": 6.1, "d": 12, "via": []}], "mira": 205.8}, {"id": 68, "x": -4, "y": -50.4, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 28, "az": 90.0, "d": 10, "via": []}, {"a": 69, "az": 270.0, "d": 12, "via": []}]}, {"id": 69, "x": -16, "y": -50.4, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 68, "az": 90.0, "d": 12, "via": []}, {"a": 70, "az": 270.0, "d": 14, "via": []}, {"a": 76, "az": 328.1, "d": 9, "via": []}]}, {"id": 70, "x": -30, "y": -50.4, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 69, "az": 90.0, "d": 14, "via": []}, {"a": 71, "az": 270.0, "d": 16, "via": []}, {"a": 77, "az": 8.0, "d": 10, "via": []}]}, {"id": 71, "x": -45.5, "y": -50.4, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 70, "az": 90.0, "d": 16, "via": []}, {"a": 72, "az": 270.0, "d": 17, "via": []}, {"a": 78, "az": 339.4, "d": 11, "via": []}, {"a": 84, "az": 180.0, "d": 16, "via": []}]}, {"id": 72, "x": -62.3, "y": -50.4, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 71, "az": 90.0, "d": 17, "via": []}, {"a": 73, "az": 0.0, "d": 9, "via": []}]}, {"id": 73, "x": -62.3, "y": -41, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 72, "az": 180.0, "d": 9, "via": []}, {"a": 74, "az": 0.0, "d": 8, "via": []}]}, {"id": 74, "x": -62.3, "y": -32.5, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 73, "az": 180.0, "d": 8, "via": []}, {"a": 75, "az": 0.0, "d": 12, "via": []}, {"a": 81, "az": 328.7, "d": 6, "via": []}]}, {"id": 75, "x": -62.3, "y": -20, "nombre": null, "zona": "Club", "grupo": "Club", "saltos": [{"a": 74, "az": 180.0, "d": 12, "via": []}]}, {"id": 76, "x": -20.6, "y": -43.0, "nombre": "Club · terraza bar", "zona": "Club", "grupo": "Club", "saltos": [{"a": 69, "az": 148.1, "d": 9, "via": []}, {"a": 77, "az": 287.4, "d": 8, "via": []}], "mira": 17.0}, {"id": 77, "x": -28.6, "y": -40.5, "nombre": "Club · piscina", "zona": "Club", "grupo": "Club", "saltos": [{"a": 76, "az": 107.4, "d": 8, "via": []}, {"a": 78, "az": 271.4, "d": 21, "via": []}, {"a": 70, "az": 188.0, "d": 10, "via": []}, {"a": 79, "az": 330.4, "d": 18, "via": []}], "mira": 273.0}, {"id": 78, "x": -49.4, "y": -40.0, "nombre": "Club · escenario y pista de baile", "zona": "Club", "grupo": "Club", "saltos": [{"a": 77, "az": 91.4, "d": 21, "via": []}, {"a": 71, "az": 159.4, "d": 11, "via": []}], "mira": 270.0}, {"id": 79, "x": -37.3, "y": -25.2, "nombre": "Club · restaurante", "zona": "Club", "grupo": "Club", "saltos": [{"a": 77, "az": 150.4, "d": 18, "via": []}, {"a": 80, "az": 0.0, "d": 1, "via": []}], "int": true, "mira": 35.0}, {"id": 80, "x": -37.3, "y": -25.2, "nombre": "Club · restaurante 2.º piso", "zona": "Club", "grupo": "Club", "saltos": [{"a": 79, "az": 0.0, "d": 1, "via": []}], "int": true, "mira": 30.5}, {"id": 81, "x": -65.4, "y": -27.4, "nombre": "Cabañas", "zona": "Club", "grupo": "Club", "saltos": [{"a": 74, "az": 148.7, "d": 6, "via": []}, {"a": 82, "az": 240.6, "d": 4, "via": []}], "mira": 250.8}, {"id": 82, "x": -69.3, "y": -29.6, "nombre": "Cabaña por dentro", "zona": "Club", "grupo": "Club", "saltos": [{"a": 81, "az": 60.6, "d": 4, "via": []}, {"a": 83, "az": 296.6, "d": 4, "via": []}], "int": true, "mira": 28.4}, {"id": 83, "x": -73.3, "y": -27.6, "nombre": "Cabaña · dormitorio", "zona": "Club", "grupo": "Club", "saltos": [{"a": 82, "az": 116.6, "d": 4, "via": []}], "int": true, "mira": 38.9}, {"id": 84, "x": -45.5, "y": -66, "nombre": null, "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 71, "az": 0.0, "d": 16, "via": []}, {"a": 85, "az": 174.6, "d": 16, "via": []}]}, {"id": 85, "x": -44, "y": -82, "nombre": null, "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 84, "az": 354.6, "d": 16, "via": []}, {"a": 86, "az": 195.2, "d": 16, "via": []}]}, {"id": 86, "x": -48.2, "y": -97.5, "nombre": null, "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 85, "az": 15.2, "d": 16, "via": []}, {"a": 87, "az": 202.7, "d": 6, "via": []}]}, {"id": 87, "x": -50.5, "y": -103.0, "nombre": "Parque · maloca de hamacas", "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 86, "az": 22.7, "d": 6, "via": []}, {"a": 88, "az": 168.7, "d": 10, "via": []}], "mira": 228.4}, {"id": 88, "x": -48.5, "y": -113.0, "nombre": "Parque · kioscos", "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 87, "az": 348.7, "d": 10, "via": []}, {"a": 89, "az": 179.0, "d": 12, "via": []}], "mira": 90.0}, {"id": 89, "x": -48.3, "y": -124.5, "nombre": null, "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 88, "az": 359.0, "d": 12, "via": []}, {"a": 90, "az": 234.2, "d": 12, "via": []}]}, {"id": 90, "x": -58, "y": -131.5, "nombre": null, "zona": "Parque", "grupo": "Parque y quebrada", "saltos": [{"a": 89, "az": 54.2, "d": 12, "via": []}, {"a": 91, "az": 264.3, "d": 10, "via": []}]}, {"id": 91, "x": -68.0, "y": -132.5, "nombre": "Malecón y quebrada", "zona": "Malecón", "grupo": "Parque y quebrada", "saltos": [{"a": 90, "az": 84.3, "d": 10, "via": []}], "mira": 332.2}, {"id": "a01", "x": 160, "y": -182, "h": 64, "nombre": "Vista aérea · todo el Club House", "aereo": true, "saltos": [], "mira": 316.8, "pit": -24}, {"id": "a02", "x": 20, "y": -85, "h": 44, "nombre": "Vista aérea · club, piscina y sede", "aereo": true, "saltos": [], "mira": 312.5, "pit": -24}, {"id": "a03", "x": 60, "y": -150, "h": 40, "nombre": "Vista aérea · casas modelo", "aereo": true, "saltos": [], "mira": 35.0, "pit": -24}, {"id": "a04", "x": 150, "y": -180, "h": 34, "nombre": "Vista aérea · pórtico y calle comercial", "aereo": true, "saltos": [], "mira": 0.0, "pit": -24}, {"id": "a05", "x": -100, "y": -160, "h": 30, "nombre": "Vista aérea · parque y quebrada", "aereo": true, "saltos": [], "mira": 39.8, "pit": -24}, {"id": "a06", "x": 110, "y": 15, "h": 52, "nombre": "Vista aérea · zona residencial", "aereo": true, "saltos": [], "mira": 197.5, "pit": -24}], "lineas": [[0, 1], [0, 37], [1, 2], [2, 3], [3, 4], [4, 5], [4, 8], [5, 6], [6, 7], [7, 10], [8, 9], [10, 11], [11, 12], [12, 13], [13, 14], [13, 18], [14, 15], [15, 16], [16, 17], [17, 27], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [23, 53], [24, 25], [24, 45], [25, 26], [25, 38], [26, 35], [26, 36], [27, 28], [27, 60], [28, 29], [28, 68], [29, 30], [30, 31], [31, 32], [32, 33], [33, 34], [34, 35], [36, 37], [38, 39], [39, 40], [40, 41], [40, 43], [41, 42], [41, 44], [45, 46], [46, 47], [47, 48], [47, 49], [47, 51], [48, 50], [51, 52], [53, 54], [54, 55], [55, 56], [55, 57], [57, 58], [57, 59], [60, 61], [60, 63], [61, 62], [63, 64], [63, 65], [65, 66], [65, 67], [68, 69], [69, 70], [69, 76], [70, 71], [70, 77], [71, 72], [71, 78], [71, 84], [72, 73], [73, 74], [74, 75], [74, 81], [76, 77], [77, 78], [77, 79], [79, 80], [81, 82], [82, 83], [84, 85], [85, 86], [86, 87], [87, 88], [88, 89], [89, 90], [90, 91]], "inicio": 0, "rumbo": 0.0, "alto": 1.7, "ruta": [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24, 45, 46, 47, 48, 50], "mapa": {"img": "mapa.jpg", "x0": -160.0, "y1": 30.6, "ancho": 390.0, "alto": 219.2}, "quitaB": []};
+const cv = document.getElementById('gl'), gl = cv.getContext('webgl2', {antialias: false});
+const VS = `#version 300 es
+in vec2 p; out vec2 q; void main(){ q = p; gl_Position = vec4(p, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float; in vec2 q; out vec4 o; uniform sampler2D t0, t1; uniform float yaw, pit, tf, asp, mixv, lod0, lod1, alto, gr, rr; uniform vec2 off0, off1;
+vec3 rayo(){
+  vec3 d = normalize(vec3(q.x*tf*asp, 1.0, q.y*tf));
+  float cp = cos(pit), sp = sin(pit); d = vec3(d.x, d.y*cp - d.z*sp, d.y*sp + d.z*cp);
+  float cy = cos(yaw), sy = sin(yaw); return vec3(d.x*cy + d.y*sy, -d.x*sy + d.y*cy, d.z);
+}
+vec3 mira(sampler2D t, vec3 w, vec2 of, float l){
+  vec3 v = w;
+  if (dot(of, of) > 1e-4){
+    float R = rr; vec2 xy = w.xy; float a = dot(xy, xy) + 1e-6, b = dot(of, xy), c = dot(of, of) - R*R;
+    float tc = (-b + sqrt(max(b*b - a*c, 0.0)))/a, tp = w.z < -1e-4 ? alto/(-w.z) : 1e9, h = min(tc, tp);
+    vec3 pos = vec3(of + xy*h, w.z*h); v = normalize(mix(pos, w, smoothstep(0.0, 0.10, w.z)));
+  }
+  vec2 uv = vec2(fract(0.5 + (atan(v.x, v.y) - 1.5707963)/6.2831853), 0.5 - asin(clamp(v.z, -1., 1.))/3.1415927);
+  return textureLod(t, uv, l).rgb;
+}
+vec3 tono(vec3 c){
+  c = mix(c, c*c*(3. - 2.*c), .28);                  // contraste suave
+  c *= vec3(1.025, 1.0, .955);                                                  // luz más cálida
+  float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, .94);           // sin saturar
+  return clamp(c, 0., 1.);
+}
+void main(){ vec3 w = rayo(); vec3 a = mira(t0, w, off0, lod0); vec3 c = mixv > 0.001 ? mix(a, mira(t1, w, off1, lod1), mixv) : a; o = vec4(mix(c, tono(c), gr), 1.0); }`;
+function sh(tp, s){ const x = gl.createShader(tp); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; }
+const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+const U = n => gl.getUniformLocation(pr, n); const u = {}; ['yaw', 'pit', 'tf', 'asp', 'mixv', 'lod0', 'lod1', 'alto', 'off0', 'off1', 'gr', 'rr'].forEach(n => u[n] = U(n));
+gl.uniform1i(U('t0'), 0); gl.uniform1i(U('t1'), 1);
+const FOV0 = innerHeight > innerWidth ? 96 : 62; const rad = a => a*Math.PI/180, porId = {}; DATOS.puntos.forEach(p => porId[p.id] = p);
+const QB0 = new Set(DATOS.quitaB || []);
+(function red(){                                                          // las vistas intermedias se vuelven paradas: se puede frenar y girar en cualquiera
+  const pares = new Set(), arista = [];
+  DATOS.puntos.forEach(p => { if (p.aereo) return; p.saltos.forEach(s => { let u = p.id; s.via.forEach(v => { if (!porId[v[0]]) porId[v[0]] = {id: v[0], x: v[1], y: v[2], nombre: null, zona: p.zona, img: v[0]}; arista.push([u, v[0]]); u = v[0]; }); arista.push([u, s.a]); }); p.saltos0 = p.saltos; delete p.saltos; });
+  Object.values(porId).forEach(p => { if (!p.aereo){ p.sA = new Map(); } });
+  arista.forEach(([a, b]) => { if (a === b || !porId[a] || !porId[b]) return; porId[a].sA.set(b, 1); porId[b].sA.set(a, 1); });
+  const salto = (p, q) => { const dx = q.x - p.x, dy = q.y - p.y; return {a: q.id, az: Math.atan2(dx, dy)*180/Math.PI, d: Math.round(Math.hypot(dx, dy)), via: []}; };
+  Object.values(porId).forEach(p => { if (p.aereo) return;
+    const A = [...p.sA.keys()].map(k => salto(p, porId[k])), bs = new Set(), vistos = new Set([p.id]), pila = [...p.sA.keys()];
+    while (pila.length){ const k = pila.pop(); if (vistos.has(k)) continue; vistos.add(k); if (QB0.has(k)) pila.push(...porId[k].sA.keys()); else bs.add(k); }
+    const B = [...bs].map(k => salto(p, porId[k]));
+    Object.defineProperty(p, 'saltos', {get(){ return nivel === 'b' ? B : A; }}); });
+})();
+const AER = DATOS.puntos.filter(p => p.aereo && !['a13', 'a14', 'a15'].includes(p.id));
+let vista = {yaw: DATOS.rumbo, pit: -5, fov: FOV0}, vel = {yaw: 0, pit: 0}, actual = null, ultimoCalle = null;
+let texA = null, texB = null;
+const cache = new Map();
+let nivel = 'a';
+const suf = () => nivel === 'b' ? 'b' : '', imgStop = id => porId[id].aereo ? `${BASE}pano/${id}.jpg` : porId[id].vb && nivel === 'b' ? `${BASE}pano/${porId[id].vb}b.jpg` : porId[id].img ? `${BASE}pano/${porId[id].img}${suf()}.jpg` : `${BASE}pano/p${id}${suf()}.jpg`, QB = QB0;
+function srcDe(k){ return new Promise((res, rej) => { if (location.protocol !== 'file:') return res(k + (DATOS.ver ? '?v=' + DATOS.ver : '')); const id = k.replace(BASE, '').replace(/^pano\//, '').replace(/\.jpg$/, ''); const s = document.createElement('script'); s.src = 'pano_js/' + id + '.js'; s.onload = () => { const u = window.__P && __P[id]; if (u) delete __P[id]; s.remove(); u ? res(u) : rej(); }; s.onerror = () => { s.remove(); rej(); }; document.head.appendChild(s); }); }
+function imagen(k){
+  if (cache.has(k)) return cache.get(k);
+  const pm = new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { pm.listo = im; res(im); }); im.onerror = rej; srcDe(k).then(u => { im.src = u; }, rej); }); cache.set(k, pm);
+  if (cache.size > 90) cache.delete(cache.keys().next().value);
+  return pm;
+}
+const LIG = new Map();                                                    // de paso en el recorrido automático: imagen reducida fuera del hilo principal, para no dar tirones
+function imagenLig(k){ if (LIG.has(k)) return LIG.get(k); const pm = imagen(k).then(im => createImageBitmap(im, {resizeWidth: 1536, resizeHeight: 768, resizeQuality: 'medium'})).then(b => { pm.listo = b; return b; }); pm.catch(() => {}); LIG.set(k, pm); if (LIG.size > 30) LIG.delete(LIG.keys().next().value); return pm; }
+const cargaF = f => f.lig ? imagenLig(f.src) : imagen(f.src);
+function textura(im){
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return {t, w: im.width};
+}
+// avance: lista de cuadros (paradas + intermedias) por los que pasa la cámara a velocidad continua
+let mov = null, fundido = null, giro = null, soltarGiro = 0, tour = false, vRes = 0, tRes = 0, velGiro = 0; const K = {up: false, down: false, left: false, right: false, rapido: false}; let proxAuto = 0;
+const VCALLE = 19, VTOUR = 8, velObj = () => tour ? VTOUR : VCALLE*(K.rapido ? 2 : 1);
+function viaDe(s){ return nivel === 'b' ? s.via.filter(v => !QB.has(v[0])) : s.via; }
+function tramoFrames(s){ const fs = viaDe(s).map(v => ({src: `${BASE}pano/${v[0]}${suf()}.jpg`, x: v[1], y: v[2]})), q = porId[s.a]; fs.push({src: imgStop(s.a), x: q.x, y: q.y, parada: s.a}); return fs; }
+function iniciaMov(frames, seguir, v0 = 0){
+  const F = [{src: imgStop(actual.id), x: actual.x, y: actual.y, parada: actual.id}, ...frames], S = [0];
+  for (let i = 1; i < F.length; i++) S.push(S[i - 1] + Math.hypot(F[i].x - F[i - 1].x, F[i].y - F[i - 1].y));
+  mov = {F, S, pos: 0, hop: 0, seguir, v: v0, sigue: v0 > 1}; texB = null;
+  document.getElementById('flechas').innerHTML = ''; precarga();
+}
+function precarga(){ if (!mov) return; for (let i = mov.hop + 1; i < Math.min(mov.F.length, mov.hop + 12); i++) cargaF(mov.F[i]); }
+function angDif(a, b){ return ((a - b + 540) % 360) - 180; }
+function rumboEn(p){                                                      // rumbo de la calle un poco más adelante: las curvas se anticipan con suavidad
+  const m = mov, d = Math.min(p + (tour ? 15 : 9), m.S[m.S.length - 1]); let i = 0; while (i < m.S.length - 2 && m.S[i + 1] < d) i++;
+  const a = m.F[i], b = m.F[i + 1]; return Math.atan2(b.x - a.x, b.y - a.y)*180/Math.PI;
+}
+function avanzaMov(dt){
+  const m = mov, total = m.S[m.S.length - 1], av = document.getElementById('cargando'), sig = m.F[m.hop + 1];
+  if (!sig){ fin(); return; }
+  if (!texB){ const pr = cargaF(sig); if (pr.listo){ texB = textura(pr.listo); av.style.opacity = 0; } else { av.style.opacity = 1; m.v = 0; return; } }
+  const rest = total - m.pos, frena = m.seguir || tour ? 1 : Math.min(1, Math.sqrt(Math.max(rest, 0.05)/11)), acel = m.sigue ? 1 : Math.min(1, 0.45 + m.pos/7);
+  const segL = Math.max(1, m.S[m.hop + 1] - m.S[m.hop]), objetivo = Math.max(Math.min(velObj(), segL/(tour ? 1.0 : 0.55))*Math.min(frena, acel), 0.7); m.v += (objetivo - m.v)*Math.min(1, dt*(tour ? 2.6 : 7)); m.pos += m.v*dt;
+  if (Date.now() > soltarGiro && !ptrs.size){ vista.yaw += angDif(rumboEn(m.pos), vista.yaw)*Math.min(1, dt*(tour ? 1.5 : 3.2)); if (vista.pit < -30) vista.pit += (-6 - vista.pit)*Math.min(1, dt*2); }
+  while (m.pos >= m.S[m.hop + 1]){
+    const llego = m.F[m.hop + 1]; gl.deleteTexture(texA.t); texA = texB; texB = null; m.hop++;
+    if (llego.parada !== undefined){ actual = porId[llego.parada]; ultimoCalle = actual.id; textos(); }
+    if (m.hop >= m.F.length - 1){ fin(); return; }
+    precarga(); const q = cargaF(m.F[m.hop + 1]); if (q.listo) texB = textura(q.listo); else return;
+  }
+}
+function fin(){
+  vRes = mov ? mov.v : 0; tRes = performance.now(); mov = null; document.getElementById('cargando').style.opacity = 0;
+  if (tour){ tour = false; document.getElementById('bTour').textContent = 'Recorrido automático'; }
+  if (K.up || K.down) return;                                              // sigue de corrido: el siguiente tramo sale en el próximo cuadro
+  if (actual.mira !== undefined) giro = actual.mira;
+  arma(); adelanta(actual);
+}
+// camino por delante: sigue la calle hasta el próximo cruce, donde vuelve a mirar hacia dónde apunta la cámara
+function cadena(sentido){
+  const fr = []; let u = actual, rumbo = sentido < 0 ? vista.yaw + 180 : vista.yaw; const visto = new Set([u.id]);
+  for (let i = 0; i < 48; i++){
+    if (i >= 16 && !u.img) break;
+    let m = null, best = 1e9; u.saltos.forEach(s => { if (visto.has(s.a)) return; const d = Math.abs(angDif(s.az, rumbo)); if (d < best){ best = d; m = s; } });
+    if (!m || best > (i === 0 ? 80 : 50)) break;
+    const q = porId[m.a]; fr.push({src: imgStop(m.a), x: q.x, y: q.y, parada: m.a, lig: true}); visto.add(m.a); u = q; rumbo = m.az;
+    if (u.saltos.length > 2 && i > 0 && !u.img) break;
+  }
+  if (fr.length) fr[fr.length - 1].lig = false;
+  return fr;
+}
+function aereoSig(sentido){
+  if (mov || fundido) return; const ob = sentido < 0 ? vista.yaw + 180 : vista.yaw; let m = null, b = 1e12;
+  AER.forEach(p => { if (p === actual) return; const dx = p.x - actual.x, dy = p.y - actual.y, a = Math.abs(angDif(Math.atan2(dx, dy)*180/Math.PI, ob)); if (a < 60){ const c = Math.hypot(dx, dy)*(1 + a/40); if (c < b){ b = c; m = p; } } });
+  if (m) salta(m.id, vista.yaw);
+}
+function adelanta(p){ if (p.aereo) return; p.saltos.forEach(s => { viaDe(s).forEach(v => imagen(`${BASE}pano/${v[0]}${suf()}.jpg`)); imagen(imgStop(s.a)); }); }
+async function salta(id, rumbo){                                          // cambio directo (menú, plano): fundido sin movimiento
+  if (mov || fundido) return; const av = document.getElementById('cargando'); av.style.opacity = 1;
+  let im; try { im = await imagen(imgStop(id)); } catch (e) { av.textContent = 'No se pudo cargar esta vista'; return; }
+  av.style.opacity = 0; const t = textura(im), p = porId[id]; if (rumbo === undefined && p.mira !== undefined) rumbo = p.mira;
+  if (!texA){ texA = t; actual = p; if (rumbo !== undefined) vista.yaw = rumbo; arma(); adelanta(actual); return; }
+  texB = t; actual = p; if (!p.aereo) ultimoCalle = p.id; document.getElementById('flechas').innerHTML = '';
+  fundido = {t0: performance.now(), largo: p.aereo ? 1300 : 700, y0: vista.yaw, dy: rumbo === undefined ? 0 : angDif(rumbo, vista.yaw), pit0: vista.pit, pit1: p.aereo ? (p.pit ?? -22) : -5}; textos();
+}
+function cambiaNivel(n){ if (n === nivel || mov || fundido || !actual || actual.aereo) return; nivel = n; document.querySelectorAll('#altura button').forEach(b => b.classList.toggle('act', b.dataset.n === n)); let d = actual.id; if (n === 'b' && QB.has(d)){ let b = 1e12; Object.values(porId).forEach(p => { if (p.aereo || QB.has(p.id)) return; const q = (p.x - actual.x)**2 + (p.y - actual.y)**2; if (q < b){ b = q; d = p.id; } }); } salta(d, vista.yaw); }
+function caminar(s){ if (mov || fundido || !actual || actual.aereo) return; soltarGiro = 0; giro = null; iniciaMov(tramoFrames(s), false); }
+function textos(){
+  document.getElementById('nombre').textContent = actual.nombre || actual.zona || 'Recorrido por las calles'; document.getElementById('bArriba').textContent = actual.aereo ? 'Bajar a la calle' : 'Ver desde arriba'; document.getElementById('altura').style.display = actual.aereo ? 'none' : '';
+}
+let marcado = false;
+function arma(){
+  const c = document.getElementById('flechas'); c.innerHTML = '';
+  actual.saltos.forEach(s => { const d = document.createElement('div'); d.className = 'flecha'; d.setAttribute('role', 'button'); d.setAttribute('aria-label', 'Avanzar ' + s.d + ' m');
+    d.innerHTML = '<svg viewBox="0 0 64 64"><path d="M12 40 L32 18 L52 40 L44 46 L32 33 L20 46 Z" fill="#fff" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/></svg>';
+    d.onclick = e => { e.stopPropagation(); caminar(s); }; d._s = s; c.appendChild(d); });
+  if (!marcado){ marca(); marcado = true; } textos();
+}
+function proyecta(az, el){
+  const a = rad(az), e = rad(el), w = [Math.sin(a)*Math.cos(e), Math.cos(a)*Math.cos(e), Math.sin(e)];
+  const cy = Math.cos(rad(vista.yaw)), sy = Math.sin(rad(vista.yaw)); let d = [w[0]*cy - w[1]*sy, w[0]*sy + w[1]*cy, w[2]];
+  const cp = Math.cos(rad(vista.pit)), sp = Math.sin(rad(vista.pit)); d = [d[0], d[1]*cp + d[2]*sp, -d[1]*sp + d[2]*cp];
+  if (d[1] < 0.08) return null; const tf = Math.tan(rad(vista.fov)/2), asp = cv.width/cv.height;
+  return [(d[0]/d[1]/(tf*asp)*0.5 + 0.5)*innerWidth, (0.5 - d[2]/d[1]/tf*0.5)*innerHeight];
+}
+function marca(){
+  const M = DATOS.mapa, s = document.getElementById('mapaSvg'); let h = '';
+  const X = x => (x - M.x0)/M.ancho*1000, Y = y => (M.y1 - y)/M.alto*562;
+  DATOS.lineas.forEach(([a, b]) => { const p = porId[a], q = porId[b]; if (!p || !q) return; h += `<line class="ln" x1="${X(p.x)}" y1="${Y(p.y)}" x2="${X(q.x)}" y2="${Y(q.y)}"/>`; });
+  h += `<path id="cono" d="M0 0 L-30 -74 A80 80 0 0 1 30 -74 Z" fill="rgba(255,107,61,.5)"/>`;
+  DATOS.puntos.forEach(p => { if (p.aereo){ const a = X(p.x), b = Y(p.y); h += `<path class="pt aer" d="M${a} ${b - 9} L${a + 8} ${b} L${a} ${b + 9} L${a - 8} ${b} Z" data-id="${p.id}"><title>${p.nombre}</title></path>`; return; } h += `<circle class="pt${p.nombre ? ' lugar' : ''}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.nombre ? 6 : 4}" data-id="${p.id}"><title>${p.nombre || 'Punto del recorrido'}</title></circle>`; });
+  h += `<circle id="yo" r="8" fill="#ff6b3d" stroke="#fff" stroke-width="2"/>`; s.innerHTML = h; s.querySelectorAll('.pt').forEach(c => c.onclick = e => { e.stopPropagation(); const id = isNaN(+c.dataset.id) ? c.dataset.id : +c.dataset.id; if (id !== actual.id) salta(id); });
+}
+var escala = 1; function tam(){ const r = Math.min(devicePixelRatio || 1, 1.5)*escala; cv.width = innerWidth*r; cv.height = innerHeight*r; gl.viewport(0, 0, cv.width, cv.height); }
+addEventListener('resize', tam); tam();
+const FOVM = innerHeight > innerWidth ? 120 : 90; const ptrs = new Map(); let pinch0 = 0, fov0 = FOV0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.classList.add('arrastra'); document.getElementById('menu').classList.remove('ver');
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); fov0 = vista.fov; } });
+cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; const [x0, y0] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; vista.fov = Math.min(FOVM, Math.max(26, fov0*pinch0/Math.hypot(a[0] - b[0], a[1] - b[1]))); return; }
+  soltarGiro = Date.now() + 1500; giro = null; const k = vista.fov/innerHeight; vel.yaw = -(e.clientX - x0)*k; vel.pit = (e.clientY - y0)*k; vista.yaw += vel.yaw; vista.pit += vel.pit; });
+const suelta = e => { ptrs.delete(e.pointerId); if (!ptrs.size) cv.classList.remove('arrastra'); };
+cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
+cv.addEventListener('wheel', e => { e.preventDefault(); vista.fov = Math.min(FOVM, Math.max(26, vista.fov*(1 + e.deltaY*0.001))); }, {passive: false});
+function haciaAdelante(sentido){
+  if (!actual || mov || fundido) return;
+  if (actual.aereo){ aereoSig(sentido); return; }
+  if (!actual.saltos.length) return;
+  const fr = cadena(sentido);
+  if (fr.length){ soltarGiro = sentido < 0 ? Date.now() + 1e7 : 0; giro = null; iniciaMov(fr, true, performance.now() - tRes < 250 ? vRes : 0); return; }
+  if (sentido > 0){ let m = null, b = 1e9; actual.saltos.forEach(s => { const d = Math.abs(angDif(s.az, vista.yaw)); if (d < b){ b = d; m = s; } }); if (m) giro = m.az; }       // sin salida de frente: voltea hacia la calle
+}
+function suelta_avance(){                                                  // al soltar, frena en la vista siguiente, sin seguir de largo
+  if (!mov || tour) return; mov.seguir = false; let i = mov.hop + 1; while (i < mov.F.length - 1 && porId[mov.F[i].parada].img) i++; if (i < mov.F.length){ if (mov.F[i].lig){ mov.F[i].lig = false; if (i === mov.hop + 1) texB = null; } mov.F.length = i + 1; mov.S.length = i + 1; }
+  soltarGiro = 0;
+}
+const CODIGOS = {KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right'};
+function pulsa(k){ if (K[k]) return; K[k] = true; ocultaAyuda(); if (k === 'up' || k === 'down') giro = null; if (tour && (k === 'up' || k === 'down')) iniciaTour(); }
+function libera(k){ K[k] = false; if ((k === 'up' || k === 'down') && !K.up && !K.down) suelta_avance(); }
+let ayudaVista = true; function ocultaAyuda(){ if (!ayudaVista) return; ayudaVista = false; setTimeout(() => document.getElementById('ayudaTeclas').style.opacity = 0, 2500); }
+addEventListener('keydown', e => { if (e.key === 'Shift') K.rapido = true; const k = CODIGOS[e.code]; if (k){ e.preventDefault(); pulsa(k); } else if (e.key === 'Escape' && tour) iniciaTour(); });
+addEventListener('keyup', e => { if (e.key === 'Shift') K.rapido = false; const k = CODIGOS[e.code]; if (k){ e.preventDefault(); libera(k); } });
+addEventListener('blur', () => { K.rapido = false; ['up', 'down', 'left', 'right'].forEach(k => { if (K[k]) libera(k); }); });
+document.querySelectorAll('#pad button').forEach(b => { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); pulsa(k); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, () => { b.classList.remove('on'); if (K[k]) libera(k); })); });
+[['bControles', 'controles'], ['bMini', 'mini']].forEach(([b, c]) => { const e = document.getElementById(b); e.onclick = () => { const on = document.body.classList.toggle(c); e.classList.toggle('abierto', on); e.setAttribute('aria-expanded', on); }; });
+setTimeout(() => ocultaAyuda(), 6000);
+document.getElementById('bMapa').onclick = () => document.getElementById('mapa').classList.toggle('grande');
+document.getElementById('bMenu').onclick = () => document.getElementById('menu').classList.toggle('ver');
+document.getElementById('bPantalla').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.getElementById('mapaImg').src = BASE + DATOS.mapa.img + (DATOS.ver ? '?v=' + DATOS.ver : '');
+(function(){ const m = document.getElementById('menu');
+  const grupo = (titulo, lista) => { const g = document.createElement('details'), s = document.createElement('summary'); s.textContent = titulo; g.append(s); lista.forEach(([txt, fn]) => { const d = document.createElement('div'); d.textContent = txt; d.onclick = () => { m.classList.remove('ver'); fn(); }; g.append(d); }); m.append(g); };
+  { const gs = []; DATOS.puntos.forEach(p => { if (p.nombre && !p.aereo){ let g = gs.find(x => x[0] === p.grupo); if (!g){ g = [p.grupo || 'Lugares', []]; gs.push(g); } g[1].push([p.nombre, () => salta(p.id)]); } }); gs.forEach(([t, l]) => grupo(t, l)); }
+  grupo('Vistas aéreas', [['Foto cenital del proyecto', () => { const c = document.getElementById('cenital'); c.querySelector('img').src = BASE + 'pano/cenital.jpg?v=' + DATOS.ver; c.classList.add('ver'); }], ...DATOS.puntos.filter(p => p.aereo).map(p => [p.nombre, () => salta(p.id)])]);
+  document.getElementById('bCerrarC').onclick = () => document.getElementById('cenital').classList.remove('ver');
+  const v = document.createElement('div'); v.textContent = 'Volver a la calle'; v.onclick = () => { m.classList.remove('ver'); if (ultimoCalle !== null && actual.aereo) salta(ultimoCalle); }; m.append(v); })();
+// captura: la vista actual, limpia (sin flechas ni plano), a 2560 px de ancho
+let pedirFoto = false, numFoto = 0, guardar = null;
+if (window.claude && claude.use) claude.use('downloads').then(d => guardar = d);
+document.getElementById('bFoto').onclick = () => { pedirFoto = true; };
+function avisoFoto(txt){ const av = document.getElementById('cargando'); av.textContent = txt; av.style.opacity = 1; setTimeout(() => { av.style.opacity = 0; setTimeout(() => av.textContent = 'Cargando…', 250); }, 2200); }
+function entregaFoto(blob){
+  const nombre = `club house foto ${++numFoto}.jpg`;
+  if (guardar) guardar.save({filename: nombre, data: blob}).then(() => avisoFoto('Foto guardada')).catch(e => { if (e.code !== 'declined') avisoFoto('No se pudo guardar la foto'); });
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); avisoFoto('Foto guardada'); }
+}
+let tPrev = performance.now(), ritmo = 16, colorOn = 0;
+document.getElementById('bColor').onclick = e => { colorOn = colorOn ? 0 : 1; e.target.textContent = colorOn ? 'Color: nuevo' : 'Color: anterior'; };
+function cuadro(){
+  const ahora = performance.now(), dtR = (ahora - tPrev)/1000, dt = Math.min(0.05, dtR); tPrev = ahora; ritmo += (dtR*1000 - ritmo)*0.1;
+  if (mov && ritmo > 26 && escala > 0.5){ escala = Math.max(0.5, escala*0.8); ritmo = 16; tam(); } else if (!mov && !fundido && escala < 1){ escala = 1; ritmo = 16; tam(); }
+  const foto = pedirFoto && !mov && !fundido; if (foto){ pedirFoto = false; const asp = cv.width/cv.height; cv.width = 2560; cv.height = Math.round(2560/asp); gl.viewport(0, 0, cv.width, cv.height); }
+  if (!ptrs.size && !fundido){ vista.yaw += vel.yaw; vista.pit += vel.pit; vel.yaw *= 0.92; vel.pit *= 0.92; }
+  if (giro !== null && !ptrs.size){ const dA = angDif(giro, vista.yaw); vista.yaw += dA*Math.min(1, dt*2.2); if (Math.abs(dA) < 0.2) giro = null; }
+  const tGiro = (K.right ? 1 : 0) - (K.left ? 1 : 0); velGiro += (tGiro*58 - velGiro)*Math.min(1, dt*(tGiro ? 3.5 : 6)); if (Math.abs(velGiro) > 0.05) vista.yaw += velGiro*dt; if (tGiro){ giro = null; soltarGiro = Date.now() + 900; }
+  if (texA && !mov && !fundido && (K.up || K.down) && ahora > proxAuto){ proxAuto = ahora + (actual && actual.aereo ? 500 : 90); haciaAdelante(K.up ? 1 : -1); }
+  if (mov && texA) avanzaMov(dt);
+  vista.pit = Math.max(-85, Math.min(85, vista.pit)); vista.yaw = (vista.yaw + 360) % 360;
+  if (texA){
+    let m = 0, of0 = [0, 0], of1 = [0, 0], px = actual ? actual.x : 0, py = actual ? actual.y : 0;
+    if (mov && texB){
+      const a = mov.F[mov.hop], b = mov.F[mov.hop + 1], L = mov.S[mov.hop + 1] - mov.S[mov.hop], f = Math.min(1, Math.max(0, (mov.pos - mov.S[mov.hop])/L)), dx = b.x - a.x, dy = b.y - a.y;
+      of0 = [dx*f, dy*f]; of1 = [-dx*(1 - f), -dy*(1 - f)]; const c = Math.min(1, Math.max(0, (f - 0.2)/0.6)); m = c*c*(3 - 2*c); px = a.x + dx*f; py = a.y + dy*f;
+    } else if (mov){ const a = mov.F[mov.hop]; px = a.x; py = a.y; }
+    if (fundido){
+      const k = Math.min(1, (ahora - fundido.t0)/fundido.largo), z = k*k*(3 - 2*k); m = z; vista.yaw = (fundido.y0 + fundido.dy*z + 360) % 360; vista.pit = fundido.pit0 + (fundido.pit1 - fundido.pit0)*z;
+      if (k >= 1){ gl.activeTexture(gl.TEXTURE0); gl.deleteTexture(texA.t); texA = texB; texB = null; fundido = null; arma(); adelanta(actual); m = 0; }
+    }
+    const tf = Math.tan(rad(vista.fov)/2), pxRad = cv.height/(2*tf), lod = t => Math.max(0, Math.log2((t.w/(2*Math.PI))/pxRad));
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (texB || texA).t);
+    gl.uniform1f(u.yaw, rad(vista.yaw)); gl.uniform1f(u.pit, rad(vista.pit)); gl.uniform1f(u.tf, tf); gl.uniform1f(u.asp, cv.width/cv.height); gl.uniform1f(u.mixv, m); gl.uniform1f(u.gr, colorOn); gl.uniform1f(u.alto, nivel === 'b' ? 3.0 : DATOS.alto);
+    { let ri = actual && actual.int; if (mov && mov.F[mov.hop + 1]){ const pa = porId[mov.F[mov.hop].parada], pb = porId[mov.F[mov.hop + 1].parada]; ri = (pa && pa.int) || (pb && pb.int); } gl.uniform1f(u.rr, ri ? 5.0 : 70.0); }
+    gl.uniform2f(u.off0, of0[0], of0[1]); gl.uniform2f(u.off1, of1[0], of1[1]); gl.uniform1f(u.lod0, lod(texA)); gl.uniform1f(u.lod1, lod(texB || texA));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (foto){ cv.toBlob(entregaFoto, 'image/jpeg', 0.93); tam(); }
+    document.querySelectorAll('.flecha').forEach(d => { const s = d._s, q = proyecta(s.az, -24), q2 = proyecta(s.az, -14); d.style.display = q ? '' : 'none';
+      if (q){ d.style.left = q[0] + 'px'; d.style.top = q[1] + 'px'; if (q2) d.firstChild.style.rotate = Math.atan2(q2[0] - q[0], q[1] - q2[1]) + 'rad'; } });
+    pintaRotulos();
+    const M = DATOS.mapa, X = (px - M.x0)/M.ancho*1000, Y = (M.y1 - py)/M.alto*562, cono = document.getElementById('cono'), yo = document.getElementById('yo');
+    if (cono){ const ocul = actual && actual.aereo; cono.style.display = yo.style.display = ocul ? 'none' : ''; cono.setAttribute('transform', `translate(${X},${Y}) rotate(${vista.yaw})`); yo.setAttribute('cx', X); yo.setAttribute('cy', Y); }
+  }
+  requestAnimationFrame(cuadro);
+}
+// recorrido automático: sigue la ruta guardada, de corrido, sin clics
+function iniciaTour(){
+  if (tour){ tour = false; if (mov){ mov.seguir = false; let i = mov.hop + 1; while (i < mov.F.length - 1 && mov.F[i].parada === undefined) i++; mov.F.length = i + 1; mov.S.length = i + 1; if (mov.F[i].lig){ mov.F[i].lig = false; if (i === mov.hop + 1) texB = null; } } document.getElementById('bTour').textContent = 'Recorrido automático'; return; }
+  if (mov || fundido) return;
+  const R = DATOS.ruta; if (actual.id !== R[0]){ salta(R[0]); setTimeout(iniciaTour, 900); return; }
+  const fr = []; for (let i = 1; i < R.length; i++){ const sl = porId[R[i - 1]].saltos0.find(x => x.a === R[i]); if (sl) fr.push(...tramoFrames(sl)); }
+  fr.forEach((f, i) => { if (f.parada !== undefined && i < fr.length - 1) f.lig = true; }); tour = true; document.getElementById('bTour').textContent = 'Detener recorrido'; giro = null; soltarGiro = 0; iniciaMov(fr, false);
+}
+document.getElementById('bTour').onclick = iniciaTour;
+function cercano(lista, x, y){ let m = null, d = 1e12; lista.forEach(p => { const q = (p.x - x)**2 + (p.y - y)**2; if (q < d){ d = q; m = p; } }); return m; }
+function subirBajar(){ if (mov || fundido || !actual) return; const des = !actual.aereo; const l = DATOS.puntos.filter(p => des ? p.aereo : !p.aereo); salta(cercano(l, actual.x, actual.y).id); }
+document.getElementById('bArriba').onclick = subirBajar;
+const rotDiv = document.getElementById('rotulos'); (DATOS.rotulos || []).forEach(r => { const d = document.createElement('div'); d.className = 'rot' + (r.t === 'Club House Cirujanos Dentistas' ? ' prin' : ''); d.innerHTML = '<i></i><b></b><span></span>'; d.lastChild.textContent = r.t; d._r = r; rotDiv.appendChild(d); });
+function pintaRotulos(){ const vis = []; rotDiv.querySelectorAll('.rot').forEach(d => { if (!actual || !actual.aereo || mov || fundido){ d.style.display = 'none'; return; } const r = d._r, dx = r.x - actual.x, dy = r.y - actual.y, dist = Math.hypot(dx, dy), q = proyecta(Math.atan2(dx, dy)*180/Math.PI, -Math.atan2(actual.h, dist)*180/Math.PI); d.style.display = q ? '' : 'none'; if (q){ d.style.left = q[0] + 'px'; d.style.top = q[1] + 'px'; vis.push({d, x: q[0], y: q[1], w: d.lastChild.offsetWidth, a: d.lastChild.offsetHeight}); } }); vis.sort((p, q) => q.y - p.y); const puestos = []; vis.forEach(v => { let h = 36, cabe = false; while (!cabe && h < 170){ const arriba = v.y - h - 5 - v.a; cabe = !puestos.some(o => Math.abs(o.x - v.x) < (o.w + v.w)/2 + 14 && arriba < o.arriba + o.a + 6 && arriba + v.a + 6 > o.arriba); if (!cabe) h += 8; } v.arriba = v.y - h - 5 - v.a; v.d.style.setProperty('--h', h + 'px'); puestos.push(v); }); }
+document.querySelectorAll('#altura button').forEach(b => b.onclick = () => cambiaNivel(b.dataset.n));
+ultimoCalle = DATOS.inicio;
+salta(DATOS.inicio).then(() => requestAnimationFrame(cuadro));
+</script>
+<script>document.getElementById('aWa').href = `https://wa.me/${WA}?text=${encodeURIComponent(WA_TXT)}`;</script>
+</body>
+</html>
