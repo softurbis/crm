@@ -39,7 +39,7 @@ export default function EstadoCuentaDownload({ cliente, saleId, secundario = fal
         venta.installments = cuotas; pagos.push(...movimientos)
       }
       const { descargarEstadoCuenta } = await import('../lib/estadoCuentaPdf')
-      descargarEstadoCuenta({ cliente, ventas, pagos, proyectos: projects })
+      await descargarEstadoCuenta({ cliente, ventas, pagos, proyectos: projects })
     } catch (err) { setError('No se pudo generar el PDF: ' + err.message) }
     finally { setBusy(false) }
   }

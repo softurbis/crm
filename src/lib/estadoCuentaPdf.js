@@ -27,7 +27,10 @@ export function resumenCuenta(v, pagos, corte) {
     vencido: vencidas.reduce((s, i) => s + i.saldo, 0), proxima }
 }
 
-export function crearEstadoCuentaPdf({ cliente, ventas, pagos, proyectos = [], corte = hoyLima() }) {
+// `logos`: { project_id: { dataUrl, w, h } } ya cargados (ver cargarLogos). Con logo, el
+// encabezado va en blanco con el logo a la izquierda y una raya del color de la marca
+// (el logo de Century es rojo sobre blanco: en la franja roja no se veía).
+export function crearEstadoCuentaPdf({ cliente, ventas, pagos, proyectos = [], logos = {}, corte = hoyLima() }) {
   if (!ventas.length) throw new Error('No hay ventas para exportar.')
   const doc = new jsPDF()
   let y = 0
@@ -56,9 +59,21 @@ export function crearEstadoCuentaPdf({ cliente, ventas, pagos, proyectos = [], c
     const proyecto = proyectos.find(p => p.id === v.lot?.project_id)
     marca = marcaEmpresa(proyecto)
     marcaPorHoja[doc.getNumberOfPages()] = marca
-    doc.setFillColor(...marca.rgb); doc.rect(0, 0, 210, 30, 'F')
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(marca.mayus.length > 34 ? 14 : 18); doc.text(marca.mayus, 16, 15)
-    doc.setFontSize(9); doc.text('ESTADO DE CUENTA Y CRONOGRAMA', 16, 23)
+    const logo = logos[v.lot?.project_id]
+    if (logo) {
+      const h = 21, w = Math.min(h * logo.w / logo.h, 70)
+      doc.addImage(logo.dataUrl, 'PNG', 16, 5.5, w, h)
+      doc.setTextColor(50); doc.setFont('helvetica', 'bold'); doc.setFontSize(12)
+      doc.text('ESTADO DE CUENTA Y CRONOGRAMA', 194, 13, { align: 'right' })
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90)
+      const empresa = [(proyecto?.fact_razon_social || marca.mayus).trim(), proyecto?.fact_ruc ? 'RUC ' + proyecto.fact_ruc : ''].filter(Boolean)
+      empresa.forEach((t, i) => doc.text(t, 194, 19 + i * 4.5, { align: 'right' }))
+      doc.setFillColor(...marca.rgb); doc.rect(0, 29, 210, 1.8, 'F')
+    } else {
+      doc.setFillColor(...marca.rgb); doc.rect(0, 0, 210, 30, 'F')
+      doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(marca.mayus.length > 34 ? 14 : 18); doc.text(marca.mayus, 16, 15)
+      doc.setFontSize(9); doc.text('ESTADO DE CUENTA Y CRONOGRAMA', 16, 23)
+    }
     doc.setTextColor(35); y = 41
     texto(cliente.full_name || 'Cliente', 14, true)
     texto(`${cliente.doc_type || 'Documento'}: ${cliente.doc_number || '-'}    |    Fecha de corte: ${fecha(corte)}`)
@@ -96,8 +111,41 @@ export function crearEstadoCuentaPdf({ cliente, ventas, pagos, proyectos = [], c
   return doc
 }
 
-export function descargarEstadoCuenta(datos) {
-  const doc = crearEstadoCuentaPdf(datos)
+// El logo de cada empresa que no es Urbis (hoy: Century, Praderas de Pucallpa), como
+// PNG para el PDF. Se pide sin la copia del navegador (esa copia no trae el permiso
+// CORS, ver logoPng en contratoArchivos). Si no carga, el PDF sale con la franja de color.
+async function logoPng(url) {
+  let src = null
+  try {
+    const r = await fetch(url, { mode: 'cors', cache: 'no-store' })
+    if (!r.ok) throw new Error(String(r.status))
+    src = URL.createObjectURL(await r.blob())
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src })
+    const h = 240, w = Math.min(Math.round((img.naturalWidth / img.naturalHeight || 1) * h), h * 4)
+    const cv = document.createElement('canvas')
+    cv.width = w; cv.height = h
+    const ctx = cv.getContext('2d')
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h)
+    ctx.drawImage(img, 0, 0, w, h)
+    return { dataUrl: cv.toDataURL('image/png'), w, h }
+  } catch { return null } finally { if (src) URL.revokeObjectURL(src) }
+}
+export async function cargarLogos(ventas, proyectos) {
+  const logos = {}
+  const ids = [...new Set(ventas.map(v => v.lot?.project_id).filter(Boolean))]
+  await Promise.all(ids.map(async id => {
+    const p = proyectos.find(x => x.id === id)
+    const url = p?.fact_logo_url || p?.logo_url
+    if (!url || marcaEmpresa(p).empresa === 'URBIS') return
+    const logo = await logoPng(url)
+    if (logo) logos[id] = logo
+  }))
+  return logos
+}
+
+export async function descargarEstadoCuenta(datos) {
+  const logos = await cargarLogos(datos.ventas, datos.proyectos || [])
+  const doc = crearEstadoCuentaPdf({ ...datos, logos })
   const nombre = (datos.cliente.full_name || 'cliente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').slice(0, 70)
   doc.save(`Estado-de-cuenta-${nombre}-${hoyLima()}.pdf`)
 }
