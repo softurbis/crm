@@ -247,6 +247,11 @@ h2.sub { font-size: 1.1rem; margin: 1.2rem 0 .6rem; color: var(--muted); }
 .print-area tr:hover td { background: transparent; }
 .print-area td { border-bottom: 1px solid #e5e5e5; }
 .print-modal { max-width: 960px; width: 96%; }
+/* estado de cuenta de una empresa con logo (Century): logo a la izquierda, raya de su color */
+.print-area .ec-cab { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 5px solid #183935; padding-bottom: .6rem; margin-bottom: .8rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.print-area .ec-cab img { height: 78px; width: auto; max-width: 45%; object-fit: contain; }
+.print-area .ec-cab > div { text-align: right; color: #555; }
+.print-area .ec-cab h2 { margin: 0 0 .25rem; }
 @media print {
   body { background: #fff !important; }
   body * { visibility: hidden; }

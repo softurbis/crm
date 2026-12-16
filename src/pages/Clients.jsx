@@ -10,7 +10,7 @@ import { confirmar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
 import EstadoCuentaDownload from '../components/EstadoCuentaDownload'
-import { marcaDeVarios } from '../lib/marca'
+import { marcaDeVarios, marcaEmpresa } from '../lib/marca'
 import { cuotaVencida } from '../lib/lotes'
 
 // 'phone' se maneja aparte (abajo): son 2 celulares, cada uno con nota y check de bot.
@@ -470,8 +470,25 @@ export default function Clients() {
             </div>
 
             <div className="print-area">
-              {/* la empresa del proyecto de cada venta: Praderas de Pucallpa = Century */}
-              <h2>{marcaDeVarios((ctaData?.ventas || []).map(v => projects.find(p => p.id === v.lot?.project_id))).mayus} - ESTADO DE CUENTA</h2>
+              {/* la empresa del proyecto de cada venta: Praderas de Pucallpa = Century.
+                  Una empresa que no es Urbis va con su logo, razón social y RUC, y la raya
+                  de su color debajo (igual que el PDF) */}
+              {(() => {
+                const proys = [...new Map((ctaData?.ventas || []).map(v => projects.find(p => p.id === v.lot?.project_id)).filter(Boolean).map(p => [p.id, p])).values()]
+                const marca = marcaDeVarios(proys)
+                const conLogo = proys.filter(p => marcaEmpresa(p).empresa !== 'URBIS' && (p.fact_logo_url || p.logo_url))
+                if (!conLogo.length || marca.empresa === 'VARIAS') return <h2>{marca.mayus} - ESTADO DE CUENTA</h2>
+                const p = conLogo[0]
+                return (
+                  <div className="ec-cab" style={{ borderBottomColor: 'rgb(' + marca.rgb.join(',') + ')' }}>
+                    <img src={p.fact_logo_url || p.logo_url} alt={marca.nombre} />
+                    <div>
+                      <h2>ESTADO DE CUENTA</h2>
+                      <div className="small">{p.fact_razon_social || marca.mayus}{p.fact_ruc ? <><br />RUC {p.fact_ruc}</> : null}</div>
+                    </div>
+                  </div>
+                )
+              })()}
               <p><b>{cta.full_name}</b> | {cta.doc_type} {cta.doc_number} | CEL: {cta.phone || '-'}</p>
               <p className="small">EMITIDO: {new Date().toLocaleDateString('es-PE')}{ctaData && ctaData.ventas.length > 0 && <> - {[...new Set(ctaData.ventas.map(v => v.lot?.project_id).filter(Boolean))].map(nombreProyFull).join(' / ')}</>}</p>
               {ctaData && ctaData.ocultas > 0 && (
