@@ -327,6 +327,14 @@ h2.sub { font-size: 1.1rem; margin: 1.2rem 0 .6rem; color: var(--muted); }
    menos si no entra en una hoja: ver letraQueEntra en ContratoModal) */
 .contract .ctable.compacta td, .contract .ctable.compacta th { padding: .2mm 1.5mm; line-height: 1.15; text-align: center; font-size: inherit; }
 .ctable.firmas td { border: none; }
+/* después de las firmas, media hoja libre para los sellos notariales (16 dic): al
+   imprimir (márgenes de 16/18 mm) va un bloque de alto fijo pegado a las firmas; si no
+   entra, firmas y bloque pasan juntos a la hoja siguiente */
+.contract .sellos-notario { display: none; }
+@media print {
+  .contract .ctable.firmas { break-after: avoid; page-break-after: avoid; }
+  .contract .sellos-notario { display: block; height: 130mm; break-inside: avoid; page-break-inside: avoid; }
+}
 /* el encabezado de las tablas del contrato: claro y legible. Antes heredaba el
    thead oscuro de las tablas del panel y con letra oscura encima se veía negro. */
 .contract .ctable thead th {

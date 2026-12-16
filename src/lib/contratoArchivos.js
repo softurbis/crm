@@ -154,17 +154,61 @@ const latin = s => String(s || '')
   .replace(/[–—−]/g, '-').replace(/…/g, '...').replace(/•/g, '-')
   .replace(/[   ]/g, ' ').replace(/[^\x00-\xFF]/g, '')
 
+// Dos reglas del dueño para el papel (16 dic 2026):
+//   1) ninguna hoja con más de 1/5 en blanco abajo (HUECO_MAX: 1/5 de lo escribible)
+//   2) después de las firmas, MEDIA HOJA libre para los sellos notariales: las firmas
+//      terminan en la mitad de arriba de su hoja (FIN_FIRMAS) y el resto queda limpio
+// Las dos chocan a veces (si el texto termina a media hoja, las firmas no caben con
+// la media hoja libre). Por eso el PDF se arma varias veces, corriendo un poco el pie
+// de TODAS las hojas (recorte: 0, 1, 2… mm) para que el texto avance de a poco y las
+// firmas caigan arriba, y se queda con la primera que cumple las dos. Si ninguna
+// cumple, las firmas pasan con su cláusula a la hoja siguiente (la regla 2 manda).
+const HUECO_MAX = 50                                                // mm: 1/5 de los 253 mm escribibles
+const FIN_FIRMAS = 297 / 2                                          // mm desde arriba: la mitad de la hoja
+
 export async function armarPdf(raiz, encabezado = '') {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const bloques = leerContrato(raiz)
+  const logos = new Map()                                           // el logo se baja una sola vez
+  const logoDe = b => { if (!logos.has(b)) logos.set(b, logoPng(b)); return logos.get(b) }
+  const memo = new WeakMap()                                        // líneas de cada párrafo, ya medidas
+  const prueba = (recorte, firmasArriba, aire) => maquetarPdf({ jsPDF, autoTable, bloques, logoDe, memo, recorte, firmasArriba, aire })
+  const cumple = r => r.firmasOk && r.huecoMax <= HUECO_MAX
+  let elegido = null
+  const mirar = async (recorte, firmasArriba, aire) => {
+    const r = await prueba(recorte, firmasArriba, aire)
+    if (cumple(r)) return (elegido = r)
+    // si nada cumple todo: firmas con su media hoja primero, y el menor hueco
+    if (!elegido || (r.firmasOk && !elegido.firmasOk) || (r.firmasOk === elegido.firmasOk && r.huecoMax < elegido.huecoMax)) elegido = r
+    return null
+  }
+  // primero solo el recorte; si no alcanza (contrato corto, como Pucallpa: pocas hojas
+  // para repartir el corrimiento), un poco más de interlineado, de a 0.05, hasta 1.6
+  let listo = null
+  for (let aire = 0; aire <= 0.351 && !listo; aire += 0.05)
+    for (let rc = 0; rc <= 40 && !listo; rc += aire ? 2 : 1) listo = await mirar(rc, false, aire)
+  for (let rc = 0; rc <= 40 && !listo; rc += 2) listo = await mirar(rc, true, 0)
+  return pieYFolio(elegido.doc, encabezado)
+}
+
+async function maquetarPdf({ jsPDF, autoTable, bloques, logoDe, memo, recorte, firmasArriba, aire = 0 }) {
+  const inter = INTER + aire                                        // interlineado de esta prueba
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const A4 = { w: 210, h: 297 }, M = { izq: 22, der: 22, arriba: 20, abajo: 24 }
   const PT = 0.3528                                                 // 1 punto en mm
   const ancho = A4.w - M.izq - M.der
-  const limite = A4.h - M.abajo
+  const pieReal = A4.h - M.abajo                                    // hasta donde se puede escribir
+  // hasta donde se escribe en esta prueba; después de las firmas (el anexo) la hoja entera
+  let limite = pieReal - recorte
   let y = M.arriba
   let enBlanco = true                                               // nada escrito aún en esta hoja
-  const nuevaHoja = () => { doc.addPage(); y = M.arriba; enBlanco = true }
+  // lo que quedó en blanco al pie de cada hoja ANTES de las firmas (después vienen la
+  // media hoja de los sellos y el anexo, que empieza en hoja nueva)
+  let huecoMax = 0, firmasOk = true, yaFirmas = false, saltoFirmas = false
+  const nuevaHoja = () => {
+    if (!yaFirmas && !enBlanco) huecoMax = Math.max(huecoMax, pieReal - y)
+    doc.addPage(); y = M.arriba; enBlanco = true
+  }
   const fuente = (b, size) => { doc.setFont('times', b ? 'bold' : 'normal'); doc.setFontSize(size) }
   // Ancho SIN kerning: getTextWidth lo descuenta pero doc.text no lo aplica, y las
   // mayúsculas ("COMPRAVENTA DE") se comían el espacio entre palabras.
@@ -174,6 +218,13 @@ export async function armarPdf(raiz, encabezado = '') {
   // párrafo con negritas en medio, justificado palabra por palabra. maquetar() solo
   // arma las líneas: sirve también para medir cuánto ocupa antes de escribirlo
   function maquetar(runs, size, negrita) {
+    const clave = size + '|' + !!negrita
+    let m = memo.get(runs)
+    if (!m) memo.set(runs, (m = new Map()))
+    if (!m.has(clave)) m.set(clave, maquetarSinMemo(runs, size, negrita))
+    return m.get(clave)
+  }
+  function maquetarSinMemo(runs, size, negrita) {
     const tokens = []
     let finEspacio = true
     for (const r of runs) {
@@ -207,9 +258,9 @@ export async function armarPdf(raiz, encabezado = '') {
     return { lineas, esp }
   }
   const altoParrafo = (runs, { size = TAM, antes = 0, despues = 1.4, negrita = false } = {}) =>
-    antes + maquetar(runs, size, negrita).lineas.length * size * PT * INTER + despues
+    antes + maquetar(runs, size, negrita).lineas.length * size * PT * inter + despues
   function parrafo(runs, { size = TAM, alinear = 'justify', antes = 0, despues = 1.4, negrita = false } = {}) {
-    const lh = size * PT * INTER
+    const lh = size * PT * inter
     const { lineas, esp } = maquetar(runs, size, negrita)
     y += antes
     for (const ln of lineas) {
@@ -229,7 +280,7 @@ export async function armarPdf(raiz, encabezado = '') {
   }
 
   async function cabecera(b) {
-    const logo = await logoPng(b)
+    const logo = await logoDe(b)
     const hLogo = 17
     const wLogo = logo ? Math.min(hLogo * logo.w / logo.h, 50) : 0
     const nombre = latin(b.nombre), sub = latin(b.sub)
@@ -259,8 +310,9 @@ export async function armarPdf(raiz, encabezado = '') {
     enBlanco = false
   }
 
-  // las firmas: 13 mm para firmar sobre la raya y después nombre y documento
-  const FIRMAR = 13
+  // las firmas: 26 mm para firmar sobre la raya y después nombre y documento
+  // (16 dic: el dueño pidió el doble; antes eran 13 mm)
+  const FIRMAR = 26
   const lineasFirma = f => f.celdas.map(runs => { const ls = [[]]; for (const r of runs) r.br ? ls.push([]) : ls[ls.length - 1].push(r); return ls })
   const altoFirmas = b => b.filas.reduce((s, f) => s + FIRMAR + Math.max(1, ...lineasFirma(f).map(c => c.length)) * TAM * PT * 1.3 + 2, 0)
   function firmas(b) {
@@ -284,6 +336,9 @@ export async function armarPdf(raiz, encabezado = '') {
       y += alto + 2
       enBlanco = false
     }
+    yaFirmas = true
+    limite = pieReal
+    firmasOk = y - 2 <= FIN_FIRMAS                                  // la mitad de abajo queda para los sellos
   }
 
   const texto = runs => runs.map(r => (r.br ? '\n' : latin(r.t))).join('')
@@ -301,11 +356,13 @@ export async function armarPdf(raiz, encabezado = '') {
       head: b.filas.filter(f => f.enc).map(fila),
       body: b.filas.filter(f => !f.enc).map(fila),
       theme: 'grid',
-      margin: { left: M.izq, right: M.der, top: M.arriba, bottom: M.abajo },
+      margin: { left: M.izq, right: M.der, top: M.arriba, bottom: M.abajo + (yaFirmas ? 0 : recorte) },
       styles: { font: 'times', fontSize: letraDe(b), textColor: 17, lineColor: [68, 68, 68], lineWidth: 0.2, fillColor: [255, 255, 255], cellPadding: relleno(b), overflow: 'linebreak', valign: 'middle', halign: b.compacta ? 'center' : 'left' },
       headStyles: { fillColor: [233, 240, 228], textColor: [28, 42, 24], fontStyle: 'bold' },   // el mismo verde claro de la pantalla
-      // una tabla no se parte entre dos hojas: si no entra en lo que queda, empieza en la siguiente
-      pageBreak: 'avoid',
+      // una tabla no se parte entre dos hojas: si no entra en lo que queda, empieza en
+      // la siguiente. Salvo que eso deje más de 1/5 de la hoja en blanco: ahí se parte
+      // (fila entera, con su encabezado repetido)
+      pageBreak: pieReal - y > HUECO_MAX ? 'auto' : 'avoid',
       rowPageBreak: 'avoid',
       showHead: 'everyPage',
     })
@@ -347,21 +404,29 @@ export async function armarPdf(raiz, encabezado = '') {
       const sigue = bloques[k + grupo.length]
       if (esTabla(sigue) && (b.tipo === 'h3' || corto(b))) {
         const alto = grupo.reduce((s, x) => s + altoParrafo(x.runs, opciones(x)), 0) + altoTabla(sigue)
-        if (alto <= limite - M.arriba && y + alto > limite) nuevaHoja()
+        // las firmas siempre saltan con su cláusula; una tabla común solo si el salto
+        // deja 1/5 de hoja o menos en blanco (si no, se parte: ver tabla())
+        if (sigue.firmas && firmasArriba) { if (!saltoFirmas) { saltoFirmas = true; nuevaHoja() } }
+        else if (alto <= limite - M.arriba && y + alto > limite && (sigue.firmas || pieReal - y <= HUECO_MAX)) nuevaHoja()
       }
     }
     if (b.tipo === 'cabecera') await cabecera(b)
     else if (b.tipo === 'salto') { if (!enBlanco) nuevaHoja() }
     else if (b.tipo === 'h2') parrafo(b.runs, opciones(b))
     else if (b.tipo === 'h3') {
-      if (y + 3 * TAM * PT * INTER > limite) nuevaHoja()              // el título no queda solo al pie
+      if (y + 3 * TAM * PT * inter > limite) nuevaHoja()              // el título no queda solo al pie
       parrafo(b.runs, opciones(b))
     }
     else if (b.tipo === 'p') parrafo(b.runs, opciones(b))
     else if (b.tipo === 'tabla') tabla(b)
   }
 
-  // arriba el encabezado; abajo, en el centro, el pie; y a la derecha el foliado
+  return { doc, huecoMax, firmasOk }
+}
+
+// arriba el encabezado; abajo, en el centro, el pie; y a la derecha el foliado
+function pieYFolio(doc, encabezado) {
+  const A4 = { w: 210, h: 297 }, M = { der: 22, izq: 22 }
   const total = doc.getNumberOfPages()
   for (let i = 1; i <= total; i++) {
     doc.setPage(i)
@@ -377,6 +442,9 @@ export async function armarPdf(raiz, encabezado = '') {
 }
 
 // ---------------------------------------------------------------- Word
+// la media hoja de los sellos en el Word: alto de la hoja (16838) menos el margen de
+// abajo (1247) menos la mitad de la hoja (8419), en veinteavos de punto
+const SELLOS_WORD = 16838 - 1247 - 8419
 export async function armarWord(raiz, titulo, encabezado = '') {
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ImageRun, Header, Footer, PageNumber, Tab, TabStopType, ShadingType, LineRuleType } = await import('docx')
   const bloques = leerContrato(raiz)
@@ -437,10 +505,11 @@ export async function armarWord(raiz, titulo, encabezado = '') {
             margins: b.compacta ? { top: 0, bottom: 0, left: 80, right: 80 } : { top: 40, bottom: 40, left: 100, right: 100 },
             children: [new Paragraph({
               alignment: b.firmas || b.compacta ? AlignmentType.CENTER : AlignmentType.LEFT,
-              spacing: { before: b.firmas ? 740 : 0, after: 0, ...(b.compacta ? { line: 240 } : {}) },   // firmas: ~13 mm para firmar
+              spacing: { before: b.firmas ? 1480 : 0, after: 0, ...(b.compacta ? { line: 240 } : {}) },   // firmas: ~26 mm para firmar (16 dic, el doble)
               // "mantener con el siguiente" en todas las filas menos la última: Word no
               // parte la tabla entre dos hojas
-              keepNext: r < ultima || undefined,
+              // (las firmas, también la última: se quedan con la media hoja de los sellos)
+              keepNext: r < ultima || b.firmas || undefined,
               children: c.map(x => corrida(x, { negrita: f.enc, size: b.letra ? Math.round(b.letra * 2) : undefined })),
             })],
           })),
@@ -451,7 +520,12 @@ export async function armarWord(raiz, titulo, encabezado = '') {
       // terminaba justo al pie, pasaba solo a la hoja siguiente y con el salto de página
       // dejaba una HOJA EN BLANCO (30 sep). El aire lo pone el párrafo que sigue.
       const sig = bloques[k + 1]
-      if (!sig || sig.tipo === 'tabla') hijos.push(diminuto())
+      // después de las firmas, MEDIA HOJA libre para los sellos notariales (16 dic): un
+      // párrafo vacío de alto fijo, desde la mitad de la hoja hasta el margen de abajo.
+      // Las firmas van "unidas al siguiente": si no queda esa media hoja, Word pasa las
+      // firmas (con su cláusula) a la hoja siguiente
+      if (b.firmas) hijos.push(new Paragraph({ spacing: { before: 0, after: 0, line: SELLOS_WORD, lineRule: LineRuleType.EXACT }, children: [new TextRun({ text: '' })] }))
+      else if (!sig || sig.tipo === 'tabla') hijos.push(diminuto())
       else trasTabla = true
     }
   }

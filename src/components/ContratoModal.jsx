@@ -176,16 +176,30 @@ export default function ContratoModal({ saleId, onClose }) {
     </tbody></table>
   )
   // primero EL VENDEDOR y después EL COMPRADOR, como en el contrato modelo
-  const Firmas = (
+  // 16 dic: el dueño pidió el DOBLE de espacio para firmar (de ~13 mm a ~26 mm), en
+  // la pantalla, el PDF (FIRMAR en contratoArchivos) y el Word. El segundo comprador
+  // va en su propia fila para tener el mismo espacio que los demás.
+  const aFirmar = { textAlign: 'center', paddingTop: '8em' }
+  const Firmas = (<>
     <table className="ctable firmas" key="fi"><tbody><tr>
-      <td style={{ textAlign: 'center', paddingTop: '4em' }}>
+      <td style={aFirmar}>
         ______________________________<br /><b>EL VENDEDOR</b><br />{firmaVendedor.nombre}<br />DNI: {firmaVendedor.dni}
       </td>
-      <td style={{ textAlign: 'center', paddingTop: '4em' }}>
+      <td style={aFirmar}>
         ______________________________<br /><b>EL COMPRADOR</b><br />{c.full_name}<br />{c.doc_type || 'DNI'}: {c.doc_number}
-        {gen.co_client && (<><br /><br />______________________________<br /><b>EL COMPRADOR (2)</b><br />{gen.co_client.full_name}<br />{gen.co_client.doc_type || 'DNI'}: {gen.co_client.doc_number}</>)}
       </td>
-    </tr></tbody></table>
+    </tr>
+    {gen.co_client && (<tr>
+      <td style={aFirmar}></td>
+      <td style={aFirmar}>
+        ______________________________<br /><b>EL COMPRADOR (2)</b><br />{gen.co_client.full_name}<br />{gen.co_client.doc_type || 'DNI'}: {gen.co_client.doc_number}
+      </td>
+    </tr>)}
+    </tbody></table>
+    {/* media hoja libre para los sellos notariales (16 dic): solo al imprimir; el PDF
+        y el Word la dejan por su cuenta (contratoArchivos) */}
+    <div className="sellos-notario" />
+    </>
   )
   // El cronograma: UNA sola columna (una cuota por fila, pedido del 30 sep) que entra
   // en UNA hoja. Letra 9, más fina que el resto (pedido del dueño: con 10 la impresión
