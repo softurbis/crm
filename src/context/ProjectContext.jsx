@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 import { esConsorcio, EMPRESA_CONSORCIO, RUTA_GASTOS_CONSORCIO } from '../lib/consorcio'
 import '../styles/empresas.css'
+import { empresaDe } from '../lib/marca'
 
 const Ctx = createContext(null)
 
@@ -36,7 +37,8 @@ export const logoProyecto = p => p?.fact_logo_url || p?.logo_url || null
 // URBIS (los demás). Cada proyecto sigue siendo independiente (al mismo nivel dentro de
 // su empresa); "Todo Century" / "Todo Urbis" suman los de esa empresa en Hoy y el
 // Dashboard. La empresa sale de projects.empresa (sql/200); sin el 197, de quien factura.
-export const empresaDe = p => p?.empresa || (/century/i.test(p?.fact_razon_social || '') ? 'CENTURY' : 'URBIS')
+// (la regla vive en lib/marca.js: también la usan los PDF y los mensajes al cliente)
+export { empresaDe }
 const ORDEN_EMPRESA = { CENTURY: 0, URBIS: 1 }
 export const nombreEmpresa = e => (e || '').charAt(0) + (e || '').slice(1).toLowerCase()
 // el valor del selector para "todo <empresa>"

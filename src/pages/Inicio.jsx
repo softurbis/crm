@@ -7,6 +7,7 @@ import BuscarLote from '../components/BuscarLote'
 import { useEsCelular } from '../lib/useEsCelular'
 import { soles } from '../lib/pagos'
 import { hoyPeru, fechaPe, TOLERANCIA_CUOTA } from '../lib/lotes'
+import { marcaEmpresa } from '../lib/marca'
 
 const r2 = n => Math.round(Number(n) * 100) / 100
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -27,11 +28,11 @@ async function todas(hacer) {
 }
 
 // WhatsApp de cobro de una deuda vencida (el mismo tono que el de la ficha)
-function waCobro({ nombre, phone, lote, n, deuda }) {
+function waCobro({ nombre, phone, lote, n, deuda, marca }) {
   const tel = String(phone || '').replace(/\D/g, '')
   if (tel.length < 9) return null
   const primer = String(nombre || '').split(' ')[0] || ''
-  const texto = `Hola ${primer}, le saludamos de Urbis Group. Su lote *${lote}* tiene *${n} cuota${n > 1 ? 's' : ''} vencida${n > 1 ? 's' : ''}* por *${soles(deuda)}*. Puede pagar por transferencia o depósito y enviarnos el voucher por aquí. ¡Gracias!`
+  const texto = `Hola ${primer}, le saludamos de ${marca || 'Urbis Group'}. Su lote *${lote}* tiene *${n} cuota${n > 1 ? 's' : ''} vencida${n > 1 ? 's' : ''}* por *${soles(deuda)}*. Puede pagar por transferencia o depósito y enviarnos el voucher por aquí. ¡Gracias!`
   return `https://wa.me/${tel.length === 9 ? '51' + tel : tel}?text=${encodeURIComponent(texto)}`
 }
 
@@ -182,7 +183,7 @@ export default function Inicio() {
               {d.vencidas.length > 0 && <span className="muted small" style={{ fontWeight: 400 }}> · deuda vencida {soles(d.deudaTotal)}</span>}</h3>
             {!d.vencidas.length && <p className="ok small">Nadie tiene cuotas vencidas. 🎉</p>}
             {(ver.vencidas ? d.vencidas : d.vencidas.slice(0, LIM)).map(v => {
-              const wa = waCobro({ nombre: v.client?.full_name, phone: v.client?.phone, lote: `Mz ${v.lot?.mz} Lt ${v.lot?.lt}`, n: v.n, deuda: v.deuda })
+              const wa = waCobro({ nombre: v.client?.full_name, phone: v.client?.phone, lote: `Mz ${v.lot?.mz} Lt ${v.lot?.lt}`, n: v.n, deuda: v.deuda, marca: marcaEmpresa(projects.find(p => p.id === v.lot?.project_id)).nombre })
               return (
                 <div key={v.sale_id} className="hoy-fila hoy-fila-acc">
                   <button className="hoy-fila-main" onClick={() => irA('/lotes/' + v.lot_id + '?tab=cuotas')}>

@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
+import { marcaEmpresa } from './marca'
 
 const cents = n => Math.round(Number(n || 0) * 100)
 const money = n => 'S/ ' + (n / 100).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -39,22 +40,29 @@ export function crearEstadoCuentaPdf({ cliente, ventas, pagos, proyectos = [], c
       doc.text(line, 16, y); y += size * 0.45 + 2
     }
   }
+  // cada venta con la marca de SU proyecto (Praderas de Pucallpa = Century); el pie de
+  // cada hoja dice de quién es la venta que va en esa hoja
+  let marca = marcaEmpresa(null)
+  const marcaPorHoja = []
   const tabla = (head, body, options = {}) => {
     autoTable(doc, { startY: y + 2, margin: { left: 16, right: 16, top: 20, bottom: 20 },
       head: [head], body, theme: 'striped', styles: { font: 'helvetica', fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
-      headStyles: { fillColor: [24, 57, 53] }, alternateRowStyles: { fillColor: [243, 247, 246] },
+      headStyles: { fillColor: marca.rgbTabla }, alternateRowStyles: { fillColor: marca.rgbFila },
       rowPageBreak: 'avoid', ...options })
     y = doc.lastAutoTable.finalY + 9
   }
   ventas.forEach((v, index) => {
     if (index) doc.addPage()
-    doc.setFillColor(24, 57, 53); doc.rect(0, 0, 210, 30, 'F')
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text('URBIS GROUP', 16, 15)
+    const proyecto = proyectos.find(p => p.id === v.lot?.project_id)
+    marca = marcaEmpresa(proyecto)
+    marcaPorHoja[doc.getNumberOfPages()] = marca
+    doc.setFillColor(...marca.rgb); doc.rect(0, 0, 210, 30, 'F')
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(marca.mayus.length > 34 ? 14 : 18); doc.text(marca.mayus, 16, 15)
     doc.setFontSize(9); doc.text('ESTADO DE CUENTA Y CRONOGRAMA', 16, 23)
     doc.setTextColor(35); y = 41
     texto(cliente.full_name || 'Cliente', 14, true)
     texto(`${cliente.doc_type || 'Documento'}: ${cliente.doc_number || '-'}    |    Fecha de corte: ${fecha(corte)}`)
-    texto(`${proyectos.find(p => p.id === v.lot?.project_id)?.name || 'Proyecto'} - ${loteCuenta(v)}`, 11, true)
+    texto(`${proyecto?.name || 'Proyecto'} - ${loteCuenta(v)}`, 11, true)
     const estadoVenta = { en_proceso: 'En proceso', pagado: 'Pagada', expropiado: 'Expropiada', anulado: 'Anulada' }[v.status] || v.status || '-'
     texto(`Estado de la venta: ${estadoVenta}    |    Fecha de venta: ${fecha(v.sale_date)}`, 9)
     const r = resumenCuenta(v, pagos, corte)
@@ -78,9 +86,11 @@ export function crearEstadoCuentaPdf({ cliente, ventas, pagos, proyectos = [], c
     texto('Documento informativo emitido con los registros disponibles a la fecha de corte. No sustituye un comprobante de pago.', 8)
   })
   const count = doc.getNumberOfPages()
+  let deHoja = marcaEmpresa(null)
   for (let i = 1; i <= count; i++) {
+    deHoja = marcaPorHoja[i] || deHoja   // una venta larga sigue en la hoja siguiente con su misma marca
     doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(100)
-    doc.text(`URBIS GROUP | Corte: ${fecha(corte)}`, 16, 287)
+    doc.text(`${deHoja.mayus} | Corte: ${fecha(corte)}`, 16, 287)
     doc.text(`${i} / ${count}`, 194, 287, { align: 'right' })
   }
   return doc

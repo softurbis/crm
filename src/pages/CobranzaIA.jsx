@@ -9,6 +9,7 @@ import VisorDoc from '../components/VisorDoc'
 import { useSearchParams, Link } from 'react-router-dom'
 import { ClientesYAvisos, motivoLegible } from './AvisosClientes'
 import { normalizarBanco, opcionesBanco } from '../lib/bancos'
+import { marcaEmpresa } from '../lib/marca'
 
 // ============================================================================
 // COBRANZA IA — la pantalla de la responsable de cobranza (sql/76)
@@ -438,7 +439,7 @@ function TarjetaPago({ r, puede, abierto, abrir, alTerminar }) {
 
   useEffect(() => {
     if (!abierto || !r.client_id) return
-    supabase.from('sales').select('id, status, lot:lots(mz, lt, project_id, project:projects(name))')
+    supabase.from('sales').select('id, status, lot:lots(mz, lt, project_id, project:projects(name, empresa, fact_razon_social))')
       .or(`client_id.eq.${r.client_id},co_client_id.eq.${r.client_id}`).in('status', ['en_proceso', 'pagado'])
       .then(({ data }) => {
         setVentas(data || [])
@@ -446,6 +447,13 @@ function TarjetaPago({ r, puede, abierto, abrir, alTerminar }) {
       })
   }, [abierto])
   const venta = ventas.find(v => v.id === f.sale)
+  // el aviso firma con la empresa del proyecto de la venta (Praderas de Pucallpa = Century);
+  // solo cambia la firma del final, lo demás que hayan escrito queda
+  useEffect(() => {
+    if (!venta?.lot?.project) return
+    const firma = '— ' + marcaEmpresa(venta.lot.project).nombre
+    setF(x => ({ ...x, aviso: /— (Urbis Group|Century Proyectos Inmobiliarios)$/.test(x.aviso) ? x.aviso.replace(/— (Urbis Group|Century Proyectos Inmobiliarios)$/, firma) : x.aviso }))
+  }, [venta?.id])
   useEffect(() => {
     if (!venta) { setCuentas([]); setCuotas([]); return }
     supabase.from('financial_accounts').select('id, name, account_number').eq('project_id', venta.lot.project_id).eq('active', true)

@@ -11,6 +11,7 @@ import BuscarLote from '../components/BuscarLote'
 import Buscador from '../components/Buscador'
 import { useLecturasBoleta, ChipLectura } from '../components/LecturaBoleta'
 import DetallePago, { DialogoEnviarRecibo } from '../components/DetallePago'
+import { marcaEmpresa } from '../lib/marca'
 import CobroModal from '../components/CobroModal'
 import ContratoModal from '../components/ContratoModal'
 import ContratoDeVenta from '../components/ContratoDeVenta'
@@ -1322,7 +1323,7 @@ export default function FichaLote() {
     const { sale } = detail
     const next = resumen?.proxima
     const name = sale.client?.full_name?.split(' ')[0] || 'CLIENTE'
-    let texto = `Hola *${sale.client?.full_name}*, le saludamos de Urbis Group\n`
+    let texto = `Hola *${sale.client?.full_name}*, le saludamos de ${marcaEmpresa(proyecto).nombre}\n`
     texto += `Lote *Mz ${sel.mz} Lt ${sel.lt}*${proyecto ? ' - ' + proyecto.name : ''}\n\n`
     if (resumen?.vencidas.length) texto += `Tiene *${resumen.vencidas.length} cuota(s) vencida(s)* por S/ ${resumen.deudaVencida.toFixed(2)}.\n`
     if (next) {

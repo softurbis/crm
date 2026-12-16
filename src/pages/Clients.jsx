@@ -10,6 +10,7 @@ import { confirmar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
 import EstadoCuentaDownload from '../components/EstadoCuentaDownload'
+import { marcaDeVarios } from '../lib/marca'
 import { cuotaVencida } from '../lib/lotes'
 
 // 'phone' se maneja aparte (abajo): son 2 celulares, cada uno con nota y check de bot.
@@ -469,7 +470,8 @@ export default function Clients() {
             </div>
 
             <div className="print-area">
-              <h2>URBIS GROUP - ESTADO DE CUENTA</h2>
+              {/* la empresa del proyecto de cada venta: Praderas de Pucallpa = Century */}
+              <h2>{marcaDeVarios((ctaData?.ventas || []).map(v => projects.find(p => p.id === v.lot?.project_id))).mayus} - ESTADO DE CUENTA</h2>
               <p><b>{cta.full_name}</b> | {cta.doc_type} {cta.doc_number} | CEL: {cta.phone || '-'}</p>
               <p className="small">EMITIDO: {new Date().toLocaleDateString('es-PE')}{ctaData && ctaData.ventas.length > 0 && <> - {[...new Set(ctaData.ventas.map(v => v.lot?.project_id).filter(Boolean))].map(nombreProyFull).join(' / ')}</>}</p>
               {ctaData && ctaData.ocultas > 0 && (

@@ -1504,7 +1504,9 @@ async function mandarRecordatorioVisita(v, fecha, recCliente, recAsesor, cuando,
   const vars = { cliente: nomCli, cliente_full: v.client_name || '', proyecto: proy, hora, fecha: fmtFechaEs(fecha), punto: v.meeting_point || '', notas: v.notes || '', cuando, asesor: (v.encargado_name || '').split(' ')[0] }
   const fill = t => String(t).replace(/\{(\w+)\}/g, (m, k) => vars[k] !== undefined ? vars[k] : m)
   const defAsesor = '📅 *VISITA ' + cuando.toUpperCase() + '* — ' + fmtFechaEs(fecha) + ' a las ' + hora + '\n\nCliente: *' + v.client_name + '*' + (v.client_phone ? ' (+' + v.client_phone + ')' : ' (sin celular)') + '\nProyecto: *' + proy + '*\nPunto de encuentro: ' + v.meeting_point + (v.notes ? '\nNotas: ' + v.notes : '') + '\n\n' + (v.client_phone ? 'Confirma con el cliente. 🙌' : 'Recuerda que el cliente no dejó celular. 🙌')
-  const defCliente = 'Hola ' + nomCli + ' 👋 le saludamos de *Urbis Group* 🌳\n\nLe recordamos su visita a *' + proy + '* programada para *' + cuando + '* (' + fmtFechaEs(fecha) + ') a las *' + hora + '*.\n\n📍 Punto de encuentro: ' + v.meeting_point + '\n\n¡Lo esperamos! Cualquier consulta, escríbanos por aquí. 🙌'
+  // la empresa del proyecto (16 dic 2026): Las Praderas de Pucallpa es Century, nunca Urbis
+  const marca = v.project && (v.project.empresa === 'CENTURY' || /century/i.test(v.project.fact_razon_social || '')) ? 'Century Proyectos Inmobiliarios' : 'Urbis Group'
+  const defCliente = 'Hola ' + nomCli + ' 👋 le saludamos de *' + marca + '* 🌳\n\nLe recordamos su visita a *' + proy + '* programada para *' + cuando + '* (' + fmtFechaEs(fecha) + ') a las *' + hora + '*.\n\n📍 Punto de encuentro: ' + v.meeting_point + '\n\n¡Lo esperamos! Cualquier consulta, escríbanos por aquí. 🙌'
   const meta = { tipo: 'secretaria', project_id: v.project_id || null }
   // al asesor: aviso interno (solo Telegram). Al cliente: por WhatsApp, salvo que esa
   // visita tenga apagado el recordatorio (27 nov 2026: "apagar el recordatorio al cliente
@@ -1537,7 +1539,7 @@ async function visitasTick() {
     if (diasAntes > 0 && hhmm >= diasHora) {
       const fobj = new Date(nowLima); fobj.setDate(fobj.getDate() + diasAntes)
       const fdia = fobj.toLocaleDateString('en-CA')
-      const { data: vs } = await supabase.from('visits').select('*, project:projects(name)')
+      const { data: vs } = await supabase.from('visits').select('*, project:projects(name, empresa, fact_razon_social)')
         .eq('date', fdia).eq('status', 'programada').eq('tipo', 'visita').is('reminded_dia_at', null)
       for (const v of (vs || [])) {
         await supabase.from('visits').update({ reminded_dia_at: new Date().toISOString() }).eq('id', v.id)
@@ -1548,7 +1550,7 @@ async function visitasTick() {
 
     // 2) recordatorio X HORAS ANTES (mismo día, al entrar en la ventana)
     if (horasAntes > 0) {
-      const { data: vs } = await supabase.from('visits').select('*, project:projects(name)')
+      const { data: vs } = await supabase.from('visits').select('*, project:projects(name, empresa, fact_razon_social)')
         .eq('date', hoy).eq('status', 'programada').eq('tipo', 'visita').is('reminded_hora_at', null)
       for (const v of (vs || [])) {
         const [vh, vm] = String(v.time).slice(0, 5).split(':').map(Number)

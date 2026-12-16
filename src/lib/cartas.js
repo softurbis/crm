@@ -7,6 +7,7 @@
 // socia y su código de verificación. El mismo PDF se imprime y se manda por
 // WhatsApp (se sube a R2 en cobranza/cartas/).
 import { jsPDF } from 'jspdf'
+import { marcaEmpresa } from './marca'
 import { letras } from './letras'
 import { subirRuta } from './archivos'
 
@@ -124,7 +125,7 @@ export async function cartaPdf(c, p) {
     imagenPng(p?.fact_logo_url || p?.logo_url, 160),
     c.firma_url ? imagenPng(c.firma_url, 160) : null,
   ])
-  const empresa = (p?.fact_razon_social || '').trim() || 'URBIS GROUP'
+  const empresa = (p?.fact_razon_social || '').trim() || marcaEmpresa(p).mayus
 
   // membrete: logo a la izquierda, empresa y RUC a la derecha, una raya debajo
   let y = 16
