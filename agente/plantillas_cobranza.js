@@ -165,6 +165,21 @@ const PLANTILLA_COMPROBANTE = {
   cuerpo: '_Comprobante de pago_\nEstimado(a) {{1}}: le enviamos adjunto el comprobante electrónico de su pago ({{2}}). Guárdelo para su control. Muchas gracias.',
   ejemplo: ['Juan Pérez', 'cuota 4'],
 }
+// 19 dic 2026: AVISO DE FIRMA DE GASTOS por WhatsApp a la socia (pedido del dueño:
+// "que le llegue al wsp que se registró un gasto y debe firmar"). El 960 es la API
+// oficial: texto libre solo si ella le escribió en las últimas 24 h, y nunca le
+// escribe → va por plantilla. Sale con cada gasto nuevo que le toca firmar y en los
+// resúmenes de las 9 y las 17 h (avisos_firma.js). Se crea con:
+//   node cobranza_meta.js crear_plantilla_firma
+// {{2}} va sin punto final (lo pone el cuerpo) y sin saltos de línea (Meta los rechaza).
+const PLANTILLA_FIRMA = {
+  nombre: 'urbis_aviso_firma_gasto',
+  cuando: 'Gasto nuevo que la socia debe firmar, y resumen de lo pendiente a las 9 y a las 17 h (solo a socios, nunca a clientes).',
+  variables: ['nombre', 'qué pasó', 'cuántos gastos y cuánto suman'],
+  cuerpo: '_Urbis Group · Gastos (aviso interno)_\nHola {{1}}, {{2}}.\n\nEn total tienes {{3}} esperando tu firma o tu pago. Revísalos y fírmalos en el panel: https://panel.urbisgroupinmobiliaria.com/gastos',
+  ejemplo: ['YOMAIRA', 'hay un gasto nuevo listo para tu firma: SOL-00504 de El Encanto de Campo Verde, S/ 350.00 para Juan Pérez', '23 gastos (S/ 16,250.00)'],
+}
+
 function paraMetaComprobante(handle, idioma = 'es') {
   const p = PLANTILLA_COMPROBANTE
   return {
@@ -222,4 +237,4 @@ function paraMeta(p, idioma = 'es') {
   }
 }
 
-module.exports = { PLANTILLAS, PLANTILLAS_TIPO, TIPO, plantillasTipoDe, PLANTILLA_COMPROBANTE, paraMetaComprobante, MARCAS, PREFIJO_BASE, comoSeVe, paraMeta, plantillasDe, marcarPlantilla, nombreBase, cuerpoConMarca }
+module.exports = { PLANTILLAS, PLANTILLAS_TIPO, TIPO, plantillasTipoDe, PLANTILLA_COMPROBANTE, paraMetaComprobante, PLANTILLA_FIRMA, MARCAS, PREFIJO_BASE, comoSeVe, paraMeta, plantillasDe, marcarPlantilla, nombreBase, cuerpoConMarca }

@@ -49,8 +49,12 @@ const LECTOR_VOUCHERS = require('./lector_vouchers')({
     editar: (chat, msg, texto) => TG.tgEditar(chat, msg, texto, null),
   } : null,
 })
-// avisos de firma de gastos: a quien pide y a los socios, cada 4 horas, WhatsApp y Telegram (sql/135)
-const AVISOS_FIRMA = require('./avisos_firma').crearAvisosFirma({ supabase, enviar: (...a) => enviar(...a), log: (...a) => log(...a) })
+// avisos de firma de gastos: a quien pide y a los socios, por Telegram (cada 2-4 h) y a los
+// socios por WhatsApp con plantilla; resumen diario al dueño y a quien pidió (sql/135; 19 dic)
+const AVISOS_FIRMA = require('./avisos_firma').crearAvisosFirma({
+  supabase, enviar: (...a) => enviar(...a), log: (...a) => log(...a), admin: () => ADMIN,
+  enviarPlantillaWsp: MODO_API ? (...a) => plantillaInterna(...a) : null,
+})
 const AVISOS_CARTAS = require('./avisos_cartas').crearAvisosCartas({ supabase, enviar: (...a) => enviar(...a), log: (...a) => log(...a) })
 // recordatorios, asignaciones y resumen diario de los vendedores, solo por Telegram (sql/190-191)
 const AVISOS_VENDEDORES = require('./avisos_vendedores').crearAvisosVendedores({ supabase, enviar: (...a) => enviar(...a), log: (...a) => log(...a) })
@@ -1185,7 +1189,9 @@ async function enviar(phone, texto, meta = {}) {
     const digTg = conversacional ? '' : (String(phone).includes('@') ? telDeJid(String(phone)) : String(phone).replace(/\D/g, ''))
     const chat = (TGREG && digTg) ? await TGREG.chatDe(digTg) : null
     if (chat) {
-      const ok = await TG.tgEnviar(chat, texto)
+      // meta.botones: [[{ t, url }]] (p. ej. "✍ FIRMAR AHORA"); si Telegram no lo acepta, sale sin botón
+      let ok = meta.botones ? !!(await TG.tgEnviarBotones(chat, texto, meta.botones)) : false
+      if (!ok) ok = await TG.tgEnviar(chat, texto)
       await supabase.from('scheduled_messages').insert({
         recipient_phone: digTg, body: meta.registro ?? texto, tipo: meta.tipo || 'manual',
         installment_id: meta.installment_id || null, client_id: meta.client_id || null,
@@ -1246,7 +1252,11 @@ async function enviar(phone, texto, meta = {}) {
   }
   const destJid = String(phone).includes('@') ? String(phone) : jidDe(phone)
   try {
-    guardarMsg(await S.sock.sendMessage(destJid, { text: texto }))
+    const enviado = await S.sock.sendMessage(destJid, { text: texto })
+    guardarMsg(enviado)
+    // por la API de Meta, el id del mensaje: con él, el webhook marca si llegó o falló
+    // (fuera de las 24 h Meta responde OK y después lo rechaza: 131047). 19 dic 2026.
+    const wamid = S.sock.api && enviado?.key?.id && !String(enviado.key.id).startsWith('api-') ? enviado.key.id : null
     // meta.registro: lo que queda guardado en vez del texto (los códigos no se guardan legibles)
     const paraRegistro = meta.registro ?? texto
     espejo(['📤 *a +' + String(phone).replace(/\D/g, '') + '* [' + (meta.tipo || 'msj') + ']', String(paraRegistro).slice(0, 160)].join('\n'))
@@ -1260,6 +1270,7 @@ async function enviar(phone, texto, meta = {}) {
       lead_id: meta.lead_id || null, sale_id: meta.sale_id || null, session_id: sesId(S),
       scheduled_for: new Date().toISOString(),
       status: 'enviado', sent_at: new Date().toISOString(),
+      ...(wamid ? { wa_msg_id: wamid } : {}),
     })
     log('ENVIADO [' + (meta.tipo || 'msj') + '] a', phone, 'por', S.row.label || 'PRINCIPAL')
     return true
@@ -1271,6 +1282,28 @@ async function enviar(phone, texto, meta = {}) {
     })
     return false
   }
+}
+
+// 19 dic 2026: aviso INTERNO por WhatsApp con PLANTILLA (solo modo API). El 960 no deja
+// mandar texto libre a quien no le escribió en las últimas 24 h (la socia nunca le
+// escribe): para que le llegue, va la plantilla aprobada por Meta. Queda en
+// scheduled_messages con el id de Meta, así el webhook marca si llegó, la leyó o falló.
+async function plantillaInterna(tel, nombre, params, { tipo = 'aviso_admin', registro = '' } = {}) {
+  const to = String(tel || '').replace(/\D/g, '')
+  if (!WAAPI || to.length < 11) return { ok: false, error: 'sin API de WhatsApp o sin celular' }
+  if (process.env.SIMULACRO === '1') { log('[SIM] ' + to + ' | plantilla ' + nombre + ' | ' + params.join(' · ')); return { ok: true } }
+  let wamid = null, error = null
+  try {
+    const r = await WAAPI.enviarPlantilla(to, nombre, params, process.env.WA_PLANTILLA_IDIOMA || 'es')
+    wamid = r?.messages?.[0]?.id || null
+  } catch (e) { error = String(e.message || e).slice(0, 300) }
+  const ahora = new Date().toISOString()
+  await supabase.from('scheduled_messages').insert({
+    recipient_phone: to, body: registro || ('[plantilla ' + nombre + '] ' + params.join(' · ')), tipo,
+    scheduled_for: ahora, status: error ? 'fallido' : 'enviado', sent_at: error ? null : ahora,
+    last_error: error, ...(wamid ? { wa_msg_id: wamid } : {}),
+  }).then(() => {}, () => {})
+  return { ok: !error, error }
 }
 
 // ---------- MODULO 1: COBRANZA (4 NIVELES) ----------
@@ -4823,8 +4856,9 @@ async function avisarAprobaciones() {
   const dig = t => String(t || '').replace(/\D/g, '')
 
   // 0-1) quien pide y los socios: aviso apenas se registra, "ya puedes firmar" cuando
-  // firma quien la pidió, y recordatorio cada 4 horas por WhatsApp y Telegram hasta
-  // que firmen (avisos_firma.js, sql/135; antes era un solo aviso por un solo canal)
+  // firma quien la pidió, y recordatorio por Telegram (cada 2 h de día si algo lleva más
+  // de 24 h, si no cada 4 h) hasta que firmen; a los socios también por WhatsApp con
+  // plantilla, y resumen diario al dueño y a quien pidió (avisos_firma.js, sql/135; 19 dic)
   await AVISOS_FIRMA.tick().catch(e => log('avisos de firma:', String(e.message || e)))
   // cartas de cobranza (sql/155): a la socia, las que tiene por firmar; a quien la creó, que ya está firmada
   await AVISOS_CARTAS.tick().catch(e => log('avisos de cartas:', String(e.message || e)))

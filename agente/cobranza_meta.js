@@ -5,6 +5,7 @@
 //   node cobranza_meta.js verificar           estado del numero (¿coexistencia?)
 //   node cobranza_meta.js waba                encuentra el id de la cuenta de WhatsApp
 //   node cobranza_meta.js crear_plantillas    crea en Meta las 5 plantillas de cobranza
+//   node cobranza_meta.js crear_plantilla_firma  crea el aviso de firma de gastos a la socia (19 dic)
 //   node cobranza_meta.js plantillas [WABA]   plantillas y si Meta ya las aprobo
 //   node cobranza_meta.js suscribir [WABA]    conecta la app a la cuenta (webhook)
 //   node cobranza_meta.js sincronizar         coexistencia: suscribe y pide contactos + historial (24 h)
@@ -14,7 +15,7 @@
 // ============================================================================
 require('dotenv').config()
 const WA = require('./cloudapi')
-const { PLANTILLAS, PLANTILLAS_TIPO, plantillasTipoDe, PLANTILLA_COMPROBANTE, paraMetaComprobante, MARCAS, comoSeVe, paraMeta, plantillasDe } = require('./plantillas_cobranza')
+const { PLANTILLAS, PLANTILLAS_TIPO, plantillasTipoDe, PLANTILLA_COMPROBANTE, paraMetaComprobante, PLANTILLA_FIRMA, MARCAS, comoSeVe, paraMeta, plantillasDe } = require('./plantillas_cobranza')
 
 const [, , cmd, arg] = process.argv
 const ok = t => console.log('✅ ' + t)
@@ -202,6 +203,25 @@ async function crearComprobante() {
   } catch (e) { mal(p.nombre + ': ' + e.message.slice(0, 300)) }
 }
 
+// 19 dic 2026: la plantilla del aviso de firma de gastos a la socia (avisos_firma.js)
+async function crearPlantillaFirma() {
+  if (!hayToken()) return
+  const id = await cuenta()
+  if (!id) return
+  const p = PLANTILLA_FIRMA
+  try {
+    const ya = ((await WA.listarPlantillas(id)).data || []).find(x => x.name === p.nombre && x.language === IDIOMA)
+    if (ya) { nota(icono(ya.status) + ' ' + p.nombre + ' ya existe (' + ya.status + (ya.rejected_reason && ya.rejected_reason !== 'NONE' ? ' · motivo: ' + ya.rejected_reason : '') + '): no se toca'); return }
+  } catch (e) { nota('(no pude leer las existentes: ' + e.message.slice(0, 90) + ')') }
+  try {
+    const r = await WA.crearPlantilla(id, paraMeta(p, IDIOMA))
+    ok(p.nombre + ' creada · ' + (r.status || 'PENDING') + (r.category ? ' · ' + r.category : ''))
+    if (r.category && r.category !== 'UTILITY') nota('   ⚠ Meta la puso en ' + r.category + ' y no en Utilidad: avisale a Claude.')
+    nota('Así le llega a la socia:\n' + comoSeVe(p))
+    nota('Meta la revisa sola (de minutos a 24 h). Para ver cómo va: node cobranza_meta.js plantillas')
+  } catch (e) { mal(p.nombre + ': ' + e.message.slice(0, 300)) }
+}
+
 function textos() {
   for (const p of (arg === 'titulo' ? PLANTILLAS_TIPO : PLANTILLAS)) {
     titulo(p.nombre)
@@ -250,9 +270,9 @@ async function listo() {
   nota('Copia todo esto y pegaselo a Claude.')
 }
 
-const cmds = { listo, verificar, waba, suscribir, sincronizar, plantillas, crear_plantillas: () => crearPlantillas(false), crear_plantillas_titulo: () => crearPlantillas(true), crear_comprobante: crearComprobante, textos, ia: probarIA }
+const cmds = { listo, verificar, waba, suscribir, sincronizar, plantillas, crear_plantillas: () => crearPlantillas(false), crear_plantillas_titulo: () => crearPlantillas(true), crear_comprobante: crearComprobante, crear_plantilla_firma: crearPlantillaFirma, textos, ia: probarIA }
 if (!cmds[cmd]) {
-  console.log('Uso: node cobranza_meta.js listo | verificar | waba | crear_plantillas [marca] | crear_plantillas_titulo [marca] | plantillas [WABA] | suscribir [WABA] | sincronizar | textos [titulo] | ia')
+  console.log('Uso: node cobranza_meta.js listo | verificar | waba | crear_plantillas [marca] | crear_plantillas_titulo [marca] | crear_plantilla_firma | plantillas [WABA] | suscribir [WABA] | sincronizar | textos [titulo] | ia')
   process.exit(1)
 }
 Promise.resolve(cmds[cmd]()).catch(e => { mal(String(e.message || e).slice(0, 400)); process.exit(1) })
