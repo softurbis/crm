@@ -68,6 +68,11 @@ const FACT = require('./facturador')({
   supabase, log: (...a) => log(...a),
   avisar: async texto => { if (ADMIN) await enviar(ADMIN, texto, { tipo: 'aviso_admin' }) },
 })
+// CONTENIDO DIARIO (19 dic 2026): las historias y posts del día al grupo «Contenido Diario
+// Urbis» (/grupo contenido), desde la tabla contenido_piezas (sql/275)
+const CONTENIDO = require('./contenido').crearContenido({
+  supabase, TG, ajuste: (...a) => ajuste(...a), setAjuste: (...a) => setAjuste(...a), log: (...a) => log(...a),
+})
 
 // ===== MODO PRUEBAS (consola / chat virtual) =====
 // Mientras una prueba se procesa, TEST_ACTIVE = teléfono de la sesión y
@@ -1700,10 +1705,12 @@ function puedeVerTarea(t, v) {
 //  · ADMINISTRACIÓN (gerencia + el equipo): la agenda del equipo a las 7:30.
 // Sin grupo puesto, o si Telegram no lo entrega, todo sigue por privado como antes.
 // PRIVACIDAD: en los dos grupos hay quien no es superusuario → solo tareas 'equipo'.
-const GRUPOS_TG = { gerencia: 'GERENCIA', administracion: 'ADMINISTRACIÓN' }
+// 19 dic 2026: CONTENIDO DIARIO = las historias y posts para publicar (contenido.js, sql/275).
+const GRUPOS_TG = { gerencia: 'GERENCIA', administracion: 'ADMINISTRACIÓN', contenido: 'CONTENIDO DIARIO' }
 const QUE_RECIBE = {
   gerencia: 'el día del equipo (7:30), el cierre de las 18:00 con lo comercial, el resumen del día (23:30), el reporte semanal (domingo 20:00), las subidas de precio aplicadas y cada reclamo nuevo del Libro de Reclamaciones.',
   administracion: 'la agenda del equipo a las 7:30: tareas, visitas y llamadas del día.',
+  contenido: 'cada historia y post para publicar: la lista de mañana a las 20:00 y cada pieza 1 hora antes de su hora, con su foto, el original y el botón «✅ Ya la publiqué».',
 }
 const VISOR_GRUPO = { superuser: false, secId: null, gerencia: false }
 const notaPrivadas = n => n ? '\n🔒 ' + n + ' tarea(s) con privacidad no salen en el grupo (están en el panel).\n' : ''
@@ -5516,6 +5523,11 @@ async function grupoDeChat(chatId) {
 }
 async function manejarGrupoTg(g) {
   const chat = String(g.chatId)
+  // 19 dic 2026: el botón «✅ Ya la publiqué» de una pieza del grupo CONTENIDO
+  if (g.boton) {
+    if ((await grupoDeChat(chat)) === 'contenido') await CONTENIDO.boton({ chatId: chat, dato: g.boton, messageId: g.messageId, nombre: g.nombre })
+    return
+  }
   if (g.migrateTo) {
     const cual = await grupoDeChat(chat)
     if (cual) { await setAjuste('tg_grupo_' + cual, String(g.migrateTo)); log('GRUPO ' + GRUPOS_TG[cual] + ': pasó a supergrupo, id nuevo ' + g.migrateTo) }
@@ -5528,10 +5540,13 @@ async function manejarGrupoTg(g) {
   }
   const AYUDA = 'Un superusuario con su Telegram vinculado al bot escribe aquí:\n'
     + '• */grupo gerencia* — ' + QUE_RECIBE.gerencia + '\n'
-    + '• */grupo administracion* — ' + QUE_RECIBE.administracion
+    + '• */grupo administracion* — ' + QUE_RECIBE.administracion + '\n'
+    + '• */grupo contenido* — ' + QUE_RECIBE.contenido
   if (g.botAgregado) { await TG.tgEnviar(chat, '👋 Hola, soy el asistente interno de *URBIS GROUP*.\n\nPara que publique aquí los reportes:\n' + AYUDA); return }
   const m = String(g.texto || '').match(/^\/grupo(?:@\w+)?(?:\s+(.+))?$/i)
   if (!m) {
+    // 19 dic 2026: /hoy y /manana en el grupo CONTENIDO
+    if (String(g.texto || '').startsWith('/') && (await grupoDeChat(chat)) === 'contenido' && await CONTENIDO.comando(g, chat)) return
     if (String(g.texto || '').startsWith('/')) return   // otros comandos en el grupo: no son para mí
     // 1 dic 2026: la charla. Solo en GERENCIA se guarda y se contesta (si me etiquetan o
     // responden a una respuesta mía). En otro grupo, a una etiqueta le digo dónde preguntar.
@@ -5562,12 +5577,12 @@ async function manejarGrupoTg(g) {
     await TG.tgEnviar(chat, '🔒 Solo un superusuario con su Telegram vinculado al bot puede elegir qué recibe este grupo.')
     return
   }
-  const cual = /^ger/.test(arg) ? 'gerencia' : /^adm/.test(arg) ? 'administracion' : /^(quitar|ninguno|nada|apagar|off)/.test(arg) ? 'quitar' : null
-  if (!cual) { await TG.tgEnviar(chat, 'Escribe */grupo gerencia*, */grupo administracion* o */grupo quitar*.'); return }
+  const cual = /^ger/.test(arg) ? 'gerencia' : /^adm/.test(arg) ? 'administracion' : /^cont/.test(arg) ? 'contenido' : /^(quitar|ninguno|nada|apagar|off)/.test(arg) ? 'quitar' : null
+  if (!cual) { await TG.tgEnviar(chat, 'Escribe */grupo gerencia*, */grupo administracion*, */grupo contenido* o */grupo quitar*.'); return }
   if (cual === 'quitar') {
     if (actual) await setAjuste('tg_grupo_' + actual, '')
     log('GRUPO: «' + g.titulo + '» (' + chat + ') deja de recibir' + (actual ? ' lo de ' + GRUPOS_TG[actual] : '') + ', por +' + phone)
-    await TG.tgEnviar(chat, actual ? '🔕 Listo: este grupo ya no recibe lo de *' + GRUPOS_TG[actual] + '*. Vuelve a llegar por privado.' : 'Este grupo no recibía reportes.')
+    await TG.tgEnviar(chat, actual ? '🔕 Listo: este grupo ya no recibe lo de *' + GRUPOS_TG[actual] + '*.' + (actual === 'contenido' ? ' Las piezas dejan de salir hasta que otro grupo escriba */grupo contenido*.' : ' Vuelve a llegar por privado.') : 'Este grupo no recibía reportes.')
     return
   }
   if (actual && actual !== cual) await setAjuste('tg_grupo_' + actual, '')   // un grupo, un papel
@@ -5577,7 +5592,9 @@ async function manejarGrupoTg(g) {
   await TG.tgEnviar(chat, '✅ Listo: este grupo queda como *' + GRUPOS_TG[cual] + '*.\n\nAquí publico ' + QUE_RECIBE[cual]
     + (cual === 'gerencia' ? '\n\nQuien está en el grupo ya no lo recibe por privado.' : '')
     + (antes && antes !== chat ? '\n\n(Antes iba a otro grupo; ese dejó de recibirlo.)' : '')
-    + '\n\nSi algún día no puedo publicar aquí, llega por privado como antes.')
+    + (cual === 'contenido' ? '' : '\n\nSi algún día no puedo publicar aquí, llega por privado como antes.'))
+  // CONTENIDO: cómo funciona + una muestra de cómo llega cada pieza, y arranca en el acto
+  if (cual === 'contenido') await CONTENIDO.alConectar(chat)
 }
 
 function arrancarTelegram() {
@@ -5785,6 +5802,8 @@ async function arrancar() {
   cron.schedule('* * * * *', () => vigia().catch(e => log('vigia:', String(e.message || e))), { timezone: 'America/Lima' })
   cron.schedule('* * * * *', secretariaTick, { timezone: 'America/Lima' })
   cron.schedule('* * * * *', visitasTick, { timezone: 'America/Lima' })
+  // CONTENIDO DIARIO (19 dic 2026): cada minuto mira qué pieza toca mandar al grupo
+  cron.schedule('* * * * *', () => CONTENIDO.tick().catch(e => log('contenido:', String(e.message || e))), { timezone: 'America/Lima' })
   arrancarTelegram()
   log(`Agente iniciado (${rows.length} sesion(es)). La cobranza la atiende cobranza.js.`)
 

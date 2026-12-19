@@ -41,6 +41,25 @@ async function tgApi(metodo, body, ms = 30000) {
   } catch (e) { return { error: String(e.message || e) } }
 }
 
+// 19 dic 2026 (Contenido Diario): fotos y archivos SUBIDOS de verdad (multipart). sendDocument
+// por URL solo acepta PDF/ZIP/GIF, y para que llegue el JPG ORIGINAL hay que subir los bytes.
+// archivo = { campo: 'photo'|'document', buffer, nombre, mime }. Mismo contrato que tgApi.
+async function tgSubir(metodo, campos, archivo, ms = 90000) {
+  if (!activo()) return null
+  try {
+    const fd = new FormData()
+    for (const [k, v] of Object.entries(campos || {})) if (v !== undefined && v !== null) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
+    if (archivo) fd.append(archivo.campo, new Blob([archivo.buffer], { type: archivo.mime || 'application/octet-stream' }), archivo.nombre || 'archivo')
+    const r = await fetch(API(metodo), {
+      method: 'POST', body: fd,
+      signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined,
+    })
+    const j = await r.json()
+    if (!j.ok) return { error: j.description || ('error ' + r.status + ' de Telegram'), migrate_to: j.parameters?.migrate_to_chat_id || null }
+    return j.result
+  } catch (e) { return { error: String(e.message || e) } }
+}
+
 // Un envio que falla NO puede ser silencioso: se perdia el mensaje entero sin
 // dejar rastro, y como nadie mira el valor de retorno, el bot quedaba mudo.
 // Si lo que falla es el formato, va en texto plano antes que no llegar nada.
@@ -261,8 +280,18 @@ function escuchar(onMensaje, log = () => {}, onBoton = null, onGrupo = null) {
         if (u.callback_query) {
           const q = u.callback_query
           tgApi('answerCallbackQuery', { callback_query_id: q.id }).catch(() => {})
-          // los reportes de los grupos no llevan botones: uno pulsado ahí no es de nadie
-          if (q.message?.chat?.type && q.message.chat.type !== 'private') { log('TELEGRAM <- boton en el grupo ' + q.message.chat.id + ', descartado'); continue }
+          // los reportes de los grupos no llevan botones... salvo las piezas del grupo
+          // CONTENIDO (19 dic 2026: «✅ Ya la publiqué»): esos van a onGrupo, que decide.
+          if (q.message?.chat?.type && q.message.chat.type !== 'private') {
+            if (onGrupo && /^c(pub|des):/.test(String(q.data || ''))) {
+              const nombreB = [q.from?.first_name, q.from?.last_name].filter(Boolean).join(' ')
+              log('TELEGRAM <- boton en el grupo ' + q.message.chat.id + ' de ' + (nombreB || '?') + ': ' + q.data)
+              try { await onGrupo({ chatId: q.message.chat.id, titulo: q.message.chat.title || '', boton: String(q.data), messageId: q.message.message_id, from_id: q.from?.id || null, nombre: nombreB }) }
+              catch (e) { log('TG onGrupo (boton):', String(e.message || e)) }
+              continue
+            }
+            log('TELEGRAM <- boton en el grupo ' + q.message.chat.id + ', descartado'); continue
+          }
           if (!onBoton) { log('TELEGRAM <- boton "' + (q.data || '') + '" pero no hay manejador'); continue }
           const nombre = [q.from?.first_name, q.from?.last_name].filter(Boolean).join(' ')
           log('TELEGRAM <- boton de ' + (q.message?.chat?.id || '?') + ': ' + (q.data || ''))
@@ -290,6 +319,7 @@ function escuchar(onMensaje, log = () => {}, onBoton = null, onGrupo = null) {
             nombre: [m.from?.first_name, m.from?.last_name].filter(Boolean).join(' '),
             esBot: !!m.from?.is_bot,
             messageId: m.message_id || null,
+            hilo: m.is_topic_message ? (m.message_thread_id || null) : null,   // tema del grupo (si tiene Temas)
             etiqueta: meEtiqueta(m),
             respondeAlBot: !!(botId && m.reply_to_message?.from?.id === botId),
             citadoId: m.reply_to_message?.message_id || null,
@@ -347,11 +377,13 @@ async function tgBajarArchivo(fileId) {
 
 // 1 dic 2026: respuesta en el grupo COLGADA del mensaje que preguntó (para que se sepa a
 // quién le contesta). Si ese mensaje ya no existe, sale igual, suelta.
-async function tgResponder(chatId, texto, aMensaje) {
+// hilo (opcional, 19 dic 2026): el tema del grupo donde se preguntó, para contestar ahí.
+async function tgResponder(chatId, texto, aMensaje, hilo) {
   const rep = aMensaje ? { reply_parameters: { message_id: aMensaje, allow_sending_without_reply: true } } : {}
+  const tema = hilo ? { message_thread_id: hilo } : {}
   let primero = null   // message_id de la primera parte (o null si no salió)
   for (const [i, parte] of partir(texto).entries()) {
-    const extra = i === 0 ? rep : {}
+    const extra = i === 0 ? { ...rep, ...tema } : tema
     let r = await tgApi('sendMessage', { chat_id: chatId, text: aHtml(parte), parse_mode: 'HTML', disable_web_page_preview: true, ...extra })
     if (r && r.error && /parse|entit|tag|markup/i.test(r.error)) r = await tgApi('sendMessage', { chat_id: chatId, text: parte, disable_web_page_preview: true, ...extra })
     if (!r || r.error) { _log('TELEGRAM: respuesta al grupo ' + chatId + ' fallo — ' + ((r && r.error) || 'sin respuesta')); break }
@@ -362,4 +394,4 @@ async function tgResponder(chatId, texto, aMensaje) {
 // "escribiendo…" mientras la IA piensa (Telegram lo muestra ~5 s)
 function tgEscribiendo(chatId) { return tgApi('sendChatAction', { chat_id: chatId, action: 'typing' }, 10000).catch(() => null) }
 
-module.exports = { activo, tgEnviar, tgEnviarBotones, tgEditar, tgBorrar, escuchar, crearRegistro, aHtml, estadoEscucha, tgApi, setLog, tgBajarArchivo, tgEnviarGrupo, tgEsMiembro, tgResponder, tgEscribiendo, partir, BOTON_NUMERO, SIN_TECLADO }
+module.exports = { activo, tgEnviar, tgEnviarBotones, tgEditar, tgBorrar, escuchar, crearRegistro, aHtml, estadoEscucha, tgApi, tgSubir, setLog, tgBajarArchivo, tgEnviarGrupo, tgEsMiembro, tgResponder, tgEscribiendo, partir, BOTON_NUMERO, SIN_TECLADO }
