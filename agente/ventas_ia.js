@@ -318,31 +318,56 @@ module.exports = function crearVentasIA({ supabase, log }) {
   }
 
   // ---------------------------------------------------------------- ficha
+  // Los textos de la página del proyecto viven en corr_proyectos_pub (sql/78), no en
+  // projects. Hasta el 19 dic 2026 la ficha los buscaba en projects y el agente no veía
+  // ni la descripción, ni los beneficios, ni la situación legal, ni el enlace a la página.
+  const LANDING = 'slug, landing_activa, publicado, titular, subtitulo, descripcion, beneficios, cuotas_txt, ubicacion_txt, maps_url, video_url, legal_txt, faq, tour_url, visor_url'
   const fichas = new Map()
   async function proyecto(pid) {
     const hit = fichas.get(pid)
     if (hit && Date.now() - hit.t < 300000) return hit.p
-    const { data: p } = await supabase.from('projects').select('*').eq('id', pid).maybeSingle()
-    fichas.set(pid, { t: Date.now(), p })
-    return p
+    const [{ data: p }, { data: landing, error: eL }] = await Promise.all([
+      supabase.from('projects').select('*').eq('id', pid).maybeSingle(),
+      supabase.from('corr_proyectos_pub').select(LANDING).eq('project_id', pid).maybeSingle(),
+    ])
+    if (eL) log('VENTAS IA ficha (página del proyecto):', eL.message)
+    const r = p ? { ...p, landing: landing || null } : null
+    fichas.set(pid, { t: Date.now(), p: r })
+    return r
   }
   function flujoDe(p) { try { const f = p?.bot_flow; return (typeof f === 'string' ? JSON.parse(f) : f) || {} } catch { return {} } }
+  // la página escribe {desde}, {inicial_desde}… con las cifras del día: el agente las saca de lotes_disponibles
+  const sinMarcas = t => limpiar(t).replace(/\{[a-z_]+\}/gi, '[cifra de lotes_disponibles]').replace(/\s+/g, ' ')
+  const conWeb = u => { const s = String(u || '').trim(); return s.startsWith('/') ? WEB + s : s }
+  const arreglo = v => { try { const a = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(a) ? a : [] } catch { return [] } }
 
   // conBot = false en los proyectos sin bot: los textos del flujo viejo (con su tuteo y
   // sus ofertas de entonces) ya no son información oficial; el manual los reemplaza.
+  // Sin cifras de dinero publicadas (precio desde, inicial desde): esas salen de la base.
   function fichaTexto(p, conBot) {
     if (!p) return 'FICHA DEL PROYECTO: la persona todavía no eligió proyecto. Pregúntale cuál le interesa o usa otros_proyectos.'
+    const L = p.landing || {}
+    const tx = v => String(v || '').trim()
     const l = ['FICHA DEL PROYECTO: ' + p.name]
-    const ubic = [p.ubicacion_txt, p.maps_url || (p.latitude && p.longitude ? `https://maps.google.com/?q=${p.latitude},${p.longitude}` : '')].filter(Boolean)
+    const mapa = tx(L.maps_url) || tx(p.maps_url) || (p.latitude && p.longitude ? `https://maps.google.com/?q=${p.latitude},${p.longitude}` : '')
+    const ubic = [sinMarcas(L.ubicacion_txt), mapa].filter(Boolean)
     if (ubic.length) l.push('Ubicación: ' + ubic.join(' · '))
+    if (tx(p.how_to_arrive)) l.push('Cómo llegar: ' + sinMarcas(p.how_to_arrive))
     if (p.office_address) l.push('Oficina: ' + p.office_address)
-    if (p.landing_activa && p.slug) l.push('Página del proyecto (se puede compartir): ' + WEB + '/p/' + p.slug)
+    if (L.landing_activa && L.publicado !== false && L.slug) l.push('Página del proyecto (se puede compartir): ' + WEB + '/p/' + L.slug)
     else if (p.info_url) l.push('Más información (se puede compartir): ' + p.info_url)
-    if (p.video_url) l.push('Video (se puede compartir): ' + p.video_url)
-    for (const [k, t] of [['titular', 'Frase principal'], ['subtitulo', 'Subtítulo'], ['descripcion', 'Descripción'], ['precio_desde_txt', 'Precio desde (publicado)'], ['inicial_desde', 'Inicial desde (publicado)'], ['cuotas_txt', 'Cuotas (publicado)'], ['legal_txt', 'Situación legal (publicada)']])
-      if (p[k] && String(p[k]).trim()) l.push(t + ': ' + String(p[k]).trim())
-    const ben = Array.isArray(p.beneficios) ? p.beneficios : []
-    if (ben.length) l.push('Beneficios:\n' + ben.map(b => '- ' + [b.titulo, b.texto].filter(Boolean).join(': ')).join('\n'))
+    const video = tx(L.video_url) || tx(p.video_url)
+    if (video) l.push('Video (se puede compartir): ' + conWeb(video))
+    if (tx(L.visor_url)) l.push('Recorrido 3D del proyecto (se puede compartir): ' + conWeb(L.visor_url))
+    if (tx(L.tour_url)) l.push('Fotos 360° del proyecto (se puede compartir): ' + conWeb(L.tour_url))
+    for (const [k, t] of [['titular', 'Frase principal'], ['subtitulo', 'Subtítulo'], ['descripcion', 'Descripción'], ['cuotas_txt', 'Cuotas (publicado)'], ['legal_txt', 'Situación legal (publicada)']])
+      if (tx(L[k])) l.push(t + ': ' + sinMarcas(L[k]))
+    if (tx(p.description)) l.push('Datos del proyecto: ' + sinMarcas(p.description))
+    const ben = arreglo(L.beneficios).filter(b => b && (b.titulo || b.texto))
+    if (ben.length) l.push('Beneficios:\n' + ben.map(b => '- ' + sinMarcas([b.titulo, b.texto].filter(Boolean).join(': '))).join('\n'))
+    const faq = arreglo(L.faq).filter(f => f && f.p && f.r)
+    if (faq.length) l.push('PREGUNTAS FRECUENTES DE LA PÁGINA (respuestas oficiales; las cifras salen de lotes_disponibles):\n' + faq.map(f => '- ' + sinMarcas(f.p) + ' → ' + sinMarcas(f.r)).join('\n'))
+    if (tx(p.bot_knowledge)) l.push('LO QUE SABE EL EQUIPO DEL PROYECTO (información oficial; las cifras de dinero salen de lotes_disponibles):\n' + tx(p.bot_knowledge).slice(0, 8000))
     const flow = flujoDe(p)
     if (conBot) {
       const pasos = (flow.steps || []).map(s => {
@@ -414,16 +439,26 @@ module.exports = function crearVentasIA({ supabase, log }) {
       .filter(x => x.q)
     return { pc, N, lotes, fuera }
   }
-  async function proyectosALaVenta() {
-    const { data } = await supabase.from('projects').select('id, name, ubicacion_txt, bot_enabled').order('name')
-    return (data || []).filter(p => p.bot_enabled !== false)
+  // Los proyectos que se pueden ofrecer, SOLO de la misma empresa que el de la persona
+  // (regla del dueño: cada proyecto con su dueño y su marca; Century nunca se mezcla con
+  // Urbis). Hasta el 19 dic pedía ubicacion_txt a projects, que no la tiene: la consulta
+  // fallaba callada y otros_proyectos salía siempre vacío.
+  async function proyectosALaVenta(pidBase) {
+    const { data, error } = await supabase.from('projects').select('id, name, bot_enabled, empresa').order('name')
+    if (error) { log('VENTAS IA proyectos a la venta:', error.message); return [] }
+    const emp = p => String(p?.empresa || 'URBIS').toUpperCase()
+    const base = pidBase ? (data || []).find(p => p.id === pidBase) : null
+    const lista = (data || []).filter(p => p.bot_enabled !== false && emp(p) !== 'CONSORCIO' && (!base || emp(p) === emp(base)))
+    const { data: pubs } = lista.length ? await supabase.from('corr_proyectos_pub').select('project_id, ubicacion_txt').in('project_id', lista.map(p => p.id)) : { data: [] }
+    const ubic = new Map((pubs || []).map(x => [x.project_id, x.ubicacion_txt]))
+    return lista.map(p => ({ ...p, ubicacion_txt: ubic.get(p.id) || null }))
   }
   // Por cantidad de palabras que coinciden: "brisas de cashibo" no puede caer en
   // "Las Praderas de Cashibo" por la palabra "cashibo". En empate gana un proyecto
   // del mismo manual que el de la persona (Praderas de Cashibo antes que la de Pucallpa).
   async function proyectoPorNombre(nombre, leadPid) {
     const t = String(nombre || '').toLowerCase()
-    const lista = await proyectosALaVenta()
+    const lista = await proyectosALaVenta(leadPid)
     const exacto = lista.find(p => p.name.toLowerCase() === t)
     if (exacto) return exacto
     const hermanos = manualDe(await manuales(), leadPid)?.proyectos || [leadPid]
@@ -502,7 +537,7 @@ module.exports = function crearVentasIA({ supabase, log }) {
   async function otrosProyectos(ctx) {
     const mans = await manuales()
     const m = manualDe(mans, ctx.lead.project_id)
-    const todos = await proyectosALaVenta()
+    const todos = await proyectosALaVenta(ctx.lead.project_id)
     const candidatos = todos.filter(p => p.id !== ctx.lead.project_id && (!m || m.proyectos.includes(p.id)))
     const out = []
     for (const p of candidatos) {
