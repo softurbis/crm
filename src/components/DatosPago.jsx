@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { leerVoucher, esImagen } from '../lib/leerVoucher'
-import { leerVoucherIA, voucherRepetido, pedirAprobacionVoucher } from '../lib/leerVoucherIA'
+import { leerVoucherIA, voucherRepetido, textoComparar, pedirAprobacionVoucher } from '../lib/leerVoucherIA'
 import { useProject } from '../context/ProjectContext'
 import { useAuth } from '../context/AuthContext'
 import { soles } from '../lib/pagos'
@@ -11,8 +11,9 @@ import { normalizarBanco, opcionesBanco } from '../lib/bancos'
 // cuadre. Lee el voucher y SUGIERE los datos: nunca pisa lo que ya se escribio,
 // la persona decide que aplicar. Desde el 16 oct lo lee la IA en el servidor (foto
 // o PDF, sql/154); si la IA no está o falla, el OCR del navegador de siempre.
-// El voucher REPETIDO (mismo N° de operación y monto ya registrado) deja pago.bloqueo
-// hasta que el superusuario lo apruebe por Telegram: CobroModal no registra.
+// El voucher REPETIDO (mismo N° de operación, monto y fecha ya registrado, sql/278) deja
+// pago.bloqueo hasta que el superusuario lo apruebe por Telegram: CobroModal no registra.
+// El PARECIDO (cambia la fecha o cambia el monto) solo avisa, con el otro voucher a mano.
 //   pago      = { file, nota, fecha, monto, nroOp, cuentaId, bancoOrigen, opTipo, obs }
 //     cuentaId    = CUENTA DESTINO: la cuenta de cobro del proyecto donde entró la plata
 //     bancoOrigen = con qué pagó el cliente: la lista única de lib/bancos.js (sql/207)
@@ -80,21 +81,24 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
     return null
   }, [ocr, cuentas])
 
-  // ---- el voucher REPETIDO: con lo que queda ESCRITO (N° de operación y monto) ----
-  const [rep, setRep] = useState(null)   // { repetidos: [], aprobacion }
+  // ---- el voucher REPETIDO: con lo que queda ESCRITO (N° de operación, monto y fecha) ----
+  const [rep, setRep] = useState(null)   // { repetidos: [], comparar: [], aprobacion }
   const [pidiendo, setPidiendo] = useState(false)
   const [repErr, setRepErr] = useState('')
   const opN = String(pago.nroOp || '').trim().toUpperCase()
   const montoN = Number(pago.monto)
   const revisar = useRef(null)
+  const pregunta = useRef(0)
   revisar.current = async () => {
-    if (!opN || opN === 'SIN-REF' || opN.replace(/\D/g, '').length < 4 || !(montoN > 0)) { setRep(null); return }
-    setRep(await voucherRepetido(pidOp, opN, montoN))
+    if (!opN || opN.startsWith('SIN-REF') || !/\d/.test(opN) || !(montoN > 0) || !pago.fecha) { setRep(null); return }
+    const n = ++pregunta.current
+    const r = await voucherRepetido(pidOp, opN, montoN, pago.fecha)
+    if (n === pregunta.current) setRep(r)   // la respuesta de lo que se escribió antes no pisa a la última
   }
   useEffect(() => {
     const t = setTimeout(() => revisar.current(), 500)
     return () => clearTimeout(t)
-  }, [opN, montoN, pidOp])
+  }, [opN, montoN, pago.fecha, pidOp])
   const hayRepetido = !!rep?.repetidos?.length
   const estadoAprob = rep?.aprobacion?.estado || null
   // mientras se espera al superusuario, se vuelve a mirar cada 4 s
@@ -115,6 +119,7 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
     setPidiendo(false)
   }
   const fechaCorta = f => f ? String(f).slice(8, 10) + '/' + String(f).slice(5, 7) + '/' + String(f).slice(0, 4) : ''
+  const yaRegistrado = r => <>{r.proyecto} · lote {r.lote || '—'} · {r.concepto || ''} · {soles(r.monto)} · {fechaCorta(r.fecha)}{r.voucher && <> · <a href={r.voucher} target="_blank" rel="noreferrer">ver su voucher</a></>}</>
 
   // Contraste voucher vs lo que toca pagar: el chequeo que evita el error caro.
   // Solo avisa (puede ser adelanto, pago parcial o de varias cuotas).
@@ -174,9 +179,9 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
         <div className={'cotejo ' + (estadoAprob === 'aprobada' ? 'ok' : 'dif')} style={estadoAprob === 'aprobada' ? null : { borderColor: 'rgba(255,120,100,.6)', color: '#ff9a87', background: 'rgba(255,120,100,.1)' }}>
           {estadoAprob === 'aprobada'
             ? <>✓ <b>Voucher repetido APROBADO</b>{rep.aprobacion.por ? ' por ' + rep.aprobacion.por : ''}: ya puedes registrarlo.</>
-            : <><b>⛔ ESTE VOUCHER YA ESTÁ REGISTRADO</b> (mismo N° de operación {opN} y {soles(montoN)}):</>}
+            : <><b>⛔ ESTE VOUCHER YA ESTÁ REGISTRADO</b> (mismo N° de operación {opN}, {soles(montoN)} y {fechaCorta(pago.fecha)}):</>}
           <ul style={{ margin: '.3rem 0', paddingLeft: '1.1rem', textTransform: 'none' }}>
-            {rep.repetidos.map((r, i) => <li key={i}>{r.proyecto} · lote {r.lote || '—'} · {r.concepto || ''} · {soles(r.monto)} · {fechaCorta(r.fecha)}</li>)}
+            {rep.repetidos.map((r, i) => <li key={i}>{yaRegistrado(r)}</li>)}
           </ul>
           {estadoAprob !== 'aprobada' && (role === 'superuser'
             ? <span className="small">Eres superusuario: puedes registrarlo si estás seguro.</span>
@@ -188,6 +193,15 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
                   <span className="small"> Le llega por Telegram con ✅ / ❌.</span>
                 </>)}
           {repErr && <p className="error" style={{ textTransform: 'none', margin: '.3rem 0 0' }}>{repErr}</p>}
+        </div>
+      )}
+      {!hayRepetido && rep?.comparar?.length > 0 && (
+        <div className="cotejo dif">
+          <b>🔎 COMPARA ANTES DE REGISTRAR:</b> el N° de operación {opN} ya aparece en otro pago.
+          <ul style={{ margin: '.3rem 0', paddingLeft: '1.1rem', textTransform: 'none' }}>
+            {rep.comparar.map((r, i) => <li key={i}>{yaRegistrado(r)}: {textoComparar(r)}</li>)}
+          </ul>
+          <span className="small u-tt-n">Si es otro voucher, sigue normal: algunos bancos repiten sus números.</span>
         </div>
       )}
       {cotejo && (
@@ -208,7 +222,7 @@ export default function DatosPago({ pago, setPago, cuentas, voucherObligatorio =
       <div className="form-grid">
         <label>Fecha del pago <input type="date" value={pago.fecha} onChange={e => set('fecha', e.target.value)} data-ayuda="Día en que el cliente hizo el depósito, según el voucher (no el día en que lo registras). Es la fecha con la que el pago sale en el historial y en caja." /></label>
         <label>Monto S/ <input type="number" step="0.01" min="0.01" value={pago.monto} onChange={e => set('monto', e.target.value)} data-ayuda="Monto exacto que dice este voucher, en soles y sin S/ (ej: 500 o 1250.50). Debe ser mayor a cero." /></label>
-        <label>N° de operación <input value={pago.nroOp} onChange={e => set('nroOp', e.target.value)} placeholder="del voucher" data-ayuda="Número de operación impreso en el voucher. Con él y el monto se detecta un voucher repetido; si ya existe, hay que pedir aprobación al superusuario. Vacío queda SIN-REF." /></label>
+        <label>N° de operación <input value={pago.nroOp} onChange={e => set('nroOp', e.target.value)} placeholder="del voucher" data-ayuda="Número de operación impreso en el voucher. Con él, el monto y la fecha se detecta un voucher repetido; si los tres ya existen, hay que pedir aprobación al superusuario. Vacío queda SIN-REF." /></label>
         <label>Banco de origen <span className="muted small">(con qué pagó el cliente)</span>
           <select value={pago.bancoOrigen || ''} onChange={e => set('bancoOrigen', e.target.value)}
             data-ayuda="Con qué pagó el cliente: su banco o la app (Yape, Plin…). Sale en el historial de Pagos como “origen → destino”.">

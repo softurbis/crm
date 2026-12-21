@@ -4,14 +4,15 @@
 // 1. LECTURA (voucher_lecturas, sql/154): al elegir el voucher en "Cobrar", el panel
 //    sube una copia y la pide. Aquí se lee con Claude, a ciegas: monto, fecha, hora,
 //    N° de operación, banco y app (con qué pagó el cliente: eso va en "Banco /
-//    cuenta", decisión del dueño), a quién y quién pagó. Y se mira si ese N° de
-//    operación con ese monto ya está registrado, en cualquier proyecto.
+//    cuenta", decisión del dueño), a quién y quién pagó. Y se mira si ese voucher (N°,
+//    monto y fecha) ya está registrado, en cualquier proyecto (sql/278).
 // 2. APROBACIÓN (voucher_aprobaciones): si la secretaria pide aprobar un voucher
 //    repetido, al superusuario le llega un Telegram con ✅ Aprobar / ❌ Rechazar.
 //    El botón vuelve por manejarBotonTg (index.js) → boton().
 // Corre dentro de agente-urbis. Mismo molde que lector_comprobantes.js.
 // ============================================================================
 const { Anthropic } = require('@anthropic-ai/sdk')
+const REGLA_NUMERO = require('./numero_operacion')
 
 const MODELO = 'claude-opus-5'
 
@@ -23,6 +24,7 @@ Extrae SOLO lo que está escrito. Si un dato no se ve o no se lee con seguridad,
 - fecha: AAAA-MM-DD. En Perú las fechas se escriben día/mes/año ("16 oct. 2026" → 2026-10-16).
 - hora: HH:MM en 24 horas, si aparece.
 - numero_operacion: el número de operación, de transacción, de constancia o "código de operación" tal como está escrito (solo el número; NO el "código de seguridad" de Yape de 3 dígitos).
+${REGLA_NUMERO}
 - app: "YAPE", "PLIN" u otra billetera si el comprobante es de una billetera; si no, null.
 - banco: el BANCO del comprobante, con su nombre corto: BCP, INTERBANK, BBVA, SCOTIABANK, BANCO DE LA NACION, BANBIF, PICHINCHA, MIBANCO, o la caja (CAJA HUANCAYO…). Yape es del BCP. En un Plin, el banco desde el que se pagó si se ve. null si no se ve.
 - tipo: "transferencia", "billetera" (Yape, Plin…), "deposito" (ventanilla o agente) o "efectivo".
@@ -139,8 +141,8 @@ module.exports = function crearLectorVouchers({ supabase, log, tg }) {
           const L = await leer(p.url)
           let repetidos = []
           if (L.numero_operacion && L.monto != null) {
-            const { data } = await supabase.rpc('voucher_repetidos_de', { p_op: L.numero_operacion, p_monto: L.monto })
-            repetidos = Array.isArray(data) ? data : []
+            const { data } = await supabase.rpc('voucher_repetidos_de', { p_op: L.numero_operacion, p_monto: L.monto, p_fecha: L.fecha })
+            repetidos = (Array.isArray(data) ? data : []).filter(r => r.nivel === 'repetido')
           }
           await supabase.from('voucher_lecturas').update({ estado: 'listo', lectura: L, repetidos, error: null, listo_at: new Date().toISOString() }).eq('id', p.id)
           log('VOUCHER IA ✔', (L.app || L.banco || '?') + ' ' + (L.monto != null ? soles(L.monto) : 'sin monto') + ' op ' + (L.numero_operacion || '—') + (repetidos.length ? ' → ⚠ REPETIDO' : ''))
@@ -165,7 +167,7 @@ module.exports = function crearLectorVouchers({ supabase, log, tg }) {
     '*' + (proy || 'Proyecto') + '*' + (lote ? ' · lote ' + lote : '') + '\n' +
     'Lo quiere registrar: ' + (quien || '—') + '\n' +
     'N° de operación *' + a.op + '* · ' + soles(a.monto) + (a.fecha ? ' · ' + dmy(a.fecha) : '') + '\n\n' +
-    '*Ya está registrado en:*\n' + (a.repetidos || []).map(r => '• ' + (r.proyecto || '') + ' · lote ' + (r.lote || '—') + ' · ' + (r.concepto || '') + ' · ' + soles(r.monto) + ' · ' + dmy(r.fecha)).join('\n') +
+    '*Ya está registrado en:*\n' + (a.repetidos || []).map(r => '• ' + (r.proyecto || '') + ' · lote ' + (r.lote || '—') + ' · ' + (r.concepto || '') + ' · ' + soles(r.monto) + ' · ' + dmy(r.fecha) + (r.voucher ? '\n   su voucher: ' + r.voucher : '')).join('\n') +
     (a.nota ? '\n\nNota: ' + a.nota : '') +
     (a.voucher_url ? '\n\n🧾 Voucher: ' + a.voucher_url : '')
 

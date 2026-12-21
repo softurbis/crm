@@ -14,6 +14,7 @@
 // (lo hace valer registrar_pago_gasto). Corre dentro de agente-urbis (index.js).
 // ============================================================================
 const { Anthropic } = require('@anthropic-ai/sdk')
+const REGLA_NUMERO = require('./numero_operacion')
 
 const MODELO = 'claude-opus-5'
 const TZ = 'America/Lima'
@@ -27,6 +28,7 @@ Extrae SOLO lo que está escrito en el comprobante. Si un dato no se ve o no se 
 - hora: HH:MM en 24 horas, si aparece.
 - banco_o_app: el banco o la aplicación (BCP, Yape, Plin, Interbank…).
 - numero_operacion: el número o código de operación, de transacción o de constancia, tal como está escrito.
+${REGLA_NUMERO}
 - destinatario_nombre: a quién se pagó, tal como aparece (puede estar abreviado o con asteriscos). destinatario_cuenta: su número de cuenta, CCI o celular, si aparece.
 - ordenante_nombre: quién pagó, si aparece.
 - es_comprobante: false si la imagen no es un comprobante de pago (una foto cualquiera, un DNI, una constancia de recepción sin pago, una captura de chat).
@@ -113,6 +115,13 @@ function mismoNombre(delComprobante, deLaSolicitud) {
   return coinciden >= Math.min(2, a.length, b.length)
 }
 
+// el N° ya visto en otro gasto (gasto_repetidos_de, sql/278): el repetido (mismo N°, monto y
+// fecha) no cuadra; el parecido se avisa para compararlo, porque hay bancos que repiten números
+const repetidos = u => u.filter(x => x.nivel === 'repetido')
+const comparar = (op, u) => 'La operación ' + op + ' también aparece en ' +
+  u.map(x => sol(x.numero) + ' (' + soles(x.monto) + ' del ' + dmy(x.fecha) + ')').join(', ') + ': compara que no sea el mismo voucher'
+const clave = p => [p.numero_operacion, p.monto, p.fecha].join('|')
+
 function validar(g, L, usadoEn, hoy = hoyLima()) {
   const v = []
   const ok = (campo, texto) => v.push({ nivel: 'ok', campo, texto })
@@ -138,7 +147,8 @@ function validar(g, L, usadoEn, hoy = hoyLima()) {
   else mal('destinatario', 'El comprobante está a nombre de ' + L.destinatario_nombre + ' y la solicitud es para ' + (g.recipient || '—'))
 
   if (!L.numero_operacion) duda('operacion', 'No se ve el número de operación')
-  else if (usadoEn.length) mal('operacion', 'La operación ' + L.numero_operacion + ' YA se usó en ' + usadoEn.map(sol).join(', '))
+  else if (repetidos(usadoEn).length) mal('operacion', 'La operación ' + L.numero_operacion + ' YA se usó, con el mismo monto y la misma fecha, en ' + repetidos(usadoEn).map(x => sol(x.numero)).join(', '))
+  else if (usadoEn.length) duda('operacion', comparar(L.numero_operacion, usadoEn))
   else ok('operacion', 'Operación ' + L.numero_operacion + (L.banco_o_app ? ' · ' + L.banco_o_app : '') + ', no usada antes')
 
   if (String(L.observaciones || '').trim()) duda('observaciones', String(L.observaciones).trim())
@@ -184,7 +194,7 @@ function limpiarDirecto(L) {
 
 // sin solicitud con qué comparar: que sea un comprobante legible, en soles, con fecha
 // razonable y con operaciones que no se hayan registrado ya en otro gasto.
-// usados = { 'OP123': [request_number, …] }
+// usados = { clave(pago): lo que devuelve gasto_repetidos_de para esa operación }
 function validarDirecto(L, usados = {}, hoy = hoyLima()) {
   const v = []
   const ok = (campo, texto) => v.push({ nivel: 'ok', campo, texto })
@@ -204,13 +214,17 @@ function validarDirecto(L, usados = {}, hoy = hoyLima()) {
     else if (p.fecha > hoy) mal('fecha', q + 'la fecha ' + dmy(p.fecha) + ' es posterior a hoy')
     else if (p.fecha < sumarDias(hoy, -60)) duda('fecha', q + 'el pago es del ' + dmy(p.fecha) + ': tiene más de 60 días, ¿es el voucher correcto?')
     if (!p.numero_operacion) duda('operacion', q + 'no se ve el número de operación')
-    else if ((usados[p.numero_operacion] || []).length) mal('operacion', q + 'la operación ' + p.numero_operacion + ' YA se registró en ' + usados[p.numero_operacion].map(sol).join(', '))
+    else {
+      const u = usados[clave(p)] || []
+      if (repetidos(u).length) mal('operacion', q + 'la operación ' + p.numero_operacion + ' YA se registró, con el mismo monto y la misma fecha, en ' + repetidos(u).map(x => sol(x.numero)).join(', '))
+      else if (u.length) duda('operacion', q + comparar(p.numero_operacion, u))
+    }
   })
   if (L.monto != null && pagos.length && pagos.every(p => p.monto != null)) {
     ok('monto', pagos.length > 1
       ? pagos.length + ' operaciones por un total de ' + soles(L.monto)
       : 'Monto ' + soles(L.monto) + (L.fecha ? ' · pagado el ' + dmy(L.fecha) + (L.hora ? ' a las ' + L.hora : '') : '')
-        + (L.numero_operacion && !(usados[L.numero_operacion] || []).length ? ' · operación ' + L.numero_operacion + ', no usada antes' : ''))
+        + (L.numero_operacion && !(usados[clave(pagos[0])] || []).length ? ' · operación ' + L.numero_operacion + ', no usada antes' : ''))
   }
   if (String(L.observaciones || '').trim()) duda('observaciones', String(L.observaciones).trim())
   return v
@@ -251,15 +265,18 @@ module.exports = function crearLector({ supabase, log }) {
     return directo ? limpiarDirecto(JSON.parse(texto)) : limpiar(JSON.parse(texto))
   }
 
+  // los gastos que ya usaron ese voucher, o uno que se le parece (sql/278)
+  async function usadosEn(p, menos = null) {
+    const { data, error } = await supabase.rpc('gasto_repetidos_de', { p_op: p.numero_operacion, p_monto: p.monto, p_fecha: p.fecha, p_menos: menos })
+    if (error) throw new Error('no se pudo comprobar si ya se usó: ' + error.message)
+    return Array.isArray(data) ? data : []
+  }
+
   // registro directo (sql/200): todavía no hay gasto; se valida el voucher solo
   async function procesarDirecto(p) {
     const L = await leer(p.url, true)
-    const ops = [...new Set(L.pagos.map(x => x.numero_operacion).filter(Boolean))]
     const usados = {}
-    if (ops.length) {
-      const { data: otros } = await supabase.from('expenses').select('request_number, voucher_operacion').in('voucher_operacion', ops).limit(50)
-      for (const o of (otros || [])) (usados[o.voucher_operacion] = usados[o.voucher_operacion] || []).push(o.request_number)
-    }
+    for (const x of L.pagos) if (x.numero_operacion && !usados[clave(x)]) usados[clave(x)] = await usadosEn(x)
     const validacion = validarDirecto(L, usados)
     const alertas = validacion.filter(x => x.nivel === 'mal').length
     await supabase.from('comprobante_lecturas').update({ estado: 'listo', lectura: L, validacion, alertas, error: null, listo_at: new Date().toISOString() }).eq('id', p.id)
@@ -300,11 +317,7 @@ module.exports = function crearLector({ supabase, log }) {
           const { data: g } = await supabase.from('expenses').select('id, request_number, amount, recipient, issue_date').eq('id', p.expense_id).maybeSingle()
           if (!g) throw new Error('la solicitud ya no existe')
           const L = await leer(p.url)
-          let usadoEn = []
-          if (L.numero_operacion) {
-            const { data: otros } = await supabase.from('expenses').select('request_number').eq('voucher_operacion', L.numero_operacion).neq('id', g.id).limit(5)
-            usadoEn = (otros || []).map(o => o.request_number)
-          }
+          const usadoEn = L.numero_operacion ? await usadosEn(L, g.id) : []
           const validacion = validar(g, L, usadoEn)
           const alertas = validacion.filter(x => x.nivel === 'mal').length
           await supabase.from('comprobante_lecturas').update({ estado: 'listo', lectura: L, validacion, alertas, error: null, listo_at: new Date().toISOString() }).eq('id', p.id)

@@ -200,24 +200,25 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
     onClose()
   }
 
-  // los vouchers del 2 en adelante (inicial o cuota): completos, sin repetidos y con
-  // N° de operación distinto entre todos
+  // los vouchers del 2 en adelante (inicial o cuota): completos, sin repetidos y sin
+  // que dos sean el mismo depósito
   function validarExtras() {
     for (const [k, x] of extras.entries()) {
       const e = validarPago(x)
       if (e) return 'Voucher ' + (k + 2) + ': ' + e
-      if (x.bloqueo) return 'El voucher ' + (k + 2) + ' ya está registrado (mismo N° de operación y monto). Pide la aprobación del superusuario con el botón rojo.'
+      if (x.bloqueo) return 'El voucher ' + (k + 2) + ' ya está registrado (mismo N° de operación, monto y fecha). Pide la aprobación del superusuario con el botón rojo.'
     }
-    const ops = todos.map(x => String(x.nroOp || '').trim().toUpperCase()).filter(o => o && o !== 'SIN-REF')
-    const rep = ops.find((o, i) => ops.indexOf(o) !== i)
+    // el mismo N° con otro monto Y otra fecha es otro depósito (sql/278): ese sí pasa
+    const conOp = todos.map(x => ({ op: String(x.nroOp || '').trim().toUpperCase(), monto: r2(x.monto), fecha: x.fecha })).filter(x => x.op && x.op !== 'SIN-REF')
+    const rep = conOp.find((x, i) => conOp.some((y, j) => j < i && y.op === x.op && (y.monto === x.monto || y.fecha === x.fecha)))?.op
     if (rep) return 'Dos vouchers tienen el mismo N° de operación (' + rep + '): revisa que no sea el mismo depósito.'
     return null
   }
 
   function validar() {
     const ePago = validarPago(pago, { voucherObligatorio: modo !== 'cuadre' })
-    // voucher repetido (mismo N° de operación y monto) sin aprobar del superusuario (sql/154)
-    if (pago.bloqueo) return 'Este voucher ya está registrado (mismo N° de operación y monto). Pide la aprobación del superusuario con el botón rojo de arriba.'
+    // voucher repetido (mismo N° de operación, monto y fecha) sin aprobar del superusuario (sql/278)
+    if (pago.bloqueo) return 'Este voucher ya está registrado (mismo N° de operación, monto y fecha). Pide la aprobación del superusuario con el botón rojo de arriba.'
     if (modo === 'separacion') {
       if (!celularValido(cel)) return 'Escribe un celular válido (9 dígitos).'
       if (clienteSel === 'nuevo' && nombre.trim().length < 5) return 'Escribe el nombre completo de quien separa.'
@@ -291,18 +292,14 @@ export default function CobroModal({ tipo, lote, detail, onClose, onListo, onCon
       const apartado = ahora?.status === 'reservado' && (!detail.reserva || modo === 'separacion')   // en bloque (sql/255), o la reserva verbal que se está usando
       if (modo === 'separacion' && ahora?.status !== 'disponible' && !apartado) throw new Error('Este lote ya no está disponible (ahora figura ' + (ahora?.status || '?').toUpperCase() + '). Recarga la ficha.')
       if (esInicial && !['disponible', 'separado'].includes(ahora?.status) && !apartado) throw new Error('Este lote ya no se puede vender (ahora figura ' + (ahora?.status || '?').toUpperCase() + '). Recarga la ficha.')
-      // ¿ya está registrado? (mismo día y monto en el lote, o el mismo N° de operación)
-      if (modo === 'cuota' || modo === 'cuadre') {
-        const avisosDup = await pagosParecidos({ pidOp, loteId: lote.id, fecha: pago.fecha, monto: pago.monto, op: pago.nroOp })
-        // los demás vouchers de la cuota también se revisan
-        if (modo === 'cuota') for (const [k, x] of extras.entries()) {
-          const d = await pagosParecidos({ pidOp, loteId: lote.id, fecha: x.fecha, monto: x.monto, op: x.nroOp })
-          avisosDup.push(...d.map(t => 'Voucher ' + (k + 2) + ': ' + t))
-        }
-        if (avisosDup.length && !await confirmar('⚠ ¿ESTE PAGO YA ESTÁ REGISTRADO?\n\n' + avisosDup.join('\n') +
-          '\n\nSi es el MISMO voucher, no lo registres otra vez: ábrelo en la pestaña "Pagos y documentos" y corrígele el N° de operación.',
-          { aceptar: 'Es un pago nuevo, registrarlo', cancelar: 'No, revisar primero', peligro: true })) { setBusy(false); return }
-      }
+      // ¿ya está registrado? El voucher, con la regla de sql/278, en todos los cobros; y en
+      // cuota y cuadre también si el lote ya tiene un pago del mismo día y monto
+      const delLote = modo === 'cuota' || modo === 'cuadre'
+      const porVoucher = await Promise.all(todos.map(x => pagosParecidos({ pidOp, loteId: lote.id, fecha: x.fecha, monto: x.monto, op: x.nroOp, delLote })))
+      const avisosDup = porVoucher.flatMap((d, k) => d.map(t => (k ? 'Voucher ' + (k + 1) + ': ' : '') + t))
+      if (avisosDup.length && !await confirmar('⚠ ¿ESTE PAGO YA ESTÁ REGISTRADO?\n\n' + avisosDup.join('\n') +
+        '\n\nSi es el MISMO voucher, no lo registres otra vez: ábrelo en la pestaña "Pagos y documentos" y corrige ahí el dato que esté mal.',
+        { aceptar: 'Es un pago nuevo, registrarlo', cancelar: 'No, revisar primero', peligro: true })) { setBusy(false); return }
 
       if (modo === 'separacion') {
         await registrarSeparacion({

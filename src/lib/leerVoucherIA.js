@@ -48,12 +48,22 @@ function aOcr(L, repetidos) {
   }
 }
 
-// ¿ese N° de operación con ese monto ya está registrado? (con lo escrito en el formulario)
-export async function voucherRepetido(projectId, op, monto) {
-  const { data, error } = await supabase.rpc('voucher_repetido', { p_project: projectId, p_op: op, p_monto: monto })
-  if (error) return null   // sql/154 sin correr: sigue el aviso de siempre al registrar
+// ¿ese voucher ya está registrado? (con lo escrito en el formulario). La regla vive en la
+// base (sql/278), la misma para el panel, el agente y los gastos. El N° solo no alcanza:
+// el BBVA los reutiliza entre clientes y años.
+//   repetidos = mismo N°, monto y fecha: se bloquea
+//   comparar  = mismo N° y monto con otra fecha, o mismo N° y fecha con otro monto: aviso
+//   falla     = no se pudo preguntar
+export async function voucherRepetido(projectId, op, monto, fecha) {
+  const { data, error } = await supabase.rpc('voucher_repetido', { p_project: projectId, p_op: op, p_monto: monto, p_fecha: fecha || null })
+  if (error) return { repetidos: [], comparar: [], falla: true }
   return data
 }
+
+// por qué hay que mirarlo, en palabras (el aviso de Cobrar y el de "Por validar")
+export const textoComparar = c => (c.motivo === 'otro_monto'
+  ? 'mismo N° y misma fecha, pero otro monto (¿un depósito repartido en varios lotes?)'
+  : 'mismo N° y mismo monto, pero otra fecha (¿es otro pago o la fecha está mal escrita?)')
 
 export async function pedirAprobacionVoucher({ projectId, lotId, op, monto, fecha, url, nota }) {
   const { data, error } = await supabase.rpc('pedir_aprobacion_voucher', {

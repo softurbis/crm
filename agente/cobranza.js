@@ -48,6 +48,7 @@ const supabase = createClient(process.env.SUPABASE_URL, SB_KEY)
 const CLAVE_IA = process.env.COBRANZA_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || ''
 const CLAVE_PROPIA = !!process.env.COBRANZA_ANTHROPIC_API_KEY
 const ia = CLAVE_IA ? require('./uso_ia').envolver(new Anthropic({ apiKey: CLAVE_IA, maxRetries: 2, timeout: 60000 }), { supabase, log, origen: 'cobranza' }) : null
+const REGLA_NUMERO = require('./numero_operacion')
 const WA_LISTO = !!(process.env.WA_PHONE_NUMBER_ID && process.env.WA_TOKEN)
 const PUERTO = Number(process.env.COBRANZA_PUERTO || process.env.WA_PUERTO || 8090)
 const MODELO_POR_DEFECTO = 'claude-haiku-4-5'
@@ -551,18 +552,31 @@ async function registrarPagoReportado(chat, input) {
   // 29 oct 2026 (pedido del dueño): el voucher de un pago que YA está registrado en
   // Cuotas no es un pago nuevo. No se registra: el chat pasa a la secretaria y le
   // llega el aviso por WhatsApp (y Telegram) para que ella lo aclare con el cliente.
-  // Se reconoce por el número de operación, o por el mismo monto y fecha en una
-  // venta del cliente (vouchers sin número legible).
+  // Se reconoce por el mismo número de operación, monto y fecha (sql/278: el número solo
+  // no alcanza, el BBVA los reutiliza), o por el mismo monto y fecha en una venta del
+  // cliente cuando alguno de los dos no tiene número. El parecido (mismo número, cambia
+  // la fecha o el monto) sí se registra, con una alerta para que la secretaria compare.
   if (!chat.es_prueba) {
     let registrado = null
     if (op) {
-      const { data } = await supabase.from('daily_income').select('id, amount, date, operation_number, sale_id').ilike('operation_number', op).limit(1)
-      registrado = (data || [])[0] || null
+      const { data, error } = await supabase.rpc('voucher_repetidos_de', { p_op: op, p_monto: monto > 0 ? monto : null, p_fecha: fecha })
+      if (error) { log('VOUCHER: no se pudo comprobar si está repetido:', error.message); alertas.push('NO SE PUDO COMPROBAR SI YA ESTÁ REGISTRADO') }
+      const iguales = Array.isArray(data) ? data : []
+      const rep = iguales.find(x => x.nivel === 'repetido')
+      if (rep) registrado = { operation_number: op, amount: monto, date: rep.fecha }
+      else for (const x of iguales.slice(0, 2)) alertas.push('MISMO N° DE OPERACIÓN QUE UN PAGO DE ' + soles(x.monto) + ' DEL ' + fechaCorta(x.fecha) + ' (' + (x.proyecto || '') + ' ' + (x.lote || '') + '): COMPARAR')
     }
     if (!registrado && fecha && monto > 0 && ventas.length) {
-      const { data } = await supabase.from('daily_income').select('id, amount, date, operation_number, sale_id')
-        .in('sale_id', ventas.map(v => v.id)).eq('date', fecha).gte('amount', monto - 0.01).lte('amount', monto + 0.01).limit(1)
-      registrado = (data || [])[0] || null
+      const { data } = await supabase.from('daily_income').select('amount, date, operation_number, sale_id')
+        .in('sale_id', ventas.map(v => v.id)).eq('date', fecha)
+      const sinNumero = n => !n || /^SIN-REF/i.test(n)
+      const deps = new Map()   // una cascada es un solo depósito: se suman sus partes
+      for (const x of (data || [])) {
+        if (op && !sinNumero(x.operation_number)) continue   // otro número: es otro pago
+        const k = x.sale_id + '|' + (x.operation_number || '')
+        deps.set(k, { ...x, amount: r2((deps.get(k)?.amount || 0) + Number(x.amount)) })
+      }
+      registrado = [...deps.values()].find(x => Math.abs(x.amount - monto) <= 0.01) || null
     }
     if (registrado) {
       const detalle = quien + (cuenta ? ' (' + cuenta + ')' : '') + ' mandó el voucher de un pago que YA está registrado'
@@ -578,8 +592,8 @@ async function registrarPagoReportado(chat, input) {
     }
   }
   if (op) {
-    const { data: d2 } = await supabase.from('cobranza_pagos_reportados').select('id').ilike('numero_operacion', op).neq('estado', 'rechazado').eq('es_prueba', !!chat.es_prueba).limit(1)
-    if (d2 && d2.length) alertas.push('OPERACIÓN YA REPORTADA ANTES')
+    const { data: d2 } = await supabase.from('cobranza_pagos_reportados').select('monto, fecha').ilike('numero_operacion', op).neq('estado', 'rechazado').eq('es_prueba', !!chat.es_prueba).limit(20)
+    if ((d2 || []).some(x => (x.fecha && x.fecha === fecha) || Math.abs(Number(x.monto || 0) - (monto || 0)) < 0.05)) alertas.push('OPERACIÓN YA REPORTADA ANTES')
   } else alertas.push('SIN NÚMERO DE OPERACIÓN LEGIBLE')
   if (!fecha) alertas.push('FECHA NO LEGIBLE')
   else if (fecha > hoy) alertas.push('FECHA FUTURA')
@@ -683,7 +697,7 @@ const HERRAMIENTAS = [
       properties: {
         monto: { type: 'number', description: 'Monto en soles tal como figura en el voucher' },
         fecha: { type: 'string', description: 'Fecha de la operación, formato AAAA-MM-DD' },
-        numero_operacion: { type: 'string', description: 'Número de operación o código del voucher; texto vacío si no se lee' },
+        numero_operacion: { type: 'string', description: 'Número de operación o código del voucher; texto vacío si no se lee.\n' + REGLA_NUMERO },
         banco: { type: 'string', description: 'Banco o billetera: BCP, BBVA, Interbank, Scotiabank, Banco de la Nación, Yape, Plin...' },
         titular: { type: 'string', description: 'Nombre de quien pagó, si figura' },
         lote: { type: 'string', description: 'Lote al que dice que corresponde, si lo menciona' },

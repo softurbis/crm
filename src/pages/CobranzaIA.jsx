@@ -10,6 +10,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { ClientesYAvisos, motivoLegible } from './AvisosClientes'
 import { normalizarBanco, opcionesBanco } from '../lib/bancos'
 import { marcaEmpresa } from '../lib/marca'
+import { voucherRepetido, textoComparar } from '../lib/leerVoucherIA'
 
 // ============================================================================
 // COBRANZA IA — la pantalla de la responsable de cobranza (sql/76)
@@ -489,7 +490,11 @@ function TarjetaPago({ r, puede, abierto, abrir, alTerminar }) {
     if (!(Number(f.monto) > 0) || !f.fecha) { alTerminar({ ok: false, t: 'FALTA EL MONTO O LA FECHA DEL PAGO.' }); return }
     if (reparto.sobra > 0.01) { alTerminar({ ok: false, t: 'EL MONTO SUPERA LA DEUDA DEL LOTE EN ' + soles(reparto.sobra) + '.' }); return }
     if (avisar && !f.aviso.trim()) { alTerminar({ ok: false, t: 'ESCRIBE EL MENSAJE PARA EL CLIENTE (O USA "APROBAR SIN AVISAR").' }); return }
-    if (!await confirmar(`¿Registrar ${soles(f.monto)} en ${loteDe(venta)}?\n\nSe aplica a: ${reparto.partes.map(p => 'cuota ' + p.n).join(', ')}.` + (avisar ? '\n\nY se le avisa al cliente por WhatsApp.' : '\n\nSin avisarle al cliente.'))) return
+    // la misma regla de Cobrar (sql/278): el repetido lo rechaza la base; el parecido se pregunta
+    const rep = String(f.op || '').trim() ? await voucherRepetido(venta.lot.project_id, f.op, Number(f.monto), f.fecha) : null
+    const ojo = (rep?.comparar || []).map(c => `⚠ COMPARA con ${c.proyecto} lote ${c.lote || '—'}, ${soles(c.monto)} del ${String(c.fecha).split('-').reverse().join('/')}: ${textoComparar(c)}.`).join('\n')
+      + (rep?.falla ? '⚠ No pude comprobar si ese N° de operación ya está registrado.' : '')
+    if (!await confirmar((ojo ? ojo + '\n\n' : '') + `¿Registrar ${soles(f.monto)} en ${loteDe(venta)}?\n\nSe aplica a: ${reparto.partes.map(p => 'cuota ' + p.n).join(', ')}.` + (avisar ? '\n\nY se le avisa al cliente por WhatsApp.' : '\n\nSin avisarle al cliente.'))) return
     setBusy(true)
     const { data, error } = await supabase.rpc('validar_pago_reportado', {
       rid: r.id, p_sale: f.sale, p_monto: Number(f.monto), p_fecha: f.fecha, p_operacion: f.op,
