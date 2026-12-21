@@ -7,6 +7,7 @@ import { pedir, avisar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 import { logoProyecto } from '../context/ProjectContext'
 import { consultarDoc, rucConProblema } from '../lib/consultaDoc'
+import { marcaEmpresa } from '../lib/marca'
 import {
   ESTADOS, COLS_COMPROBANTE, TIPO_DOC, nombreComprobante, nombreTipo, anulaConNota, esPrueba, estaVivo, enCamino, rucValido, descripcionPago,
   descripcionJunta, pagosDeComprobante, pagosParaJuntar, esDeInicial, pedirComprobante, anularComprobante, reintentarComprobante, emisorDelServidor, emisorVisto,
@@ -118,6 +119,8 @@ export function EnviarWsp({ c, proyecto }) {
   }
   const demora = saliendo && envio.wsp_at && Date.now() - new Date(envio.wsp_at).getTime() > 90000
   const que = c.tipo === 'factura' ? 'la factura' : 'la boleta'
+  const marca = marcaEmpresa(proyecto)      // Century nunca sale por el 960 de Urbis (sql/277)
+  const deOtraEmpresa = marca.empresa !== 'URBIS'
   const cuando = envio?.wsp_at ? ' · ' + new Date(envio.wsp_at).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
   return (
     <div className="cp-wsp">
@@ -140,7 +143,7 @@ export function EnviarWsp({ c, proyecto }) {
         : <p className="muted small cp-wsp-reg">El cliente no tiene celular en su ficha: escribe el número.</p>}
       {numeroProyecto
         ? <p className="muted small cp-wsp-reg">Al emitirse sale solo al celular de la ficha, con el PDF adjunto. Aquí lo mandas otra vez o a otro número, por el WhatsApp del proyecto ({celularBonito(numeroProyecto) || 'conectado'}). <button type="button" className="link-btn" onClick={abrir}>O mandarlo desde mi WhatsApp</button></p>
-        : numeroProyecto === null && <p className="muted small cp-wsp-reg">Se abre tu WhatsApp con el mensaje y el enlace {c.tipo === 'factura' ? 'de la factura' : 'de la boleta'} ya escritos: solo falta presionar enviar.</p>}
+        : numeroProyecto === null && <p className="muted small cp-wsp-reg">{deOtraEmpresa && <>Este proyecto es de <b>{marca.nombre}</b>: no sale solo ni por el número de Urbis. Mándalo desde el WhatsApp de {marca.nombre}. </>}Se abre {deOtraEmpresa ? 'WhatsApp' : 'tu WhatsApp'} con el mensaje y el enlace {c.tipo === 'factura' ? 'de la factura' : 'de la boleta'} ya escritos: solo falta presionar enviar.</p>}
       {err && <p className="error" style={{ textTransform: 'none', margin: '.3rem 0 0' }}>{err}</p>}
       {!err && saliendo && <p className="cp-busca">{!demora && <span className="cp-gira" />}{demora
         ? 'Está tardando más de lo normal: revisa que el WhatsApp del proyecto esté conectado. Se puede volver a enviar.'
