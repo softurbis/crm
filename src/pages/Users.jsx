@@ -410,6 +410,9 @@ export default function Users() {
     else setMsg({ ok: true, t: p === 'planilla'
       ? (on ? (u.full_name || u.email) + ' AHORA VE LA PLANILLA (Configuración → Planilla). Que cierre sesión y vuelva a entrar para verla.'
             : 'PLANILLA QUITADA A ' + (u.full_name || u.email))
+      : p === 'pagar_gastos'
+      ? (on ? (u.full_name || u.email) + ' AHORA REGISTRA EL PAGO DE LOS GASTOS YA APROBADOS, en sus proyectos asignados. Que recargue el panel para ver el botón.'
+            : 'PERMISO DE PAGAR GASTOS QUITADO A ' + (u.full_name || u.email))
       : on
         ? (u.full_name || u.email) + ' AHORA ES RESPONSABLE DE COBRANZA: valida pagos y maneja el agente. Que cierre sesión y vuelva a entrar para ver la pantalla.'
         : 'PERMISO DE COBRANZA QUITADO A ' + (u.full_name || u.email) })
@@ -661,6 +664,12 @@ export default function Users() {
                     <label className="inline-check u-fs-11 u-mt-4 u-d-f">
                       <input type="checkbox" checked={(u.permisos || []).includes('planilla')} data-ayuda="Marca para que vea y use la planilla: sueldos, adelantos, descuentos, tardanzas, faltas y bonos. Sin esto solo la ve el superusuario. Debe volver a entrar para verla." onChange={e => togglePermiso(u, 'planilla', e.target.checked)} />
                       👷 <b>Planilla</b>
+                    </label>
+                  )}
+                  {u.role === 'operador' && (
+                    <label className="inline-check u-fs-11 u-mt-4 u-d-f">
+                      <input type="checkbox" checked={(u.permisos || []).includes('pagar_gastos')} data-ayuda="Marca para que suba el comprobante y marque como pagado un gasto ya aprobado y firmado, en sus proyectos asignados. No puede pagar un gasto que pidió esa misma persona. Debe recargar el panel para ver el botón." onChange={e => togglePermiso(u, 'pagar_gastos', e.target.checked)} />
+                      💸 <b>Pagar gastos aprobados</b>
                     </label>
                   )}
                 </td>

@@ -96,8 +96,9 @@ export default function Expenses() {
   // la APROBACIÓN FIRMADA es SOLO de la socia del proyecto (sql/136, 10 oct): ni el
   // superusuario ni la oficina, o la segunda firma no controlaría nada
   const puedeAprobar = role === 'socio'
-  // registrar el pago con su voucher: la socia, o el superusuario si hace falta (sql/101)
-  const puedePagar = ['socio', 'superuser'].includes(role)
+  // registrar el pago con su voucher: la socia, o el superusuario si hace falta (sql/101),
+  // o el operador con el permiso especial "pagar gastos" (sql/279)
+  const puedePagar = ['socio', 'superuser'].includes(role) || (role === 'operador' && (profile?.permisos || []).includes('pagar_gastos'))
   const [aprobar, setAprobar] = useState(null)          // { g, modo } solicitud abierta para firmar
   const [pagar, setPagar] = useState(null)              // solicitud aprobada a la que la socia le sube el comprobante
   const esCelular = useEsCelular()                      // en el celular la tabla ancha se vuelve tarjetas
