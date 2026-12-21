@@ -11,7 +11,7 @@ import { opcionesBanco } from '../lib/bancos'
 import { reciboWspInfo, enviarReciboWsp, celularBonito, enlaceWsp } from '../lib/comprobantes'
 import { ListaValidacion, conAviso, nombreTipo } from './LecturaBoleta'
 import {
-  soles, estadoDe, campoNA, campoNAMotivo, campoNota, filasDelPago, marcarNoAplica, quitarNoAplica,
+  soles, estadoDe, campoNA, campoNAMotivo, campoNota, claveDeposito, filasDelPago, depositosEnVariosLotes, marcarNoAplica, quitarNoAplica,
   notaVisible, recalcularCascada,
 } from '../lib/pagos'
 
@@ -68,6 +68,21 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
     supabase.from('financial_accounts').select('id, name').eq('active', true).eq('project_id', pidOp)
       .then(({ data }) => setCuentas(data || []))
   }, [cuentasPadre, puedeCorregir, pidOp])
+
+  // ¿el mismo depósito pagó OTRO lote? Se pregunta a la base porque la ficha solo trae los
+  // pagos de su lote. Aquí se corrige y se elimina solo la parte de este (21 dic 2026).
+  const [otros, setOtros] = useState([])
+  useEffect(() => {
+    let vivo = true
+    const dep = claveDeposito(pago)
+    if (!dep || !pago.lot_id || !pidOp) return
+    supabase.from('daily_income').select('id, date, amount, operation_number, financial_account_id, lot_id, lot:lots(mz,lt)')
+      .eq('project_id', pidOp).eq('date', pago.date).eq('operation_number', pago.operation_number).neq('lot_id', pago.lot_id)
+      .then(({ data }) => { if (vivo) setOtros((data || []).filter(x => claveDeposito(x) === dep)) })
+    return () => { vivo = false }
+  }, []) 
+  const compartido = otros.length ? [...depositosEnVariosLotes([...filas.map(x => ({ ...x, date: pago.date, operation_number: pago.operation_number, financial_account_id: pago.financial_account_id })), ...otros]).values()][0] : null
+  const otrosTxt = compartido ? compartido.lotes.slice(1).map(x => x.lote + ' (' + soles(x.monto) + ')').join(' + ') : ''
 
   // un cambio que vale para todo el depósito (todas sus partes)
   const cambio = patch => {
@@ -149,7 +164,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
         ': se borra entero. Esas cuotas vuelven a deber ese monto y los pagos que vienen después se vuelven a repartir en orden.\n\nNo se puede deshacer.'
       : '¿ELIMINAR ESTE PAGO de ' + soles(total) + '?\n\n' + (enCuotas
         ? 'La cuota vuelve a deber ese monto y los pagos que vienen después se vuelven a repartir en orden.\n\n' : '') + 'No se puede deshacer.'
-    if (!await confirmar(texto, { peligro: true, aceptar: 'Sí, eliminar el pago' })) return
+    if (!await confirmar((compartido ? 'Se elimina SOLO la parte del lote ' + lote + '. La de ' + otrosTxt + ' se queda como está.\n\n' : '') + texto, { peligro: true, aceptar: 'Sí, eliminar el pago' })) return
     setBusy(true)
     try {
       const { error } = await supabase.from('daily_income').delete().in('id', ids)
@@ -203,7 +218,9 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
     if (!nuevo || nuevo <= 0) { setMsg({ ok: false, t: 'MONTO INVALIDO' }); return }
     if (Math.abs(nuevo - total) < 0.005) { setMsg({ ok: true, t: 'SIN CAMBIOS EN EL MONTO' }); return }
     const enCuotas = reparto.length > 0 && view.sale_id
-    if (!await confirmar('¿El voucher es por ' + soles(nuevo) + ' y no por ' + soles(total) + '?\n\n' + (enCuotas
+    if (!await confirmar((compartido
+      ? '⚠ Este voucher es de ' + soles(compartido.total) + ' y también pagó ' + otrosTxt + '.\n\n¿La parte del lote ' + lote + ' es ' + soles(nuevo) + ' y no ' + soles(total) + '? No pongas aquí el monto completo del voucher.'
+      : '¿El voucher es por ' + soles(nuevo) + ' y no por ' + soles(total) + '?') + '\n\n' + (enCuotas
       ? 'El pago se vuelve a repartir entre las cuotas (la más antigua primero), y también los pagos que vienen después.'
       : 'Se corrige el monto del pago.'), { aceptar: 'Sí, corregir' })) return
     setBusy(true)
@@ -227,8 +244,6 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
     setBusy(false)
   }
 
-  // el mismo N° de operación en OTRO lote (una transferencia que pagó dos lotes)
-  const hermanos = pagos.filter(x => !ids.includes(x.id) && x.operation_number === view.operation_number && x.operation_number !== 'SIN-REF')
   const titulo = reparto.length > 1 ? `CUOTAS N ${reparto.map(x => x.n).join(' + ')}`
     : view.income_type === 'cuota' && view.installment ? `CUOTA N ${view.installment.installment_number}` : view.income_type
 
@@ -244,15 +259,16 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
         <p className="muted">{view.client?.full_name || '-'} | {view.date} | N OP: {view.operation_number} | ORIGEN: {view.banco_origen || '-'} → DESTINO: {view.account?.name || '-'} | <EstadoChip r={view} /></p>
         {deposito && reparto.length > 1 && (
           <div className="pago-reparto">
-            <p>&#129534; <b>Es un solo pago de {soles(total)}</b> (lo que dice el voucher), repartido así:</p>
+            <p>&#129534; <b>Es un solo pago de {soles(total)}</b> ({compartido ? 'la parte de este lote' : 'lo que dice el voucher'}), repartido así:</p>
             <ul>{reparto.map(x => <li key={x.id}>Cuota N° {x.n}: <b>{soles(x.monto)}</b></li>)}</ul>
             <p className="muted small">Cada pago primero termina la cuota más antigua que debe y lo que sobra pasa a la siguiente.
               Por eso las partes no se parecen al voucher: lo que tiene que coincidir con el voucher es el <b>total</b>.</p>
           </div>
         )}
-        {hermanos.length > 0 && (
-          <p className="hint">&#128279; MISMA OPERACION ({view.operation_number}) cubre tambien:{' '}
-            {hermanos.map(h => `${h.lot ? h.lot.mz + '-' + h.lot.lt : ''} ${h.income_type === 'cuota' && h.installment ? 'CUOTA ' + h.installment.installment_number : h.income_type} (${soles(h.amount)})`).join(' | ')}
+        {compartido && (
+          <p className="hint u-tt-n">&#128279; <b>Un voucher de {soles(compartido.total)} que pagó varios lotes:</b>{' '}
+            {compartido.lotes.map(x => x.lote + ' (' + soles(x.monto) + ')').join(' + ')}. Lo que hagas aquí vale <b>solo para el {lote}</b>:
+            si corriges el N° de operación, la fecha o el banco, corrígelo también en el otro lote.
           </p>
         )}
         {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
@@ -288,7 +304,9 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
                 <button type="button" className="btn-ghost" onClick={guardarBanco}>Corregir destino</button>
               </span>
             </label>
-            <label className="span2">{deposito
+            <label className="span2">{compartido
+              ? `Monto que le toca al lote ${lote} de este voucher (NO el total del voucher, que es ${soles(compartido.total)})`
+              : deposito
               ? `Monto del voucher (el total de las ${filas.length} partes) - si lo cambias, se vuelve a repartir entre las cuotas`
               : 'Monto del pago (corregir si no coincide con el voucher - recalcula la cuota, queda en bitacora)'}
               <span style={{ display: 'flex', gap: '.4rem' }}>

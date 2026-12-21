@@ -15,7 +15,7 @@ import PagosTabs from '../components/PagosTabs'
 import DocsDeposito from '../components/DocsDeposito'
 import { ComprobanteChip, EmitirComprobante, ComprobanteDetalle } from '../components/Comprobante'
 import {
-  soles, estadoDe, conceptoPago, agruparPagos, COLS_PAGO as COLS, COLS_PAGO_NA as COLS_NA,
+  soles, estadoDe, conceptoPago, agruparPagos, claveDeposito, depositosEnVariosLotes, COLS_PAGO as COLS, COLS_PAGO_NA as COLS_NA,
   subirDocPago, subirOtroDocPago, marcarNoAplica as marcarNA, quitarNoAplica as quitarNA, recalcularCascada,
 } from '../lib/pagos'
 
@@ -251,6 +251,8 @@ export default function Payments() {
   }, [pagos, fq, ftipo, fdoc, fest])   // fest FALTABA: por eso el filtro de estado no reaccionaba
   const gruposHistorial = useMemo(() => agruparPagos(pagosFiltrados), [pagosFiltrados])
   const gruposTotales = useMemo(() => agruparPagos(pagos), [pagos])
+  // un voucher que pagó dos lotes sale en una fila por lote, y cada una lo dice
+  const compartidos = useMemo(() => depositosEnVariosLotes(pagos), [pagos])
   const pag = usePaginacion(gruposHistorial, 50)   // 50 depósitos por pagina, sin recargar
   // la lectura con IA de las boletas subidas (sql/151): ✓ / ⚠ al lado del VER
   const lecturas = useLecturasBoleta(useMemo(() => gruposHistorial.map(g => g.comprobanteUrl), [gruposHistorial]))
@@ -399,6 +401,7 @@ export default function Payments() {
                 ? Math.round(g.items.reduce((s, p) => s + Number(repartoEdit.valores[p.id] || 0), 0) * 100) / 100
                 : g.total
               const r = g.referencia
+              const comp2 = compartidos.get(claveDeposito(r))
               return (
                 <Fragment key={g.key}>
                   <tr key={g.key} className={'row-' + estadoDe(r).toLowerCase()}>
@@ -417,6 +420,8 @@ export default function Payments() {
                       {puedeEditarReparto && <button className="link-btn u-ml-6 u-fs-11" disabled={repartoBusy}
                         title="Reparte de nuevo este voucher y los posteriores, respetando el monto de cada cuota"
                         onClick={() => recalcularCascadaDesde(g)}>↻ Recalcular cascada</button>}
+                      {comp2 && <div className="muted small u-tt-n" title="Un solo depósito pagó varios lotes. Cada lote se corrige, se elimina y lleva su boleta por separado.">
+                        🔗 voucher de {soles(comp2.total)}: {comp2.lotes.map(x => x.lote + ' (' + soles(x.monto) + ')').join(' + ')}</div>}
                     </td>
                     <td>{celdaDoc(g, 'voucher_url')}</td>
                     <td>{celdaDoc(g, 'receipt_url')}</td>

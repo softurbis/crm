@@ -9,7 +9,7 @@ import { confirmar, pedir, pedirDatos } from './dialogos'
 export const soles = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })
 
 // columnas de un pago tal como las usan el historial y el detalle del pago
-export const COLS_PAGO = 'id, date, amount, operation_number, income_type, voucher_url, receipt_url, extra_url, voucher_note, receipt_note, extra_note, observation, installment_id, sale_id, sale:sales(status), lot:lots(mz,lt), client:clients(full_name), installment:installments(installment_number), financial_account_id, banco_origen, account:financial_accounts(name)'
+export const COLS_PAGO = 'id, date, amount, operation_number, income_type, voucher_url, receipt_url, extra_url, voucher_note, receipt_note, extra_note, observation, installment_id, sale_id, lot_id, sale:sales(status), lot:lots(mz,lt), client:clients(full_name), installment:installments(installment_number), financial_account_id, banco_origen, account:financial_accounts(name)'
 export const COLS_PAGO_NA = ', voucher_na, voucher_na_reason, receipt_na, receipt_na_reason'   // sql/49
 
 // El estado del pago sale PRIMERO de la venta a la que pertenece: un pago de una
@@ -40,15 +40,23 @@ export const notaVisible = obs => String(obs || '').split('|').map(s => s.trim()
 // "cuota 5 (S/ 40.00) + cuota 6 (S/ 460.00)": cómo se repartió un depósito
 export const textoReparto = reparto => reparto.map(x => `cuota ${x.n} (${soles(x.monto)})`).join(' + ')
 
+// El depósito del banco: misma fecha + N° de operación + cuenta. null = sin referencia.
+export function claveDeposito(p) {
+  const op = String(p.operation_number || '').trim().toUpperCase()
+  return !op || op === 'SIN-REF' ? null : `${p.date || ''}|${op}|${p.financial_account_id || ''}`
+}
+const loteDe = p => p.lot_id || (p.lot ? p.lot.mz + '-' + p.lot.lt : '')
+
 // Una cascada genera varias aplicaciones de un único depósito. La operación, la
 // fecha y la cuenta identifican ese depósito sin mezclar los pagos sin referencia.
+// Un depósito que pagó DOS lotes (1,300 = 780 del N-6 + 520 del N-12) es un pago por
+// lote (21 dic 2026): cada uno tiene su venta, sus cuotas y su boleta. Antes salían
+// juntos en Pagos, y eliminar o corregir el monto ahí se llevaba la parte del otro lote.
 export function agruparPagos(pagos) {
   const grupos = new Map()
   for (const pago of pagos) {
-    const op = String(pago.operation_number || '').trim().toUpperCase()
-    const key = !op || op === 'SIN-REF'
-      ? `fila:${pago.id}`
-      : `${pago.date || ''}|${op}|${pago.financial_account_id || ''}`
+    const dep = claveDeposito(pago)
+    const key = dep ? `${dep}|${loteDe(pago)}` : `fila:${pago.id}`
     if (!grupos.has(key)) grupos.set(key, { key, items: [], referencia: pago })
     grupos.get(key).items.push(pago)
   }
@@ -227,14 +235,30 @@ export const campoNAMotivo = campo => campo.replace('_url', '_na_reason')
 export const campoNota = campo => campo.replace('_url', '_note')
 export const nombreDoc = campo => campo === 'voucher_url' ? 'VOUCHER DEL CLIENTE' : 'COMPROBANTE INTERNO'
 
-// Todas las aplicaciones del mismo deposito (misma fecha + N° operacion + cuenta),
-// igual que las agrupa el historial. Un pago SIN-REF va solo.
+// Todas las aplicaciones del mismo deposito EN SU LOTE (misma fecha + N° operacion +
+// cuenta + lote), igual que las agrupa el historial. Un pago SIN-REF va solo.
 export function filasDelPago(r, pagos) {
-  const op = String(r.operation_number || '').trim().toUpperCase()
-  if (!op || op === 'SIN-REF') return [r]
-  return pagos.filter(x => (x.date || '') === (r.date || '') &&
-    String(x.operation_number || '').trim().toUpperCase() === op &&
-    (x.financial_account_id || '') === (r.financial_account_id || ''))
+  const dep = claveDeposito(r)
+  if (!dep) return [r]
+  return pagos.filter(x => claveDeposito(x) === dep && loteDe(x) === loteDe(r))
+}
+
+// Los depósitos que pagaron más de un lote: clave -> { total, lotes: [{ lote, monto }] }
+export function depositosEnVariosLotes(pagos) {
+  const m = new Map()
+  for (const p of pagos) {
+    const dep = claveDeposito(p)
+    if (!dep) continue
+    if (!m.has(dep)) m.set(dep, new Map())
+    const lotes = m.get(dep), k = loteDe(p)
+    const l = lotes.get(k) || { lote: p.lot ? p.lot.mz + '-' + p.lot.lt : 'sin lote', monto: 0 }
+    l.monto = Math.round((l.monto + Number(p.amount || 0)) * 100) / 100
+    lotes.set(k, l)
+  }
+  return new Map([...m].filter(([, l]) => l.size > 1).map(([dep, l]) => {
+    const lotes = [...l.values()]
+    return [dep, { lotes, total: Math.round(lotes.reduce((s, x) => s + x.monto, 0) * 100) / 100 }]
+  }))
 }
 
 // Sube el voucher o el comprobante de un pago, con su nota. Devuelve el texto
