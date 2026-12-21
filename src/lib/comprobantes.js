@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
-export const COLS_COMPROBANTE = 'id, project_id, lot_id, sale_id, client_id, tipo, ruc, serie, numero, ambiente, fecha_emision, cliente_tipo_doc, cliente_numero, cliente_nombre, cliente_direccion, items, total, estado, codigo, mensaje, firma, pdf_url, xml_url, cdr_url, motivo_baja, intentos, proximo_intento, creado_at, emitido_at, ref_id, ref_tipo, ref_serie, ref_numero, motivo_codigo, nota_motivo, nota_id'
+export const COLS_COMPROBANTE = 'id, project_id, lot_id, sale_id, client_id, tipo, ruc, serie, numero, ambiente, fecha_emision, cliente_tipo_doc, cliente_numero, cliente_nombre, cliente_direccion, items, total, estado, codigo, mensaje, firma, pdf_url, xml_url, cdr_url, motivo_baja, intentos, proximo_intento, creado_at, emitido_at, ref_id, ref_tipo, ref_serie, ref_numero, motivo_codigo, nota_motivo, nota_id, wsp_a, wsp_at, wsp_estado, wsp_error'
 
 // "Boleta", "Factura" o "Nota de crédito" (sql/191)
 export const nombreTipo = c => c?.tipo === 'factura' ? 'Factura' : c?.tipo === 'nota_credito' ? 'Nota de crédito' : 'Boleta'
@@ -220,8 +220,24 @@ export async function enviarComprobanteWsp(id, telefono) {
   }
   return data   // el número al que va, ya con el código del país
 }
-// En qué va el envío. Se lee aparte de COLS_COMPROBANTE: si sql/123 no está
-// corrido, esto devuelve null y el resto del panel sigue igual.
+// Lo que WhatsApp dice de cada envío (sql/276). 'enviado' = salió, pero Meta todavía no
+// confirma que llegó: solo 'entregado' y 'leido' son de verdad.
+export const ENVIO_WSP = {
+  pendiente: { t: 'saliendo…',         c: 'cp-espera' },
+  enviado:   { t: 'salió, sin confirmar', c: 'cp-aviso' },
+  entregado: { t: 'le llegó',          c: 'cp-ok' },
+  leido:     { t: 'lo leyó',           c: 'cp-ok' },
+  fallido:   { t: 'no le llegó',       c: 'cp-mal' },
+}
+// El motivo de Meta viene en inglés y no dice qué hacer
+export function motivoWsp(e) {
+  const m = String(e || '')
+  if (/eligib|payment/i.test(m)) return 'WhatsApp frenó los envíos por un pago pendiente con Meta. Al pagarse, se reenvía solo.'
+  if (/undeliverable/i.test(m)) return 'WhatsApp no pudo entregar a ese número: lo más común es que no tenga WhatsApp. Confirma el celular con el cliente.'
+  if (/engagement/i.test(m)) return 'el cliente no escribió en las últimas 24 h y salió sin plantilla. Vuelve a enviarlo.'
+  return m.replace(/[.\s]+$/, '') + (m ? '.' : 'sin detalle.')
+}
+// En qué va el envío, solo, para mirarlo cada pocos segundos mientras sale.
 export async function envioWsp(id) {
   const { data, error } = await supabase.from('comprobantes').select('wsp_a, wsp_at, wsp_estado, wsp_error').eq('id', id).maybeSingle()
   return error ? null : data

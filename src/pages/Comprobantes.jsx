@@ -6,7 +6,7 @@ import Paginador, { usePaginacion } from '../components/Paginador'
 import LoteLink from '../components/LoteLink'
 import { soles } from '../lib/pagos'
 import { fechaPe } from '../lib/lotes'
-import { useComprobantes, ESTADOS, nombreComprobante, nombreTipo, esPrueba, emisorDelServidor, emisorVisto } from '../lib/comprobantes'
+import { useComprobantes, ESTADOS, ENVIO_WSP, motivoWsp, estaVivo, nombreComprobante, nombreTipo, esPrueba, emisorDelServidor, emisorVisto } from '../lib/comprobantes'
 import { ComprobanteDetalle, MarcaEmisor } from '../components/Comprobante'
 import PagosTabs from '../components/PagosTabs'
 
@@ -20,6 +20,7 @@ const FILTROS = [
   ['aceptado', 'Aceptados', c => c.estado === 'aceptado'],
   ['rechazado', 'Rechazados', c => c.estado === 'rechazado'],
   ['anulado', 'Anulados', c => c.estado === 'anulado'],
+  ['nollego', 'No le llegó al cliente', c => c.wsp_estado === 'fallido' && estaVivo(c)],
 ]
 
 export default function Comprobantes() {
@@ -127,7 +128,7 @@ export default function Comprobantes() {
       {!!lista.length && (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th>Lote</th><th className="u-ta-r">Total</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th>Lote</th><th className="u-ta-r">Total</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead>
             <tbody>
               {pag.pagina.map(c => (
                 <tr key={c.id}>
@@ -141,10 +142,14 @@ export default function Comprobantes() {
                   <td><button type="button" className={'cp-chip ' + (ESTADOS[c.estado] || ESTADOS.pendiente).c} title={(ESTADOS[c.estado] || ESTADOS.pendiente).ayuda}
                     onClick={() => setVer(c)}>{(ESTADOS[c.estado] || ESTADOS.pendiente).t}{esPrueba(c) ? ' · prueba' : ''}</button>
                     {['rechazado', 'error'].includes(c.estado) && c.mensaje && <div className="muted small" style={{ textTransform: 'none', maxWidth: 320 }}>{c.mensaje}</div>}</td>
+                  <td>{ENVIO_WSP[c.wsp_estado]
+                    ? <button type="button" className={'cp-chip ' + ENVIO_WSP[c.wsp_estado].c} onClick={() => setVer(c)}
+                        title={c.wsp_estado === 'fallido' ? motivoWsp(c.wsp_error) : 'Enviado por WhatsApp al cliente'}>{ENVIO_WSP[c.wsp_estado].t}</button>
+                    : <span className="muted">-</span>}</td>
                   <td className="u-nw">{c.pdf_url && <a className="cp-pdf" href={c.pdf_url} target="_blank" rel="noreferrer">PDF</a>}</td>
                 </tr>
               ))}
-              {!visibles.length && <tr><td colSpan={7} className="muted">Ningún comprobante coincide con el filtro.</td></tr>}
+              {!visibles.length && <tr><td colSpan={8} className="muted">Ningún comprobante coincide con el filtro.</td></tr>}
             </tbody>
           </table>
         </div>

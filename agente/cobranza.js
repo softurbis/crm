@@ -1643,26 +1643,39 @@ async function proyeccionPedida() {
 // Apenas Meta la aprueba se vuelven a encolar: solo la última de cada cliente y
 // archivo (la secretaria a veces la mandó dos veces), solo si después no le llegó
 // otra igual y como mucho dos veces. index.js (agente-urbis) las manda por la plantilla.
+// 21 dic 2026: también las que Meta frenó por falta de pago (del 1 al 15 dic se
+// perdieron 13 boletas así). Se sabe que ya se pagó cuando una plantilla POSTERIOR
+// llegó de verdad; por eso mira 30 días y no reenvía mientras siga el corte. Una
+// boleta que mientras tanto se anuló o SUNAT rechazó no se reenvía.
 async function reencolarBoletasFallidas() {
   if (!WA_LISTO) return
   const aprobadas = await aprobadasRecientes()
   if (!aprobadas || !aprobadas.has('comprobante_de_pago')) return
   const { data, error } = await supabase.from('scheduled_messages')
-    .select('id, recipient_phone, media_url, attempts, entrega, entrega_error')
-    .eq('tipo', 'comprobante_panel').gte('created_at', new Date(Date.now() - 7 * 86400e3).toISOString())
-    .order('created_at', { ascending: false }).limit(500)
+    .select('id, recipient_phone, media_url, attempts, entrega, entrega_error, entrega_at, created_at')
+    .eq('tipo', 'comprobante_panel').gte('created_at', new Date(Date.now() - 30 * 86400e3).toISOString())
+    .order('created_at', { ascending: false }).limit(1000)
   if (error || !data) return
+  const hace7 = new Date(Date.now() - 7 * 86400e3).toISOString()
+  const { data: ok } = await supabase.from('cobranza_envios').select('created_at').in('estado', ['entregado', 'leido']).neq('plantilla', 'texto_propio')
+    .order('created_at', { ascending: false }).limit(1)
+  const ultimaBuena = ok?.[0]?.created_at ? new Date(ok[0].created_at).getTime() : 0   // última plantilla que Meta sí dejó pasar
   const vistos = new Set()
   for (const m of data) {                                      // de la más nueva a la más vieja
     const k = nueve(m.recipient_phone) + '|' + m.media_url
     if (vistos.has(k)) continue
     vistos.add(k)
-    if (m.entrega !== 'fallido' || !/engagement/i.test(m.entrega_error || '') || Number(m.attempts || 0) >= 2) continue
+    if (m.entrega !== 'fallido' || Number(m.attempts || 0) >= 2) continue
+    const porVentana = /engagement/i.test(m.entrega_error || '') && m.created_at >= hace7
+    const porPago = /eligib|payment/i.test(m.entrega_error || '') && new Date(m.entrega_at || m.created_at).getTime() < ultimaBuena
+    if (!porVentana && !porPago) continue
+    const { data: comp } = await supabase.from('comprobantes').select('estado, motivo_baja').eq('wsp_msg_id', m.id).maybeSingle()
+    if (comp && (comp.motivo_baja || !['firmado', 'en_sunat', 'aceptado'].includes(comp.estado))) continue
     await supabase.from('scheduled_messages').update({
       status: 'pendiente', entrega: null, entrega_error: null, last_error: null, wa_msg_id: null,
       attempts: Number(m.attempts || 0) + 1, scheduled_for: new Date().toISOString(),
     }).eq('id', m.id)
-    log('BOLETA reencolada (Meta ya aprobó comprobante_de_pago):', m.recipient_phone)
+    log('BOLETA reencolada (' + (porPago ? 'Meta ya cobró: se había frenado por el pago' : 'Meta ya aprobó comprobante_de_pago') + '):', m.recipient_phone)
   }
 }
 

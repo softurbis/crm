@@ -5900,7 +5900,7 @@ async function procesarSalientesPanel() {
             }))
         guardarMsg(sent)
         await supabase.from('scheduled_messages').update({ status: 'enviado', sent_at: new Date().toISOString(), session_id: sesId(S), wa_msg_id: sent?.key?.id || null }).eq('id', m.id)
-        await supabase.from('comprobantes').update({ wsp_estado: 'enviado', wsp_error: null }).eq('wsp_msg_id', m.id).then(() => {}, () => {})
+        // el estado en comprobantes lo pone la base (sql/276), y lo corrige cuando Meta contesta
         log('PANEL -> COMPROBANTE', m.media_name || '', 'enviado a', num, 'por', S.row.label || 'PRINCIPAL', sentPl ? '(plantilla: fuera de las 24 h)' : ventana ? '(mensaje normal: escribió en las 24 h)' : '')
         continue
       }
@@ -5979,7 +5979,6 @@ async function procesarSalientesPanel() {
       log('PANEL -> ENVIADO a', m.recipient_phone, 'por', S.row.label || 'PRINCIPAL')
     } catch (e) {
       await supabase.from('scheduled_messages').update({ status: 'fallido', last_error: String(e.message || e) }).eq('id', m.id)
-      if (m.tipo === 'comprobante_panel') await supabase.from('comprobantes').update({ wsp_estado: 'fallido', wsp_error: String(e.message || e).slice(0, 300) }).eq('wsp_msg_id', m.id).then(() => {}, () => {})
       log('PANEL -> ERROR a', m.recipient_phone, String(e.message || e))
     }
   }

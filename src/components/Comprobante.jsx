@@ -10,7 +10,7 @@ import { consultarDoc, rucConProblema } from '../lib/consultaDoc'
 import {
   ESTADOS, COLS_COMPROBANTE, TIPO_DOC, nombreComprobante, nombreTipo, anulaConNota, esPrueba, estaVivo, enCamino, rucValido, descripcionPago,
   descripcionJunta, pagosDeComprobante, pagosParaJuntar, esDeInicial, pedirComprobante, anularComprobante, reintentarComprobante, emisorDelServidor, emisorVisto,
-  enviarComprobanteWsp, envioWsp, celularesDe, celularBonito, wspDelProyecto, textoComprobanteWsp, enlaceWsp,
+  enviarComprobanteWsp, envioWsp, motivoWsp, celularesDe, celularBonito, wspDelProyecto, textoComprobanteWsp, enlaceWsp,
   esDeGasto, gastosDeComprobante, numeroDeGasto,
 } from '../lib/comprobantes'
 
@@ -80,13 +80,18 @@ export function EnviarWsp({ c, proyecto }) {
     wspDelProyecto(c.project_id).then(n => { if (vivo) setNumeroProyecto(n) })
     return () => { vivo = false }
   }, [c.id, sirve])   // eslint-disable-line
-  // mientras está saliendo se vuelve a mirar (el servidor lo manda en menos de medio minuto)
+  // mientras está saliendo se vuelve a mirar (el servidor lo manda en menos de medio
+  // minuto), y después hasta que WhatsApp confirme que llegó o lo devuelva (sql/276)
   const saliendo = envio?.wsp_estado === 'pendiente'
+  const sinConfirmar = envio?.wsp_estado === 'enviado'
   useEffect(() => {
-    if (!saliendo) return
-    const t = setInterval(async () => { const e = await envioWsp(c.id); if (e) setEnvio(e) }, 3000)
+    if (!saliendo && !sinConfirmar) return
+    const t = setInterval(async () => {
+      if (sinConfirmar && Date.now() - new Date(envio.wsp_at).getTime() > 5 * 60000) { clearInterval(t); return }
+      const e = await envioWsp(c.id); if (e) setEnvio(e)
+    }, saliendo ? 3000 : 5000)
     return () => clearInterval(t)
-  }, [saliendo, c.id])
+  }, [saliendo, sinConfirmar, envio?.wsp_at, c.id])
   if (!sirve) return null
 
   const numero = () => {
@@ -113,6 +118,7 @@ export function EnviarWsp({ c, proyecto }) {
   }
   const demora = saliendo && envio.wsp_at && Date.now() - new Date(envio.wsp_at).getTime() > 90000
   const que = c.tipo === 'factura' ? 'la factura' : 'la boleta'
+  const cuando = envio?.wsp_at ? ' · ' + new Date(envio.wsp_at).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
   return (
     <div className="cp-wsp">
       <p className="cp-sub">📲 Enviar {que} al cliente por WhatsApp</p>
@@ -123,7 +129,7 @@ export function EnviarWsp({ c, proyecto }) {
           onKeyDown={e => { if (e.key === 'Enter' && numeroProyecto !== undefined) (numeroProyecto ? enviar : abrir)() }} />
         {numeroProyecto
           ? <button type="button" className="btn-primary" onClick={enviar} disabled={busy || (saliendo && !demora)}>
-              {busy ? 'Pidiendo…' : saliendo && !demora ? 'Enviando…' : envio?.wsp_estado === 'enviado' ? 'Enviar otra vez' : 'Enviar'}
+              {busy ? 'Pidiendo…' : saliendo && !demora ? 'Enviando…' : envio?.wsp_estado ? 'Enviar otra vez' : 'Enviar'}
             </button>
           : numeroProyecto === null && <button type="button" className="btn-primary" onClick={abrir}>Abrir WhatsApp</button>}
       </div>
@@ -133,14 +139,16 @@ export function EnviarWsp({ c, proyecto }) {
           ))} · o escribe otro número.</p>
         : <p className="muted small cp-wsp-reg">El cliente no tiene celular en su ficha: escribe el número.</p>}
       {numeroProyecto
-        ? <p className="muted small cp-wsp-reg">Sale solo, con el PDF adjunto, por el WhatsApp del proyecto ({celularBonito(numeroProyecto) || 'conectado'}). <button type="button" className="link-btn" onClick={abrir}>O mandarlo desde mi WhatsApp</button></p>
+        ? <p className="muted small cp-wsp-reg">Al emitirse sale solo al celular de la ficha, con el PDF adjunto. Aquí lo mandas otra vez o a otro número, por el WhatsApp del proyecto ({celularBonito(numeroProyecto) || 'conectado'}). <button type="button" className="link-btn" onClick={abrir}>O mandarlo desde mi WhatsApp</button></p>
         : numeroProyecto === null && <p className="muted small cp-wsp-reg">Se abre tu WhatsApp con el mensaje y el enlace {c.tipo === 'factura' ? 'de la factura' : 'de la boleta'} ya escritos: solo falta presionar enviar.</p>}
       {err && <p className="error" style={{ textTransform: 'none', margin: '.3rem 0 0' }}>{err}</p>}
       {!err && saliendo && <p className="cp-busca">{!demora && <span className="cp-gira" />}{demora
         ? 'Está tardando más de lo normal: revisa que el WhatsApp del proyecto esté conectado. Se puede volver a enviar.'
         : 'Enviando a ' + celularBonito(envio.wsp_a) + '… sale en unos segundos.'}</p>}
-      {!err && envio?.wsp_estado === 'enviado' && <p className="cp-busca ok">✓ Enviado a {celularBonito(envio.wsp_a)}{envio.wsp_at ? ' · ' + new Date(envio.wsp_at).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>}
-      {!err && envio?.wsp_estado === 'fallido' && <p className="cp-busca no">No se pudo enviar a {celularBonito(envio.wsp_a)}: {envio.wsp_error || 'sin detalle'}.</p>}
+      {!err && sinConfirmar && <p className="cp-busca">Salió a {celularBonito(envio.wsp_a)}{cuando} · WhatsApp todavía no confirma que llegó.</p>}
+      {!err && envio?.wsp_estado === 'entregado' && <p className="cp-busca ok">✓ Le llegó a {celularBonito(envio.wsp_a)}{cuando}</p>}
+      {!err && envio?.wsp_estado === 'leido' && <p className="cp-busca ok">✓✓ Lo leyó {celularBonito(envio.wsp_a)}{cuando}</p>}
+      {!err && envio?.wsp_estado === 'fallido' && <p className="cp-busca no">✗ No le llegó{envio.wsp_a ? ' a ' + celularBonito(envio.wsp_a) : ''}{cuando}: {motivoWsp(envio.wsp_error)}</p>}
     </div>
   )
 }
