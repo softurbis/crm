@@ -135,7 +135,7 @@ export default function InicioVendedor() {
         <EscenaVendedor hora={hora} ventas={ventas} meta={meta} />
         <div className="iv-hero-txt">
           <p className="iv-fecha">{new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Lima' })}</p>
-          <h1>{saludo},<br />{nombre || 'vendedor'}</h1>
+          <h1>{saludo}, {nombre || 'vendedor'}</h1>
           <p className="iv-lema">{mes === null ? ' ' : lema}</p>
         </div>
         </div>
@@ -151,6 +151,29 @@ export default function InicioVendedor() {
 
       {miFicha === null && <p className="iv-nota">Tu usuario todavía no está unido a tu ficha de vendedor. Pídeselo al superusuario para ver tus prospectos y tus ventas.</p>}
       {error && <p className="error">{error}</p>}
+
+      <section className="iv-sec">
+        <header><h2>Lotes para ofrecer</h2><button type="button" className="iv-btn llama iv-cotizar" onClick={() => irA('/vendedor')}>Cotizar un lote</button></header>
+        {projects.length > 1 && (
+          <div className="iv-proys">{projects.map(p => <button key={p.id} type="button" aria-pressed={p.id === pidOp} className={p.id === pidOp ? 'on' : ''} onClick={() => select(p.id)}>{titulo(p.name)}</button>)}</div>
+        )}
+        {datos === undefined ? <div className="iv-lotes">{[1, 2, 3].map(i => <div key={i} className="iv-lote iv-espera" />)}</div>
+          : !oferta.length ? <p className="iv-nota">{datos ? 'Este proyecto no tiene lotes disponibles por ahora. Elige otro.' : 'No se pudieron leer los lotes de este proyecto. Prueba con otro o vuelve a entrar.'}</p> : (
+            <div className="iv-lotes">
+              {oferta.map(({ l, q, color }, i) => (
+                <article key={l.id} className="iv-lote" style={{ '--z': color, '--i': i }}>
+                  <button type="button" className="iv-abrir" aria-label={'Cotizar el lote ' + nombreLote(l)} onClick={() => irA('/vendedor', { state: { lote: l.id } })} />
+                  <div className="iv-lote-cab"><Forma lote={l} color={color} /><b>{nombreLote(l)}</b></div>
+                  <p className="iv-cuota">{q.n ? <><b>{plata(q.cuota)}</b> al mes</> : <b>{plata(q.precio)}</b>}</p>
+                  <p className="iv-det">Inicial {plata(q.inicial)}<br />{Number(l.area_m2).toFixed(0)} m² · {q.n ? q.n + ' meses' : 'al contado'}</p>
+                  <a className="iv-btn wsp" target="_blank" rel="noopener noreferrer" aria-label={'Enviar la cotización del lote ' + nombreLote(l) + ' por WhatsApp'}
+                    href={'https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(datos.proyecto, l, q, datos.config || {}))}><span>Enviar<i> cotización</i></span></a>
+                </article>
+              ))}
+            </div>
+          )}
+        {oferta.length > 0 && <button type="button" className="iv-todos" onClick={() => irA('/vendedor')}>Ver todos los lotes</button>}
+      </section>
 
       <div className="iv-dos">
         <section className="iv-sec">
@@ -188,26 +211,6 @@ export default function InicioVendedor() {
         </nav>
       </div>
 
-      <section className="iv-sec">
-        <header><h2>Lotes para ofrecer hoy</h2><button type="button" className="iv-link" onClick={() => irA('/vendedor')}>Ver todos</button></header>
-        {projects.length > 1 && (
-          <div className="iv-proys">{projects.map(p => <button key={p.id} type="button" aria-pressed={p.id === pidOp} className={p.id === pidOp ? 'on' : ''} onClick={() => select(p.id)}>{titulo(p.name)}</button>)}</div>
-        )}
-        {datos === undefined ? <div className="iv-lotes">{[1, 2, 3].map(i => <div key={i} className="iv-lote iv-espera" />)}</div>
-          : !oferta.length ? <p className="iv-nota">{datos ? 'Este proyecto no tiene lotes disponibles por ahora. Elige otro.' : 'No se pudieron leer los lotes de este proyecto. Prueba con otro o vuelve a entrar.'}</p> : (
-            <div className="iv-lotes">
-              {oferta.map(({ l, q, color }, i) => (
-                <article key={l.id} className="iv-lote" style={{ '--z': color, '--i': i }}>
-                  <div className="iv-lote-cab"><Forma lote={l} color={color} /><b>{nombreLote(l)}</b></div>
-                  <p className="iv-cuota">{q.n ? <><b>{plata(q.cuota)}</b> al mes</> : <b>{plata(q.precio)}</b>}</p>
-                  <p className="iv-det">Inicial {plata(q.inicial)}<br />{Number(l.area_m2).toFixed(0)} m² · {q.n ? q.n + ' meses' : 'al contado'}</p>
-                  <a className="iv-btn wsp" target="_blank" rel="noopener noreferrer" aria-label={'Enviar la cotización del lote ' + nombreLote(l) + ' por WhatsApp'}
-                    href={'https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(datos.proyecto, l, q, datos.config || {}))}>Enviar cotización</a>
-                </article>
-              ))}
-            </div>
-          )}
-      </section>
     </div>
   )
 }

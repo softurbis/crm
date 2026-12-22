@@ -6,13 +6,13 @@
 
 /* ---- la portada ---- */
 .iv-hero { position: relative; overflow: hidden; border-radius: 26px; display: flex; flex-direction: column; background: #10281c; box-shadow: 0 22px 50px rgba(0,0,0,.35); }
-.iv-vista { position: relative; min-height: 440px; isolation: isolate; overflow: hidden; }
+.iv-vista { position: relative; min-height: 390px; isolation: isolate; overflow: hidden; }
 .iv-vista > .ev { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .iv-vista::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(5,16,20,.62) 0%, rgba(5,16,20,.28) 42%, transparent 66%); pointer-events: none; }
-.iv-hero-txt { padding: 30px 34px 0; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.35); animation: iv-sube .7s cubic-bezier(.2,.8,.2,1) both; }
+.iv-hero-txt { padding: 24px 34px 0; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.35); animation: iv-sube .7s cubic-bezier(.2,.8,.2,1) both; }
 .iv-fecha { font-size: .95rem; font-weight: 600; }
 .iv-fecha::first-letter { text-transform: uppercase; }
-.iv .iv-hero h1 { display: block; margin: 6px 0 10px; color: #fff !important; font-size: clamp(2.1rem, 5.4vw, 3.9rem); line-height: 1.02; letter-spacing: -.02em; }
+.iv .iv-hero h1 { display: block; margin: 6px 0 10px; color: #fff !important; font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.05; letter-spacing: -.02em; }
 .iv .iv-hero h1::before { display: none; }
 .iv-lema { font-size: 1.08rem; line-height: 1.4; max-width: 30ch; min-height: 1.4em; }
 .iv-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(255,255,255,.14); }
@@ -47,6 +47,8 @@
 @keyframes ev-parpadea { 50% { opacity: .25; } }
 @keyframes ev-vuela { 0%, 100% { opacity: 0; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(16px, -26px); } }
 @keyframes iv-sube { from { transform: translateY(18px); opacity: 0; } }
+
+@media (min-width: 900px) { .ev-lejos { transform: translate(calc(var(--px, 0) * -8px), 56px); } }
 
 /* ---- secciones ---- */
 .iv-sec { min-width: 0; }
@@ -98,15 +100,66 @@ html.tema-claro .iv-lote { background: #fff; box-shadow: 0 4px 16px rgba(40,60,3
 .iv-espera { background: linear-gradient(100deg, var(--panel-2) 30%, color-mix(in srgb, var(--panel-2) 80%, #fff) 50%, var(--panel-2) 70%) 0 0 / 300% 100%; animation: iv-brilla 1.3s linear infinite; }
 @keyframes iv-brilla { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
+/* tocar la tarjeta abre la cotización; el botón de WhatsApp queda encima */
+.iv-lote { position: relative; } .iv-abrir { position: absolute; inset: 0; background: none; border: 0; border-radius: 20px; cursor: pointer; }
+.iv-lote .iv-btn { position: relative; } .iv-lote .iv-btn i { font-style: normal; }
+.iv .iv-cotizar { flex: none; white-space: nowrap; }
+.iv .iv-cotizar { min-height: 44px; font-size: .98rem; } .iv-sec > header:has(.iv-cotizar) { align-items: center; }
+html:not(.tema-claro) .iv .iv-cotizar { background: #ffc42e; color: #2b2100; }
+.iv-todos { width: 100%; min-height: 48px; margin-top: 6px; border: 1px solid var(--line); border-radius: 13px; background: transparent; color: var(--accent-strong); font-weight: 600; font-size: 1rem; cursor: pointer; }
+/* en el celular los lotes van en filas, uno debajo de otro: se baja con el dedo, sin carrusel */
+@media (max-width: 560px) {
+  .iv-lotes { grid-auto-flow: row; grid-auto-columns: auto; gap: 10px; overflow: visible; }
+  .iv-lote { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 0; padding: 10px; border-radius: 16px; }
+  .iv-lote:nth-child(n+6) { display: none; }
+  .iv-lote-cab { grid-row: 1 / 3; height: 74px; } .iv-forma { height: 44px; margin-top: 20px; } .iv-lote-cab b { left: 5px; top: 5px; padding: 1px 7px; font-size: .85rem; }
+  .iv-cuota { grid-column: 2; margin: 0; align-self: end; } .iv-cuota b { font-size: 1.25rem; } .iv-lote .iv-det { grid-column: 2; font-size: .88rem; line-height: 1.35; align-self: start; }
+  .iv .iv-lote .iv-btn { grid-column: 3; grid-row: 1 / 3; margin: 0; min-height: 48px; padding: 0 12px; font-size: .92rem; }
+  .iv-lote .iv-btn i { display: none; } .iv-cuota, .iv-lote .iv-det { white-space: nowrap; }
+  .iv-sec h2 { font-size: 1.15rem; }
+  .iv-lote.iv-espera { height: 94px; }
+}
+
+/* ---- Cotizar un lote (pages/Vendedor.jsx) en el celular ---- */
+.pv-oculto { display: none !important; }
+.pv-vistas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 14px; background: var(--panel-2); position: sticky; top: 6px; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.pv-vistas button { min-height: 44px; border: 0; border-radius: 11px; background: none; color: var(--text); font: 600 1rem 'Inter', sans-serif; text-transform: none; cursor: pointer; }
+.pv-vistas button[aria-pressed="true"] { background: #ffc42e; color: #2b2100; }
+.pv-montos { display: flex; flex-wrap: wrap; gap: 8px; } .pv-montos span { flex-basis: 100%; font-weight: 600; }
+.pv-montos .chip { flex: 1; min-height: 44px; font-size: .95rem; text-transform: none; }
+.pv-mas { min-height: 44px; border: 0; background: none; color: var(--accent-strong); font: 600 .95rem 'Inter', sans-serif; text-transform: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pv-hoja-fondo { position: fixed; inset: 0; z-index: 60; background: rgba(4,10,7,.62); display: flex; align-items: flex-end; animation: ev-aparece .2s both; }
+.pv-hoja { width: 100%; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 22px 22px 0 0; background: var(--panel); animation: pv-hoja .28s cubic-bezier(.2,.8,.2,1) both; }
+html.tema-claro .pv-hoja { background: #fff; }
+.pv-hoja .pv-cot { border-radius: 22px 22px 0 0; box-shadow: none; padding-bottom: 0; }
+.pv-hoja .pv-x { width: 44px; height: 44px; padding: 0; font-size: 1.1rem; }
+.pv-hoja .pv-cifras div { font-size: .85rem; } .pv-hoja .pv-cifras input { min-height: 44px; }
+.pv-hoja .pv-botones { position: sticky; bottom: 0; margin: 12px -1.1rem 0; padding: 12px 1.1rem calc(12px + env(safe-area-inset-bottom)); background: inherit; background: var(--panel); }
+html.tema-claro .pv-hoja .pv-botones { background: #fff; }
+.pv-hoja .pv-botones button { flex: 1 1 45%; min-height: 50px; font-size: 1rem; text-transform: none; } .pv-hoja .pv-botones .btn-primary { flex-basis: 100%; }
+@keyframes pv-hoja { from { transform: translateY(60%); } }
+@media (max-width: 760px) {
+  .pv-mapa .pr-caja { height: max(300px, calc(100dvh - 285px)) !important; }
+  .content:has(.pv-cel) .proy-banda { display: none; }        /* el proyecto ya se elige en la misma pantalla */
+  .content .pv-cel { margin-bottom: 10px; padding-bottom: 10px; }
+  .content .pv-cats { display: flex; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; } .pv-cats::-webkit-scrollbar { display: none; }
+  .content .pv-cat { flex: 0 0 172px; font-size: .84rem; }
+  .content .pv-ctrl :is(input:not([type=checkbox]), select) { width: 100%; min-height: 44px; font-size: 1rem; } .content .pv-ctrl label { flex: 1 1 42%; font-size: .88rem; } .pv-plazos .chip { min-height: 40px; }
+  .content .pv-lote { font-size: .88rem; }
+  .content :is(.pv-cats, .pv-cat *, .pv-lote *, .pv-titulo, .pv-ctrl *, .pv-montos span, .pv-hoja *, .pv-imprimir) { text-transform: none; }
+  .pv-imprimir { display: block; text-align: center; margin: 14px 0; padding: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-hoja, .pv-hoja-fondo { animation: none; } }
+
 /* el botón del Modo vendedor en el menú (Layout) */
 .modo-vend { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid #ffc42e; border-radius: 11px; background: rgba(255,196,46,.12); color: #ffd873; font: 600 .9rem 'Inter', sans-serif; cursor: pointer; }
 .modo-vend:hover, .modo-vend.on { background: #ffc42e; color: #2b2100; }
 
 @media (max-width: 900px) { .iv-dos { grid-template-columns: 1fr; } .iv-atajos { padding-top: 0; grid-auto-rows: 112px; } }
 @media (max-width: 560px) {
-  .iv { gap: 24px; } .iv-hero { border-radius: 22px; } .iv-vista { min-height: 410px; }
-  .ev-lejos { transform: translate(-125px, 88px); } .ev-reflejo { transform: translateX(-125px); } .ev-palmas { transform: translateX(-228px); } .iv-hero-txt { padding: 22px 20px 0; }
-  .iv .iv-hero h1 { font-size: 2.35rem; }
+  .iv { gap: 24px; } .iv-hero { border-radius: 22px; } .iv-vista { min-height: 262px; }
+  .ev-lejos { transform: translate(-40px, 96px); } .ev-reflejo { transform: translateX(-40px); } .ev-palmas { transform: translateX(-70px); } .iv-hero-txt { padding: 16px 18px 0; }
+  .iv .iv-hero h1 { font-size: 1.75rem; margin: 3px 0 5px; } .iv-lema { font-size: 1rem; }
   .iv-vista::after { background: linear-gradient(180deg, rgba(5,16,20,.58) 0%, rgba(5,16,20,.2) 42%, transparent 56%); }
   .iv-datos button { padding: 12px 8px 12px 14px; vertical-align: top; }
   .iv-datos b { font-size: 1.18rem; } .iv-datos b small { font-size: .8rem; } .iv-datos span { font-size: .8rem; line-height: 1.2; display: block; }

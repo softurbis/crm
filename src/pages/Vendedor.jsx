@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useProject, ProjectPicker } from '../context/ProjectContext'
 import { LBL } from '../lib/lotes'
+import { useEsCelular } from '../lib/useEsCelular'
 import PlanoReal from '../components/PlanoReal'
 import { nombreLote, frenteA, textoWhatsApp } from '../lib/cotizacion'
 import { tienePlano, categoriasDe, categoriaDe, cotizar, soles, textoCuotasVenta } from '../lib/plano'
@@ -21,6 +22,12 @@ export default function Vendedor() {
   const { role } = useAuth()
   const { pidOp } = useProject()
   const irA = useNavigate()
+  // EN EL CELULAR (22 dic): lista o plano, uno a la vez, y la cotización sube en una hoja sobre
+  // la pantalla. El lote abierto va en la dirección (state), así "atrás" cierra la hoja.
+  const celular = useEsCelular()
+  const pedido = useLocation().state?.lote
+  const [vista, setVista] = useState('lista')
+  const [verFiltros, setVerFiltros] = useState(false)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [plazo, setPlazo] = useState(null)
@@ -87,10 +94,14 @@ export default function Vendedor() {
     return r
   }, [lotes, buscar, tope, soloLibres, cat, mz, orden, meses, cats])   
 
-  const elegir = l => {
-    setSel(l); setInicial(String(l.inicial ?? '')); setCopiado(false)
-    if (window.innerWidth < 900) setTimeout(() => document.getElementById('pv-cot')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
-  }
+  const marcar = l => { setSel(l); setInicial(String(l?.inicial ?? '')); setCopiado(false) }
+  const elegir = l => celular ? irA('/vendedor', { state: { lote: l.id }, replace: !!pedido }) : marcar(l)
+  const cerrar = () => celular && pedido ? irA(-1) : setSel(null)
+  useEffect(() => {
+    if (!datos) return
+    const l = pedido && lotes.find(x => x.id === pedido)
+    if (l || celular) marcar(l || null)
+  }, [pedido, datos, celular])   // eslint-disable-line
   const qSel = sel ? qDe(sel, inicial === '' ? sel.inicial : Number(inicial)) : null
   const enLista = new Set(lista.map(x => x.l.id))
   const hayPlano = tienePlano(datos?.plano, lotes)
@@ -103,100 +114,13 @@ export default function Vendedor() {
   const whatsapp = () => window.open('https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(datos.proyecto, sel, qSel, cfg)), '_blank', 'noopener')
 
   const libres = lotes.filter(libre)
-  return (
-    <>
-      <div className="toolbar">
-        <h1 className="u-m0">Panel del vendedor</h1>
-        <ProjectPicker />
-        {/* D6 (sql/255): la lista de precios sale del sistema, sin totales */}
-        <Link className="btn-ghost btn-link" to="/lista-precios">🖨 Lista de precios</Link>
-      </div>
-      {error && <p className="error">{error}</p>}
-      {/* D2 (sql/255): solo los bonos y campañas vigentes hoy */}
-      {bonos.length > 0 && (
-        <div className="glass u-p-8 u-mb-10">
-          <b>🎁 Bonos vigentes</b>
-          <ul className="u-lista u-mb-4 small">{bonos.map(b => <li key={b.id}><b>{b.nombre}</b>{b.condiciones ? ' — ' + b.condiciones : ''}{b.hasta ? ' (hasta el ' + b.hasta.split('-').reverse().join('/') + ')' : ''}</li>)}</ul>
-        </div>
-      )}
-      {!datos && !error && <p className="muted">Cargando precios…</p>}
-      {datos && !lotes.length && <p className="hint">Este proyecto todavía no tiene lotes cargados.</p>}
-
-      {datos && lotes.length > 0 && <>
-        {/* un vistazo por color de precio: cuántos quedan, la inicial y desde cuánto es la cuota */}
-        <div className="pv-cats">
-          {cats.map(c => {
-            const delColor = lotes.filter(l => categoriaDe(cats, l) === c)
-            const quedan = delColor.filter(libre)
-            const qs = quedan.map(l => qDe(l))
-            const ini = [...new Set(quedan.map(l => Number(l.inicial)))].sort((a, b) => a - b)
-            const on = cat === c.nombre
-            // color por zona (Neshuya): no hay un precio por m², se muestra el rango de precios
-            const precios = quedan.map(l => Number(l.total_price)).filter(n => n > 0)
-            const pMin = Math.min(...precios), pMax = Math.max(...precios)
-            return (
-              <button key={c.nombre} type="button" className={'glass pv-cat' + (on ? ' on' : '')} style={{ '--cc': c.color }}
-                onClick={() => setCat(on ? 'todas' : c.nombre)}>
-                <span className="pv-cat-n"><i />{c.nombre}</span>
-                <b>{c.precio_m2 ? soles(c.precio_m2) + ' el m²'
-                  : !precios.length ? 'sin disponibles' : pMin === pMax ? soles(pMin) : soles(pMin) + ' a ' + soles(pMax)}</b>
-                <span>{role === 'asesor' ? (quedan.length ? 'disponible' : 'sin disponibles') : quedan.length + ' disponibles de ' + delColor.length}</span>
-                {qs.length > 0 && <span>Inicial {ini.map(n => soles(n)).join(' / ')}</span>}
-                {qs.length > 0 && <span>Cuota desde <b>{soles(Math.min(...qs.map(q => q.cuota)))}</b> en {meses} meses</span>}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="pv-ctrl glass">
-          <div className="pv-plazos">
-            <span className="muted small">Plazo</span>
-            {plazos.map(p => (
-              <button key={p} type="button" className={'chip' + (meses === p ? ' on' : '')} onClick={() => setPlazo(p)}>{p} meses</button>
-            ))}
-          </div>
-          <label>Lote <input data-ayuda="Escribe la manzana y el número de lote (ej. A-12 o A12), o solo la manzana (ej. A) para ver todos sus lotes. Filtra la lista y atenúa en el plano los que no coinciden." value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="A-12" /></label>
-          <label>Manzana
-            <select data-ayuda="Muestra solo los lotes de esa manzana en la lista y atenúa los demás en el plano. “Todas” quita el filtro." value={mz} onChange={e => setMz(e.target.value)}>
-              <option value="todas">Todas</option>
-              {manzanas.map(m => <option key={m} value={m}>Mz {m}</option>)}
-            </select>
-          </label>
-          <label>Paga al mes hasta S/ <input data-ayuda="Lo que el cliente puede pagar al mes, en soles sin S/ (ej. 300). Solo quedan los lotes cuya cuota, al plazo elegido, no pasa de ese monto. Vacío = sin tope." type="number" min="0" value={tope} onChange={e => setTope(e.target.value)} placeholder="ej. 300" /></label>
-          <label>Ordenar
-            <select data-ayuda="Cómo ordenar la lista: cuota más baja primero, precio más alto primero, o por manzana y número de lote." value={orden} onChange={e => setOrden(e.target.value)}>
-              <option value="cuota">Cuota más baja</option>
-              <option value="precio_desc">Precio más alto</option>
-              <option value="lote">Manzana y lote</option>
-            </select>
-          </label>
-          <label className="pv-check"><input data-ayuda="Marcado: solo salen los lotes que se pueden ofrecer (disponibles y no marcados como “no ofrecer”). Desmárcalo para ver también los separados y vendidos." type="checkbox" checked={soloLibres} onChange={e => setSoloLibres(e.target.checked)} /> Solo disponibles</label>
-        </div>
-
-        <div className={'pv-grid' + (hayPlano ? '' : ' sin-plano')}>
-          {hayPlano && (
-            <div className="pv-mapa">
-              <PlanoReal plano={datos.plano} lotes={lotes} alto="64vh"
-                relleno={l => libre(l) ? colorDe(l) : '#5b625d'}
-                atenuado={l => !enLista.has(l.id)}
-                titulo={l => nombreLote(l) + ' · ' + Number(l.area_m2).toFixed(2) + ' m²' + (libre(l) ? ' · ' + soles(l.total_price) + ' · cuota ' + soles(qDe(l).cuota) : ' · ' + (LBL[l.status] || l.status).toUpperCase())}
-                onLote={elegir} elegido={sel?.id} />
-              <p className="muted small" style={{ margin: '.4rem 0 0' }}>
-                En color, los disponibles (el color es su precio); en gris, los separados y vendidos. Toca un lote para cotizarlo.
-              </p>
-            </div>
-          )}
-
-          <div className="pv-lado" id="pv-cot">
-            {!sel && <div className="glass pv-cot"><p className="muted">Toca un lote {hayPlano ? 'en el plano o ' : ''}en la lista para cotizarlo.</p>
-              <p className="muted small" style={{ marginTop: '.6rem' }}>{role === 'asesor' ? '' : libres.length + ' lotes disponibles de ' + lotes.length + '. '}Plazo máximo {cfg.cuotas} meses sin intereses{Number(cfg.descuento_contado) > 0 ? ' · ' + cfg.descuento_contado + '% de descuento al contado' : ''}.</p></div>}
-            {sel && qSel && (
+  const cotizacion = sel && qSel && (
               <div className="glass pv-cot" style={{ '--cc': colorDe(sel) }}>
                 <div className="pv-cot-cab">
                   <span className="pv-cot-lote">{nombreLote(sel)}</span>
                   <span className="pv-cot-cat">{categoriaDe(cats, sel)?.nombre || ''}</span>
                   {!libre(sel) && <span className="chip-legal bad">{noOfrecer.has(nombreLote(sel).toUpperCase()) ? 'NO OFRECER' : (LBL[sel.status] || sel.status).toUpperCase()}</span>}
-                  <button type="button" className="btn-ghost pv-x" onClick={() => setSel(null)} title="Cerrar">✕</button>
+                  <button type="button" className="btn-ghost pv-x" onClick={cerrar} title="Cerrar" aria-label="Cerrar la cotización">✕</button>
                 </div>
                 <p className="muted small">
                   {Number(sel.area_m2).toFixed(2)} m² · {soles(sel.price_per_m2)} el m²
@@ -224,12 +148,121 @@ export default function Vendedor() {
                   {role !== 'asesor' && <button type="button" className="btn-ghost" onClick={() => irA('/lotes/' + sel.id)}>Abrir ficha</button>}
                 </div>
               </div>
-            )}
+            )
+  const filtros = <>
+          <label>Lote <input data-ayuda="Escribe la manzana y el número de lote (ej. A-12 o A12), o solo la manzana (ej. A) para ver todos sus lotes. Filtra la lista y atenúa en el plano los que no coinciden." value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="A-12" /></label>
+          <label>Manzana
+            <select data-ayuda="Muestra solo los lotes de esa manzana en la lista y atenúa los demás en el plano. “Todas” quita el filtro." value={mz} onChange={e => setMz(e.target.value)}>
+              <option value="todas">Todas</option>
+              {manzanas.map(m => <option key={m} value={m}>Mz {m}</option>)}
+            </select>
+          </label>
+          <label>Paga al mes hasta S/ <input data-ayuda="Lo que el cliente puede pagar al mes, en soles sin S/ (ej. 300). Solo quedan los lotes cuya cuota, al plazo elegido, no pasa de ese monto. Vacío = sin tope." type="number" min="0" value={tope} onChange={e => setTope(e.target.value)} placeholder="ej. 300" /></label>
+          <label>Ordenar
+            <select data-ayuda="Cómo ordenar la lista: cuota más baja primero, precio más alto primero, o por manzana y número de lote." value={orden} onChange={e => setOrden(e.target.value)}>
+              <option value="cuota">Cuota más baja</option>
+              <option value="precio_desc">Precio más alto</option>
+              <option value="lote">Manzana y lote</option>
+            </select>
+          </label>
+          <label className="pv-check"><input data-ayuda="Marcado: solo salen los lotes que se pueden ofrecer (disponibles y no marcados como “no ofrecer”). Desmárcalo para ver también los separados y vendidos." type="checkbox" checked={soloLibres} onChange={e => setSoloLibres(e.target.checked)} /> Solo disponibles</label>
+  </>
+  // montos redondos para preguntar "¿cuánto puede pagar al mes?" y filtrar de un toque
+  const cuotas = celular ? libres.map(l => qDe(l).cuota).sort((a, b) => a - b) : []
+  const montos = cuotas.length > 3 ? [...new Set([0.15, 0.5, 0.85].map(k => Math.ceil(cuotas[Math.floor(cuotas.length * k)] / 50) * 50))] : []
+  const enPlano = celular && hayPlano && vista === 'plano'
+  return (
+    <>
+      <div className={'toolbar' + (celular ? ' pv-cel' : '')}>
+        <h1 className="u-m0">{celular ? 'Cotizar un lote' : 'Panel del vendedor'}</h1>
+        <ProjectPicker />
+        {/* D6 (sql/255): la lista de precios sale del sistema, sin totales */}
+        {!celular && <Link className="btn-ghost btn-link" to="/lista-precios">🖨 Lista de precios</Link>}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {/* D2 (sql/255): solo los bonos y campañas vigentes hoy */}
+      {bonos.length > 0 && (
+        <div className="glass u-p-8 u-mb-10">
+          <b>🎁 Bonos vigentes</b>
+          <ul className="u-lista u-mb-4 small">{bonos.map(b => <li key={b.id}><b>{b.nombre}</b>{b.condiciones ? ' — ' + b.condiciones : ''}{b.hasta ? ' (hasta el ' + b.hasta.split('-').reverse().join('/') + ')' : ''}</li>)}</ul>
+        </div>
+      )}
+      {!datos && !error && <p className="muted">Cargando precios…</p>}
+      {datos && !lotes.length && <p className="hint">Este proyecto todavía no tiene lotes cargados.</p>}
+
+      {datos && lotes.length > 0 && <>
+        {celular && hayPlano && (
+          <div className="pv-vistas" role="group" aria-label="Cómo ver los lotes">
+            <button type="button" aria-pressed={!enPlano} onClick={() => setVista('lista')}>Lista</button>
+            <button type="button" aria-pressed={enPlano} onClick={() => setVista('plano')}>Plano</button>
           </div>
+        )}
+        {celular && !enPlano && (
+          <div className="pv-rapido">
+            {montos.length > 0 && <div className="pv-montos"><span>¿Cuánto puede pagar al mes?</span>
+              {montos.map(m => <button key={m} type="button" className={'chip' + (Number(tope) === m ? ' on' : '')} onClick={() => setTope(Number(tope) === m ? '' : String(m))}>S/ {m}</button>)}</div>}
+            <button type="button" className="pv-mas" aria-expanded={verFiltros} onClick={() => setVerFiltros(v => !v)}>{verFiltros ? 'Ocultar filtros' : 'Plazo, manzana y más filtros'}</button>
+          </div>
+        )}
+        {/* un vistazo por color de precio: cuántos quedan, la inicial y desde cuánto es la cuota */}
+        <div className={'pv-cats' + (enPlano ? ' pv-oculto' : '')}>
+          {cats.map(c => {
+            const delColor = lotes.filter(l => categoriaDe(cats, l) === c)
+            const quedan = delColor.filter(libre)
+            const qs = quedan.map(l => qDe(l))
+            const ini = [...new Set(quedan.map(l => Number(l.inicial)))].sort((a, b) => a - b)
+            const on = cat === c.nombre
+            // color por zona (Neshuya): no hay un precio por m², se muestra el rango de precios
+            const precios = quedan.map(l => Number(l.total_price)).filter(n => n > 0)
+            const pMin = Math.min(...precios), pMax = Math.max(...precios)
+            return (
+              <button key={c.nombre} type="button" className={'glass pv-cat' + (on ? ' on' : '')} style={{ '--cc': c.color }}
+                onClick={() => setCat(on ? 'todas' : c.nombre)}>
+                <span className="pv-cat-n"><i />{c.nombre}</span>
+                <b>{c.precio_m2 ? soles(c.precio_m2) + ' el m²'
+                  : !precios.length ? 'sin disponibles' : pMin === pMax ? soles(pMin) : soles(pMin) + ' a ' + soles(pMax)}</b>
+                <span>{role === 'asesor' ? (quedan.length ? 'disponible' : 'sin disponibles') : quedan.length + ' disponibles de ' + delColor.length}</span>
+                {qs.length > 0 && <span>Inicial {ini.map(n => soles(n)).join(' / ')}</span>}
+                {qs.length > 0 && <span>Cuota desde <b>{soles(Math.min(...qs.map(q => q.cuota)))}</b> en {meses} meses</span>}
+              </button>
+            )
+          })}
         </div>
 
-        <h3 className="pv-titulo">{role === 'asesor' ? 'Lotes' : lista.length + (lista.length === 1 ? ' lote' : ' lotes')} {soloLibres ? 'disponibles' : ''} · cuotas a {meses} meses</h3>
-        <div className="pv-lista">
+        {(!celular || (verFiltros && !enPlano)) && <div className="pv-ctrl glass">
+          <div className="pv-plazos">
+            <span className="muted small">Plazo</span>
+            {plazos.map(p => (
+              <button key={p} type="button" className={'chip' + (meses === p ? ' on' : '')} onClick={() => setPlazo(p)}>{p} meses</button>
+            ))}
+          </div>
+          {filtros}
+        </div>}
+
+        <div className={'pv-grid' + (hayPlano ? '' : ' sin-plano')}>
+          {hayPlano && (!celular || enPlano) && (
+            <div className="pv-mapa">
+              <PlanoReal plano={datos.plano} lotes={lotes} alto={celular ? 'calc(100dvh - 275px)' : '64vh'}
+                relleno={l => libre(l) ? colorDe(l) : '#5b625d'}
+                atenuado={l => !enLista.has(l.id)}
+                titulo={l => nombreLote(l) + ' · ' + Number(l.area_m2).toFixed(2) + ' m²' + (libre(l) ? ' · ' + soles(l.total_price) + ' · cuota ' + soles(qDe(l).cuota) : ' · ' + (LBL[l.status] || l.status).toUpperCase())}
+                onLote={elegir} elegido={sel?.id} />
+              <p className="muted small" style={{ margin: '.4rem 0 0' }}>
+                En color, los disponibles (el color es su precio); en gris, los separados y vendidos. Toca un lote para cotizarlo.
+              </p>
+            </div>
+          )}
+
+          {!celular && <div className="pv-lado" id="pv-cot">
+            {!sel && <div className="glass pv-cot"><p className="muted">Toca un lote {hayPlano ? 'en el plano o ' : ''}en la lista para cotizarlo.</p>
+              <p className="muted small" style={{ marginTop: '.6rem' }}>{role === 'asesor' ? '' : libres.length + ' lotes disponibles de ' + lotes.length + '. '}Plazo máximo {cfg.cuotas} meses sin intereses{Number(cfg.descuento_contado) > 0 ? ' · ' + cfg.descuento_contado + '% de descuento al contado' : ''}.</p></div>}
+            {cotizacion}
+          </div>}
+        </div>
+
+        {!enPlano && <h3 className="pv-titulo">{role === 'asesor' ? 'Lotes' : lista.length + (lista.length === 1 ? ' lote' : ' lotes')} {soloLibres ? 'disponibles' : ''} · cuotas a {meses} meses</h3>}
+        {!enPlano && !lista.length && <p className="hint">Ningún lote cumple con esos filtros. Prueba con un monto más alto u otra manzana.</p>}
+        {!enPlano && <div className="pv-lista">
           {lista.slice(0, cuantos).map(({ l, q }) => (
             <button key={l.id} type="button" className={'glass pv-lote' + (sel?.id === l.id ? ' on' : '') + (libre(l) ? '' : ' ocupado')}
               style={{ '--cc': libre(l) ? colorDe(l) : '#5b625d' }} onClick={() => elegir(l)}>
@@ -242,11 +275,17 @@ export default function Vendedor() {
               {!libre(l) && <span className="pv-lote-e">{(LBL[l.status] || l.status).toUpperCase()}</span>}
             </button>
           ))}
-        </div>
-        {lista.length > cuantos && (
+        </div>}
+        {!enPlano && lista.length > cuantos && (
           <button type="button" className="btn-ghost" style={{ margin: '1rem auto', display: 'block' }} onClick={() => setCuantos(c => c + 60)}>
             Ver {Math.min(60, lista.length - cuantos)} más
           </button>
+        )}
+        {celular && !enPlano && <Link className="btn-ghost btn-link pv-imprimir" to="/lista-precios">🖨 Lista de precios para imprimir</Link>}
+        {celular && sel && qSel && (
+          <div className="pv-hoja-fondo" onClick={cerrar}>
+            <div className="pv-hoja" role="dialog" aria-modal="true" aria-label={'Cotización del lote ' + nombreLote(sel)} onClick={e => e.stopPropagation()}>{cotizacion}</div>
+          </div>
         )}
       </>}
     </>
