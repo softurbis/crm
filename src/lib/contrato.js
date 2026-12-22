@@ -49,7 +49,23 @@ export function fechasDeDeposito(pagos, tipo, respaldo) {
   return t.length === 1 ? t[0] : t.slice(0, -1).join(', el ') + ' y el ' + t[t.length - 1]
 }
 
-export const VARIABLES = ['PROYECTO','VENDEDOR','VENDEDOR_DNI','VENDEDOR_DOMICILIO','COMPRADORES','COMPRADOR_DOMICILIO','MZ','LT','AREA','PRECIO','PRECIO_LETRAS','SEPARACION','SEPARACION_LETRAS','SEPARACION_FECHA','INICIAL','INICIAL_LETRAS','INICIAL_FECHA','FECHA_VENTA','SALDO','SALDO_LETRAS','NUM_CUOTAS','CUOTA','CUOTAS_DETALLE','PRIMERA_CUOTA','PAGADO_FIRMA','ASESOR','MORA','PARTIDA','DIA','MES','ANIO','REPRESENTANTE','REPRESENTANTE_DNI','REPRESENTACION']
+export const VARIABLES = ['PROYECTO','VENDEDOR','VENDEDOR_DNI','VENDEDOR_DOMICILIO','COMPRADORES','COMPRADOR_DOMICILIO','COMPRADOR_REFERENCIA','COMPRADOR_CONTACTOS','MZ','LT','AREA','PRECIO','PRECIO_LETRAS','SEPARACION','SEPARACION_LETRAS','SEPARACION_FECHA','INICIAL','INICIAL_LETRAS','INICIAL_FECHA','FECHA_VENTA','SALDO','SALDO_LETRAS','NUM_CUOTAS','CUOTA','CUOTAS_DETALLE','PRIMERA_CUOTA','PAGADO_FIRMA','ASESOR','MORA','PARTIDA','DIA','MES','ANIO','REPRESENTANTE','REPRESENTANTE_DNI','REPRESENTACION']
+// 21 dic 2026 (sql/280-281), datos de la ficha del comprador:
+// {{COMPRADOR_REFERENCIA}}: va pegada al domicilio; sin referencia no deja nada.
+export const referenciaContrato = c => {
+  const r = String(c?.address_reference || '').trim().replace(/[.,;\s]+$/, '')
+  return r ? ', y cuya referencia es ' + r : ''
+}
+// {{COMPRADOR_CONTACTOS}}: el párrafo entero. Sin celular 2 solo dice el principal;
+// sin ninguno queda vacío y la línea no sale.
+export const contactosContrato = c => {
+  const uno = String(c?.phone || '').trim(), dos = String(c?.phone2 || '').trim(), quien = String(c?.phone2_relation || '').trim()
+  const partes = []
+  if (uno) partes.push('como número de contacto principal el ' + uno)
+  if (dos) partes.push('como número de contacto secundario el ' + dos + (quien ? ', que corresponde a: ' + quien : ''))
+  return partes.length ? '**EL COMPRADOR** declara ' + partes.join(', y ') + '.' : ''
+}
+
 export const BLOQUES = ['TABLA_LOTE','TABLA_CUENTA','TABLA_CRONOGRAMA','FIRMAS','ANEXO_CRONOGRAMA','SALTO_PAGINA']
 
 // "47 cuotas mensuales de S/ 482.00 y 1 cuota de S/ 446.00", sacado del

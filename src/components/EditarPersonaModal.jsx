@@ -23,7 +23,7 @@ export default function EditarPersonaModal({ persona: inicial, titulo, onCerrar,
         // Todavía sin documento (viene de una separación): se guarda lo demás y la
         // ficha sigue "pendiente de DNI" hasta que se escriba el número.
         const payload = {}
-        for (const k of ['full_name', 'address', 'district', 'province', 'department', 'civil_status', 'nationality'])
+        for (const k of ['full_name', 'address', 'address_reference', 'phone2_relation', 'district', 'province', 'department', 'civil_status', 'nationality'])
           if (String(p[k] || '').trim()) payload[k] = String(p[k]).trim().toUpperCase()
         if (p.phone) Object.assign(payload, { phone: digitos(p.phone), phone_valid: celularValido(p.phone) })
         if (p.phone2) Object.assign(payload, { phone2: digitos(p.phone2), phone2_valid: celularValido(p.phone2) })

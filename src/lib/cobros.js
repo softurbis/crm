@@ -101,7 +101,7 @@ export async function crearPendiente({ nombre, celular }) {
   return data
 }
 
-const CAMPOS_PERSONA = ['full_name', 'address', 'district', 'province', 'department', 'civil_status', 'nationality']
+const CAMPOS_PERSONA = ['full_name', 'address', 'address_reference', 'phone2_relation', 'district', 'province', 'department', 'civil_status', 'nationality']
 
 // Guarda los datos del contrato de una persona. Si ese documento ya lo tiene OTRA
 // ficha, se usa esa (es la misma persona registrada dos veces) y se le completan

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Logo from './Logo'
 import { soles } from '../lib/pagos'
-import { MESES, fechaPe, letras, detalleCuotas, fechasDeDeposito, DEFAULT_TEMPLATE, COLS_VENTA_CONTRATO } from '../lib/contrato'
+import { MESES, fechaPe, letras, detalleCuotas, fechasDeDeposito, referenciaContrato, contactosContrato, DEFAULT_TEMPLATE, COLS_VENTA_CONTRATO } from '../lib/contrato'
 import { imprimirConPie, prepararArchivo, precargar } from '../lib/contratoArchivos'
 import { avisar, confirmar, pedirDatos } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
@@ -129,6 +129,7 @@ export default function ContratoModal({ saleId, onClose }) {
     VENDEDOR_DNI: p.titular_dni || '__________',
     VENDEDOR_DOMICILIO: p.office_address || '____________________',
     COMPRADORES: compradores, COMPRADOR_DOMICILIO: domicilio,
+    COMPRADOR_REFERENCIA: referenciaContrato(c), COMPRADOR_CONTACTOS: contactosContrato(c),
     MZ: l.mz, LT: l.lt, AREA: l.area_m2,
     PRECIO: soles(gen.total_sale_price), PRECIO_LETRAS: letras(Number(gen.total_sale_price)),
     SEPARACION: data.sep ? soles(data.sep.amount) : 'S/ 0.00',
@@ -269,9 +270,18 @@ export default function ContratoModal({ saleId, onClose }) {
     }
     if (t.startsWith('{{SI_SEPARACION}}')) { if (!data.sep) continue; t = t.slice(17).trim() }
     if (t.startsWith('{{SI_CO_COMPRADOR}}')) { if (!gen.co_client) continue; t = t.slice(19).trim() }
+    if (t === '{{COMPRADOR_CONTACTOS}}' && !vars.COMPRADOR_CONTACTOS) continue
     lineas.push(t)
   }
   if (!representado) problemas.push('LA PLANTILLA NO TIENE DÓNDE PONER EL PODER: agrega {{REPRESENTACION}} en la línea de EL VENDEDOR (Contratos → plantilla)')
+  // lo que la plantilla pide y la ficha del comprador no tiene (solo avisa)
+  const faltaFicha = []
+  if (tpl.includes('{{COMPRADOR_REFERENCIA}}') && !vars.COMPRADOR_REFERENCIA) faltaFicha.push('la referencia de su domicilio')
+  if (tpl.includes('{{COMPRADOR_CONTACTOS}}')) {
+    if (!String(c.phone || '').trim()) faltaFicha.push('el celular principal')
+    if (!String(c.phone2 || '').trim()) faltaFicha.push('el celular 2')
+    else if (!String(c.phone2_relation || '').trim()) faltaFicha.push('de quién es el celular 2')
+  }
   const cuerpo = []
   let primera = true
   for (let i = 0; i < lineas.length; i++) {
@@ -407,6 +417,11 @@ export default function ContratoModal({ saleId, onClose }) {
             {problemas.map((x, i) => <p key={i} className="warn small" style={{ margin: '2px 0 0' }}>&#8226; {x}</p>)}
             <p className="muted small u-m-400">Se regularizan en PROYECTOS &#8594; EDITAR.</p>
           </div>
+        )}
+        {faltaFicha.length > 0 && (
+          <p className="no-print warn u-tt-n" style={{ padding: '8px 12px', margin: '0 0 10px', borderRadius: 10, background: 'rgba(224,178,63,.1)', border: '1px solid rgba(224,178,63,.35)' }}>
+            &#9888; En la ficha del comprador falta: <b>{faltaFicha.join(', ')}</b>. El contrato sale sin ese dato; complétalo en la ficha y vuelve a abrir el contrato.
+          </p>
         )}
         {pendientes.length > 0 && (
           <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 12px', margin: '0 0 10px', borderRadius: 10, background: 'rgba(120,170,220,.08)', border: '1px solid rgba(120,170,220,.3)' }}>

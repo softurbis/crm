@@ -7,7 +7,8 @@ import { useLecturaDni, AvisoLecturaDni, SubirDni } from './LecturaDni'
 const TIPOS_DOC = ['DNI', 'CE', 'PASAPORTE', 'RUC']
 const ESTADOS_CIVILES = ['SOLTERO(A)', 'CASADO(A)', 'CONVIVIENTE', 'DIVORCIADO(A)', 'VIUDO(A)']
 // lo que se trae de la ficha ya registrada cuando el documento es de otra persona guardada
-const CAMPOS_FICHA = ['full_name', 'phone', 'phone2', 'address', 'district', 'province', 'department', 'civil_status', 'nationality', 'dni_url', 'dni_front_url', 'dni_back_url']
+const CAMPOS_FICHA = ['full_name', 'phone', 'phone2', 'phone2_relation', 'address', 'address_reference', 'district', 'province', 'department', 'civil_status', 'nationality', 'dni_url', 'dni_front_url', 'dni_back_url']
+export const PARENTESCOS = ['MADRE', 'PADRE', 'ESPOSO(A)', 'CONVIVIENTE', 'HIJO(A)', 'HERMANO(A)', 'OTRO FAMILIAR', 'AMIGO(A)', 'EL MISMO COMPRADOR']
 const lleno = v => v !== null && v !== undefined && String(v).trim() !== ''
 
 // Busca clientes EN EL SERVIDOR por nombre o documento (la lista entera pasa de
@@ -145,11 +146,20 @@ export default function FormPersona({ persona, setPersona, archivo, setArchivo, 
         </label>
         <label>Celular 2 <span className="muted small">(opcional)</span>
           <input value={persona.phone2 || ''} inputMode="tel" onChange={e => set('phone2', e.target.value)}
-            data-ayuda="Opcional: otro celular de contacto (de un familiar o un segundo número) por si no responde el principal." />
+            data-ayuda="Opcional: otro celular de contacto (de un familiar o un segundo número) por si no responde el principal. Sale en el contrato como número de contacto secundario." />
+        </label>
+        <label className="span2">¿De quién es el celular 2? <span className="muted small">(mamá, papá, esposa…)</span>
+          <input value={persona.phone2_relation || ''} list="parentescos-fp" placeholder="ej: MADRE" onChange={e => set('phone2_relation', e.target.value)}
+            data-ayuda="Escribe o elige de quién es el celular 2: MADRE, PADRE, ESPOSA, HIJO… Puedes agregar el nombre. Sale en el contrato junto al número de contacto secundario." />
+          <datalist id="parentescos-fp">{PARENTESCOS.map(v => <option key={v} value={v} />)}</datalist>
         </label>
         <label className="span2">Dirección (domicilio)
           <input value={persona.address || ''} placeholder="Jr. / Av. / AA.HH., Mz, Lt" onChange={e => set('address', e.target.value)}
             data-ayuda="Escribe el domicilio del cliente (calle o AA.HH., manzana y lote). Sale impreso en el contrato como su dirección legal." />
+        </label>
+        <label className="span2">Referencia del domicilio
+          <input value={persona.address_reference || ''} placeholder="ej: frente al colegio, a media cuadra del mercado" onChange={e => set('address_reference', e.target.value)}
+            data-ayuda="Escribe cómo ubicar la casa (ej. frente al colegio, a media cuadra del mercado). Sale en el contrato después de la dirección: «y cuya referencia es…»." />
         </label>
         <label>Distrito <input value={persona.district || ''} onChange={e => set('district', e.target.value)} data-ayuda="Escribe el distrito del domicilio (ej. Callería, Yarinacocha, Manantay). Completa la dirección que sale en el contrato." /></label>
         <label>Provincia <input value={persona.province || ''} onChange={e => set('province', e.target.value)} data-ayuda="Escribe la provincia del domicilio (ej. Coronel Portillo). Completa la dirección que sale en el contrato." /></label>

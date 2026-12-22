@@ -9,6 +9,7 @@ import { useMsg } from '../lib/saveFx'
 import { confirmar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
+import { PARENTESCOS } from '../components/FormPersona'
 import EstadoCuentaDownload from '../components/EstadoCuentaDownload'
 import { marcaDeVarios, marcaEmpresa } from '../lib/marca'
 import { cuotaVencida } from '../lib/lotes'
@@ -19,6 +20,7 @@ const CAMPOS = [
   ['doc_number', 'DNI / Documento', 'Escribe el número del documento (DNI: 8 dígitos). Es obligatorio e identifica al cliente en todo el sistema; si subes el DNI, la IA lo llena sola.'],
   ['full_name', 'Nombres completos', 'Escribe nombres y apellidos completos tal como figuran en el DNI. Se guarda en mayúsculas y sale así en el contrato y el estado de cuenta.'],
   ['address', 'Direccion', 'Escribe el domicilio del cliente (calle o AA.HH., manzana y lote). Sale impreso en el contrato como su dirección legal.'],
+  ['address_reference', 'Referencia del domicilio', 'Escribe cómo ubicar la casa (ej. frente al colegio, a media cuadra del mercado). Sale en el contrato después de la dirección: «y cuya referencia es…».'],
   ['district', 'Distrito', 'Escribe el distrito del domicilio (ej. Callería, Yarinacocha, Manantay). Completa la dirección que sale en el contrato.'],
   ['province', 'Provincia', 'Escribe la provincia del domicilio (ej. Coronel Portillo). Completa la dirección que sale en el contrato.'],
   ['department', 'Departamento', 'Escribe el departamento del domicilio (ej. Ucayali). Completa la dirección que sale en el contrato.'],
@@ -182,7 +184,7 @@ export default function Clients() {
   const formDe = c => ({
     ...Object.fromEntries(CAMPOS.map(([k]) => [k, c[k] || ''])),
     phone: c.phone || '', phone_note: c.phone_note || '', phone_bot: c.phone_bot !== false,
-    phone2: c.phone2 || '', phone2_note: c.phone2_note || '', phone2_bot: !!c.phone2_bot,
+    phone2: c.phone2 || '', phone2_note: c.phone2_note || '', phone2_relation: c.phone2_relation || '', phone2_bot: !!c.phone2_bot,
     dni_front_note: c.dni_front_note || '', dni_back_note: c.dni_back_note || '',
     dni_note: c.dni_note || '', nationality: c.nationality || '',
   })
@@ -251,6 +253,7 @@ export default function Clients() {
         phone2: form.phone2 || null,
         phone2_valid: valido(form.phone2),
         phone2_note: (form.phone2_note || '').trim() || null,
+        phone2_relation: (form.phone2_relation || '').toUpperCase().trim() || null,
         phone2_bot: !!form.phone2_bot,
         doc_type: doc.startsWith('PEND') ? 'PEND' : docType,
       })
@@ -417,7 +420,7 @@ export default function Clients() {
                 </select>
               </label>
               {CAMPOS.map(([k, label, ayuda]) => (
-                <label key={k} className={k === 'full_name' || k === 'address' ? 'span2' : ''}>
+                <label key={k} className={['full_name', 'address', 'address_reference'].includes(k) ? 'span2' : ''}>
                   {label}
                   <input value={form[k] || ''} required={['doc_number', 'full_name'].includes(k)} disabled={readOnly} data-ayuda={ayuda}
                     onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
@@ -432,6 +435,14 @@ export default function Clients() {
                       <input value={form[kp] || ''} disabled={readOnly} data-ayuda={ayuda}
                         onChange={e => setForm(f => ({ ...f, [kp]: e.target.value }))} />
                     </label>
+                    {kp === 'phone2' && (
+                      <label style={{ flex: '1 1 160px' }}>¿De quién es?
+                        <input value={form.phone2_relation || ''} disabled={readOnly} list="parentescos-cli" placeholder="ej: MADRE"
+                          data-ayuda="Escribe o elige de quién es el celular 2: MADRE, PADRE, ESPOSA, HIJO… Puedes agregar el nombre. Sale en el contrato junto al número de contacto secundario."
+                          onChange={e => setForm(f => ({ ...f, phone2_relation: e.target.value }))} />
+                        <datalist id="parentescos-cli">{PARENTESCOS.map(v => <option key={v} value={v} />)}</datalist>
+                      </label>
+                    )}
                     <label style={{ flex: '1 1 200px' }}>Comentario
                       <input className="u-tt-n" value={form[kn] || ''} disabled={readOnly} placeholder="ej: es el celular de la esposa"
                         data-ayuda="Opcional: de quién es este número o cuándo llamar (ej. «es el celular de la esposa»). Es solo una nota interna."
