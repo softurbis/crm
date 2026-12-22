@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom'
 import '../styles/vendedores.css'
+import '../styles/inicio-vendedor.css'
 
-// LA BARRA DEL VENDEDOR EN EL CELULAR (12 nov 2026): sus tres pantallas siempre a un toque,
+// LA BARRA DEL VENDEDOR EN EL CELULAR (12 nov 2026): su inicio y sus pantallas siempre a un toque,
 // abajo, como en cualquier app. "Mi cuenta" abre el menú de siempre (clave, PIN, instalar,
 // cerrar sesión). En computadora no se dibuja: ahí sigue el menú del costado.
 export default function BarraVendedor({ pendientes, onCuenta }) {
@@ -13,11 +14,11 @@ export default function BarraVendedor({ pendientes, onCuenta }) {
   )
   return (
     <nav className="vend-barra">
+      {Tab('/inicio-vendedor', '🏡', 'Inicio')}
       {Tab('/prospectos', '🎯', 'Prospectos', pendientes)}
       {Tab('/whatsapp', '💬', 'Chats')}
       {Tab('/vendedor', '🏷️', 'Lotes')}
-      {Tab('/metas-asesores', '🏆', 'Mi meta')}
-      <button type="button" className="vend-tab" onClick={onCuenta}><span className="vend-tab-ico">👤</span>Mi cuenta</button>
+      <button type="button" className="vend-tab" onClick={onCuenta}><span className="vend-tab-ico">👤</span>Cuenta</button>
     </nav>
   )
 }

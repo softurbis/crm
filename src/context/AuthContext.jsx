@@ -36,8 +36,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!session?.user) { setProfile(null); return }
     supabase.from('profiles').select('*').eq('id', session.user.id).single()
-      .then(({ data }) => {
-        if (data && data.active === false) { supabase.auth.signOut(); setProfile(null); return }
+      .then(({ data, error }) => {
+        // con sql/286 la base ya ni le contesta el perfil: responde 403 USUARIO DESACTIVADO
+        if (data?.active === false || error?.code === 'PT403' || error?.message === 'USUARIO DESACTIVADO') { supabase.auth.signOut(); setProfile(null); return }
         setProfile(data)
       })
   }, [session])
@@ -56,14 +57,38 @@ export function AuthProvider({ children }) {
   //                 y edita todo lo del trabajo diario.
   // En la base el operador vale como 'admin' (get_user_role); lo que distingue
   // al operador del superusuario se decide aquí, en el panel.
-  const role = profile?.role
+  //   MODO VENDEDOR (22 dic 2026): quien ya tiene usuario (gerencia, operadores, secretarias) vende
+  //                 con su misma cuenta. Mientras está prendido el panel se comporta como el de un
+  //                 vendedor; la base le sigue dejando ver todo, por eso las pantallas filtran con
+  //                 `soloFicha` (null = no hace falta, la RLS ya lo hace con el rol asesor).
+  const rolReal = profile?.role
+  const puedeModoVend = ['superuser', 'admin', 'operador', 'secretary'].includes(rolReal)
+  const [modoGuardado, setModoGuardado] = useState(() => { try { return localStorage.getItem('urbis.modoVendedor') } catch { return null } })
+  const modoVend = puedeModoVend && modoGuardado === profile?.id
+  const cambiarModoVend = prender => {
+    const v = prender ? profile?.id : null
+    try { v ? localStorage.setItem('urbis.modoVendedor', v) : localStorage.removeItem('urbis.modoVendedor') } catch { /* sin memoria */ }
+    setModoGuardado(v)
+  }
+  const role = modoVend ? 'asesor' : rolReal
+  // la ficha de vendedor de esta persona: undefined = cargando · null = no tiene
+  const [miFicha, setMiFicha] = useState(undefined)
+  useEffect(() => {
+    setMiFicha(undefined)
+    if (!profile?.id || role !== 'asesor') return
+    let vivo = true
+    supabase.rpc('mi_asesor_id').then(({ data, error }) => { if (vivo) setMiFicha(error ? null : (data || null)) })
+    return () => { vivo = false }
+  }, [profile?.id, role])
+  const soloFicha = modoVend ? (miFicha || '00000000-0000-0000-0000-000000000000') : null
   const esSuper = role === 'superuser'
   const esOperador = role === 'operador'
   const puedeCorregir = esSuper || esOperador
   const esJefe = role === 'admin' || puedeCorregir
+  const esJefeReal = ['admin', 'superuser', 'operador'].includes(rolReal)
 
   return (
-    <AuthContext.Provider value={{ session, profile, role, esSuper, esOperador, puedeCorregir, esJefe, loading, login, logout }}>
+    <AuthContext.Provider value={{ session, profile, role, esSuper, esOperador, puedeCorregir, esJefe, rolReal, esJefeReal, puedeModoVend, modoVend, cambiarModoVend, miFicha, soloFicha, loading, login, logout }}>
       {children}
       {/* minutos activos y, a los 30 min sin uso, bloqueo con PIN o cierre (sql/168, 170) */}
       <UsoActivo activo={!!profile?.id} nombre={profile?.full_name} email={profile?.email} />

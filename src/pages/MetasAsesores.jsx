@@ -29,7 +29,7 @@ function Barra({ hecho, meta }) {
 }
 
 export default function MetasAsesores() {
-  const { role } = useAuth()
+  const { role, soloFicha } = useAuth()
   const [mes, setMes] = useState(mesHoy())
   const [filas, setFilas] = useState(null)
   const [movs, setMovs] = useState([])
@@ -41,12 +41,12 @@ export default function MetasAsesores() {
     setErr('')
     const { data, error } = await supabase.rpc('avance_asesores', { p_mes: mes + '-01' })
     if (error) { setErr(error.message); setFilas([]); return }
-    setFilas(data || [])
+    setFilas((data || []).filter(f => !soloFicha || f.advisor_id === soloFicha))      // Modo vendedor: solo lo suyo
     const d2 = new Date(mes + '-01T12:00:00'); d2.setMonth(d2.getMonth() + 1)
     const { data: m } = await supabase.from('asesor_movimientos').select('*').gte('fecha', mes + '-01').lt('fecha', d2.toISOString().slice(0, 10)).order('fecha', { ascending: false })
-    setMovs(m || [])
+    setMovs((m || []).filter(x => !soloFicha || x.advisor_id === soloFicha))
   }
-  useEffect(() => { cargar() }, [mes])
+  useEffect(() => { cargar() }, [mes, soloFicha])   // eslint-disable-line
 
   async function editarMeta(f) {
     const d = await pedirDatos({

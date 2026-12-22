@@ -59,7 +59,8 @@ export function gruposPorEmpresa(projects) {
 }
 
 export function ProjectProvider({ children }) {
-  const { profile, role, esJefe } = useAuth()
+  // el rol REAL: prender el Modo vendedor no cambia los proyectos de la persona
+  const { profile, rolReal: role, esJefeReal: esJefe } = useAuth()
   const [projects, setProjects] = useState([])
   // el CONSORCIO GENERAL va aparte, nunca dentro de projects (lib/consorcio): undefined =
   // todavía cargando · null = este usuario no lo ve · { id, name } = lo ve en Gastos

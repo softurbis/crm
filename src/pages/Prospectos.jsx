@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
@@ -68,7 +68,8 @@ function alerta(l, hoy) {
 }
 
 export default function Prospectos() {
-  const { role, profile, esJefe } = useAuth()
+  const { role, profile, esJefe, soloFicha } = useAuth()
+  const pedido = useLocation().state          // desde el inicio del vendedor: { nuevo } o { abrir: id }
   const { projects } = useProject()
   const irA = useNavigate()
   const celular = useEsCelular()
@@ -95,6 +96,12 @@ export default function Prospectos() {
   const [abierto, setAbierto] = useState(null)         // id del prospecto con la ficha abierta
   const [nuevo, setNuevo] = useState(null)
   const [ocupado, setOcupado] = useState(false)
+  useEffect(() => {
+    if (!pedido) return
+    if (pedido.abrir) setAbierto(pedido.abrir)
+    if (pedido.nuevo) setNuevo({ source: 'referido', project_id: projects.length === 1 ? projects[0].id : '' })
+    irA('/prospectos', { replace: true, state: null })      // al volver atrás o recargar no se abre otra vez
+  }, [pedido])   // eslint-disable-line
 
   // el texto se busca medio segundo después de dejar de escribir
   useEffect(() => { const t = setTimeout(() => setBuscar(texto.trim()), 400); return () => clearTimeout(t) }, [texto])
@@ -102,6 +109,7 @@ export default function Prospectos() {
   // los filtros de la pantalla (los usan la lista y el Excel)
   const filtrar = useCallback(q => {
     q = q.or('is_test.is.null,is_test.eq.false')
+    if (soloFicha) q = q.eq('assigned_to', soloFicha)      // Modo vendedor: solo los suyos
     if (fEstado === 'abiertos') q = q.in('status', ABIERTOS)
     else if (fEstado === 'toca') q = q.in('status', ABIERTOS).lte('next_action_date', hoy)
     else if (fEstado === 'filtrar') q = q.in('status', ABIERTOS).is('filtrado_at', null).is('assigned_to', null)   // C2
@@ -119,7 +127,7 @@ export default function Prospectos() {
       else if (limpio) q = q.ilike('full_name', '%' + limpio + '%')
     }
     return q
-  }, [fEstado, fProy, fVend, fTemp, buscar, hoy])
+  }, [fEstado, fProy, fVend, fTemp, buscar, hoy, soloFicha])
 
   const cargar = useCallback(async () => {
     let q = filtrar(supabase.from('leads').select(COLS, { count: 'exact' }))
@@ -134,7 +142,9 @@ export default function Prospectos() {
 
   const cargarResumen = useCallback(async () => {
     if (!esVendedor) return
-    const { data } = await supabase.from('leads').select('status, next_action_date').or('is_test.is.null,is_test.eq.false').limit(1000)
+    let q = supabase.from('leads').select('status, next_action_date').or('is_test.is.null,is_test.eq.false')
+    if (soloFicha) q = q.eq('assigned_to', soloFicha)
+    const { data } = await q.limit(1000)
     if (!data) return
     const r = { abiertos: 0, toca: 0, sin: 0 }
     for (const l of data) {
@@ -146,7 +156,7 @@ export default function Prospectos() {
       }
     }
     setResumen(r)
-  }, [esVendedor, hoy])
+  }, [esVendedor, hoy, soloFicha])
 
   const cargarTablero = useCallback(() => {
     if (esVendedor || !role) return
@@ -400,6 +410,7 @@ export default function Prospectos() {
 // REGISTRAR UN PROSPECTO: la base avisa si el número ya está en el sistema
 // ---------------------------------------------------------------------------
 function Nuevo({ datos, projects, vendedores, esVendedor, onCerrar, onListo }) {
+  const { soloFicha, miFicha } = useAuth()
   const [f, setF] = useState(datos)
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -407,10 +418,11 @@ function Nuevo({ datos, projects, vendedores, esVendedor, onCerrar, onListo }) {
 
   async function guardar(e) {
     e.preventDefault()
+    if (soloFicha && !miFicha) { setAviso('Tu usuario todavía no está unido a una ficha de vendedor. Pídeselo al superusuario.'); return }
     setAviso(''); setOcupado(true)
     const { data, error } = await supabase.rpc('prospecto_crear', {
       p_nombre: f.nombre || '', p_phone: f.phone || '', p_phone2: f.phone2 || null, p_project: f.project_id || null,
-      p_source: f.source || 'otro', p_interes: f.interes || null, p_nota: f.nota || null, p_vendedor: f.vendedor || null,
+      p_source: f.source || 'otro', p_interes: f.interes || null, p_nota: f.nota || null, p_vendedor: soloFicha ? miFicha : f.vendedor || null,
     })
     setOcupado(false)
     if (error) { setAviso(falta190(error) && !/dígitos|nombre|proyecto|vendedor/i.test(error.message) ? FALTA : error.message); return }

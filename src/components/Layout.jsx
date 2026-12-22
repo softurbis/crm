@@ -164,6 +164,8 @@ const MENU_FACTURACION = { to: '/facturacion', end: true, label: 'Boletas y fact
 const MENU_FACT_GASTOS = { to: '/facturacion/gastos', label: 'Gastos', icon: '💸', color: '#e0b23f' }
 const MENU_FACT_CARTAS = { to: '/facturacion/cartas', label: 'Cartas de cobranza', icon: '📨', color: '#e0b23f' }
 const MENU_FACT_DEUDORES = { to: '/facturacion/deudores', label: 'Lotes con deuda', icon: '⏰', color: '#e05252' }
+// el inicio del VENDEDOR (22 dic): solo sale en su menú
+const MENU_INICIO_VEND = { to: '/inicio-vendedor', label: 'Inicio', icon: '🏡', color: '#9ccb86' }
 // Los grupos, en orden. Un grupo con un solo ítem visible se muestra como ítem suelto.
 const COLOR_TOTAL = '#9aa896'   // el gris de "todos los proyectos", el mismo del selector de las pantallas
 // las secciones de la barra (26 nov), en orden; lo que no está aquí va a "Más herramientas"
@@ -187,7 +189,7 @@ const inicialProy = n => (String(n || '').replace(/^(las|los|el|la)\s+/i, '').tr
 export const PANELS = MENU.filter(m => !m.admin && !m.corrige && !m.cobranza && !m.permiso && !m.siempre && !m.fact && m.to !== '/').map(m => ({ to: m.to, label: m.label, icon: m.icon }))
 
 export default function Layout() {
-  const { profile, role, esSuper, puedeCorregir, esJefe, logout } = useAuth()
+  const { profile, role, esSuper, puedeCorregir, esJefe, puedeModoVend, modoVend, cambiarModoVend, soloFicha, logout } = useAuth()
   const { projects, pid, pidOp, select, esTotal, empresaSel, consorcio, irAGastos } = useProject()
   const [open, setOpen] = useState(false)
   const [eligiendoProy, setEligiendoProy] = useState(false)   // la lista de proyectos, desplegada
@@ -387,7 +389,8 @@ export default function Layout() {
   useEffect(() => {
     if (!profile?.id || role !== 'asesor') return
     let vivo = true
-    const contar = () => supabase.from('leads').select('id', { count: 'exact', head: true })
+    const mios = q => soloFicha ? q.eq('assigned_to', soloFicha) : q      // Modo vendedor: la base no lo recorta
+    const contar = () => mios(supabase.from('leads').select('id', { count: 'exact', head: true }))
       .in('status', ['nuevo', 'contactado', 'interesado', 'visita_agendada', 'negociacion'])
       .lte('next_action_date', new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }))
       .then(({ count, error }) => { if (vivo && !error) setPendProsp(count || 0) })
@@ -397,7 +400,7 @@ export default function Layout() {
     document.addEventListener('visibilitychange', alVolver)
     window.addEventListener('urbis-prospectos', contar)
     return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('urbis-prospectos', contar) }
-  }, [role, profile?.id])
+  }, [role, profile?.id, soloFicha])
 
   // libro de reclamaciones (sql/230): cuántas hojas esperan respuesta. Solo admin y superusuario
   // (la tabla no le deja leer a nadie más). Sin sql/230 la tabla no existe y no se ve nada.
@@ -501,7 +504,7 @@ export default function Layout() {
           {/* el VENDEDOR (rol asesor) solo ve sus prospectos, sus chats de WhatsApp y el panel
               de precios y cuotas (sin datos de clientes), nada más del CRM */}
           {role === 'asesor'
-            ? ['/prospectos', '/whatsapp', '/vendedor', '/metas-asesores'].map(to => MENU.find(m => m.to === to)).filter(Boolean)
+            ? [MENU_INICIO_VEND, ...['/prospectos', '/whatsapp', '/vendedor', '/metas-asesores'].map(to => MENU.find(m => m.to === to)).filter(Boolean)]
                 .map(m => Item(m.to === '/prospectos' ? { ...m, label: 'Mis prospectos', badge: pendProsp } : m.to === '/metas-asesores' ? { ...m, label: 'Mi meta del mes' } : m))
             : esFacturacion ? <>{Item({ ...MENU_FACTURACION, badge: pendFact })}{Item({ ...MENU_FACT_GASTOS, badge: pendGastos })}{Item({ ...MENU_FACT_CARTAS, badge: pendCartas })}{Item(MENU_FACT_DEUDORES)}</>
             : (<>
@@ -656,6 +659,14 @@ export default function Layout() {
               <p className="muted" style={{ margin: 0, fontSize: 10, opacity: .75 }}>{role === 'superuser' ? 'SUPERUSUARIO' : role === 'operador' ? 'OPERADOR' : role === 'socio' ? 'SOCIO' : role === 'manager' ? 'GERENCIA (solo ver)' : role === 'admin' ? 'ADMINISTRADOR' : role === 'facturacion' ? 'SECRETARIA SOCIA' : role === 'asesor' ? 'VENDEDOR' : 'SECRETARIA'}</p>
             </div>
           </div>
+          {/* vender con la misma cuenta: el panel pasa a ser el de un vendedor, y vuelve */}
+          {puedeModoVend && (
+            <button type="button" className={'modo-vend' + (modoVend ? ' on' : '')}
+              data-ayuda={modoVend ? 'Vuelve a tu panel de siempre.' : 'Cambia al panel del vendedor con tu misma cuenta: tu inicio, tus prospectos, tus chats y tu meta. Vuelves cuando quieras.'}
+              onClick={() => { cambiarModoVend(!modoVend); setOpen(false); irA(modoVend ? '/' : '/inicio-vendedor') }}>
+              {modoVend ? '← Volver a mi panel' : '🎯 Modo vendedor'}
+            </button>
+          )}
           <div style={{ display: 'flex', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
             {/* sin correo de recuperación (el servidor no puede enviarlo): cada
                 quien cambia aquí la contraseña que le dictaron */}
@@ -702,7 +713,7 @@ export default function Layout() {
             al sistema, tarjetas con el total por firmar y por pagar; cada una lleva a
             Gastos del proyecto, ya elegido. En las demás pantallas, la franja corta. En
             Gastos no va: ahí está "Te toca" con sus botones. */}
-        {(porFirmar.length > 0 || porPagar.length > 0) && !pathname.startsWith('/gastos') && (
+        {role !== 'asesor' && (porFirmar.length > 0 || porPagar.length > 0) && !pathname.startsWith('/gastos') && (
           ['/', '/hoy', '/dashboard'].includes(pathname)
             ? <TarjetasPendientes porFirmar={porFirmar} porPagar={porPagar} esSocia={role === 'socio'}
                 onIr={verGastosDe} />

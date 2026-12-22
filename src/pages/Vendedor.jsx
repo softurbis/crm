@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useProject, ProjectPicker } from '../context/ProjectContext'
 import { LBL } from '../lib/lotes'
 import PlanoReal from '../components/PlanoReal'
+import { nombreLote, frenteA, textoWhatsApp } from '../lib/cotizacion'
 import { tienePlano, categoriasDe, categoriaDe, cotizar, soles, textoCuotasVenta } from '../lib/plano'
 
 // PANEL DEL VENDEDOR (5 nov 2026, pedido del dueño): ver de un vistazo la inicial y la
@@ -15,32 +16,6 @@ import { tienePlano, categoriasDe, categoriaDe, cotizar, soles, textoCuotasVenta
 // contrato que después arma el sistema: "47 cuotas de S/ 458 y la cuota 48 de S/ 412.52".
 const PLAZOS = [12, 24, 36, 48, 60, 72]
 const LIBRE = ['disponible']
-const nombreLote = l => l.mz + '-' + l.lt
-const frenteA = t => String(t || '').replace(/^(LA|EL)\s+/i, '')
-// La oficina de la cotización es SIEMPRE la de Leguía (pedido del dueño, 5 nov 2026), la
-// misma que da el agente de ventas (agente/ventas_ia.js): no la office_address del proyecto,
-// que puede tener una dirección vieja.
-const OFICINA = 'Jr. Augusto B. Leguía 482 - Callería (referencia: por el colegio bautista)'
-const OFICINA_MAPA = 'https://maps.app.goo.gl/3nyCne6oFdQ3sGE86'
-
-function textoWhatsApp(proy, l, q, cfg) {
-  const med = l.medidas || {}
-  const lineas = [
-    '*' + proy.name + '*',
-    'Lote ' + nombreLote(l) + ' (Mz ' + l.mz + ' Lt ' + l.lt + ')',
-    'Área: ' + Number(l.area_m2).toFixed(2) + ' m²' + (med.frente && med.fondo ? ' (' + med.frente.replace(' ml', '') + ' × ' + (med.derecha || med.fondo).replace(' ml', '') + ' m)' : '') + (l.frente ? ' · frente a ' + frenteA(l.frente) : ''),
-    '',
-    'Precio: ' + soles(q.precio),
-    'Inicial: ' + soles(q.inicial),
-    q.n ? q.n + ' meses sin intereses: ' + textoCuotasVenta(q) : '',
-    q.n ? '(más o menos ' + soles(q.semanal) + ' por semana o ' + soles(q.diaria) + ' por día)' : '',
-    q.contado ? 'Al contado: ' + soles(q.contado) + ' (' + q.dto + '% de descuento pagando todo de una vez)' : '',
-    Number(cfg.separacion) > 0 ? 'Separa tu lote con ' + soles(cfg.separacion) + '.' : '',
-    'Oficina: ' + OFICINA,
-    'Cómo llegar: ' + OFICINA_MAPA,
-  ]
-  return lineas.filter((x, i) => x !== '' || i === 3).join('\n')
-}
 
 export default function Vendedor() {
   const { role } = useAuth()

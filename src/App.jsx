@@ -54,6 +54,7 @@ const ReporteSemanal = lazy(() => import('./pages/ReporteSemanal'))
 const Precios = lazy(() => import('./pages/Precios'))
 const ListaPrecios = lazy(() => import('./pages/ListaPrecios'))
 const EntrarVendedor = lazy(() => import('./pages/EntrarVendedor'))
+const InicioVendedor = lazy(() => import('./pages/InicioVendedor'))
 const RegistroVendedor = lazy(() => import('./pages/RegistroVendedor'))
 const EquipoVentas = lazy(() => import('./pages/EquipoVentas'))
 const Publico = lazy(() => import('./pages/Publico'))
@@ -70,12 +71,12 @@ function Protected({ children }) {
   return children
 }
 
-// el VENDEDOR (rol asesor) entra directo a sus prospectos (sql/190; no ve el Dashboard) y la
+// el VENDEDOR (rol asesor o Modo vendedor) entra a su inicio (22 dic; no ve el Dashboard) y la
 // SECRETARIA a "Hoy": el buscador y lo urgente del dia (decision del 24 sep).
 // Ella llega al Dashboard por /dashboard, desde el menu.
 function Home() {
   const { role } = useAuth()
-  if (role === 'asesor') return <Navigate to="/prospectos" replace />
+  if (role === 'asesor') return <Navigate to="/inicio-vendedor" replace />
   if (role === 'secretary') return <Navigate to="/hoy" replace />
   // la secretaria de la otra empresa: solo sube boletas y facturas (sql/134)
   if (role === 'facturacion') return <Navigate to="/facturacion" replace />
@@ -158,6 +159,8 @@ export default function App() {
           {/* precios, iniciales y cuotas de cada lote para cotizar (sql/181): también el asesor */}
           <Route path="vendedor" element={<Vendedor />} />
           {/* seguimiento de leads: el vendedor ve solo los suyos, el equipo todos (sql/190) */}
+          {/* el inicio del vendedor: su meta, a quién llamar y qué lotes ofrecer (22 dic) */}
+          <Route path="inicio-vendedor" element={<Vedada para={a => a.role !== 'asesor'}><InicioVendedor /></Vedada>} />
           <Route path="prospectos" element={<Vedada para={a => ['socio', 'facturacion'].includes(a.role)}><Prospectos /></Vedada>} />
           <Route path="lista-espera" element={<Vedada para={a => ['socio', 'facturacion', 'asesor'].includes(a.role)}><ListaEspera /></Vedada>} />
           <Route path="instituciones" element={<Vedada para={a => !['superuser', 'admin', 'operador', 'secretary', 'manager'].includes(a.role)}><Instituciones /></Vedada>} />

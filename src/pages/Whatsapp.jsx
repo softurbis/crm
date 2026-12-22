@@ -195,7 +195,9 @@ function ReplyBox({ conv, userId, onSent, quicks = [], vars = {}, esAdmin, onQui
 }
 
 export default function Whatsapp() {
-  const { role, profile, esOperador } = useAuth()
+  const { role, profile, esOperador, modoVend } = useAuth()
+  // Modo vendedor: solo los chats asignados a esta persona, como los ve un vendedor
+  const soloMios = q => modoVend ? q.eq('assigned_to', profile.id) : q
   const esAdminW = ['admin', 'superuser'].includes(role)      // gestiona bot, números y cerebros
   // El OPERADOR trabaja la BANDEJA como jefe (cambia el proyecto del chat, lo asigna,
   // arma etiquetas y respuestas rápidas) pero NO configura: interruptores del bot,
@@ -233,6 +235,7 @@ export default function Whatsapp() {
   const cobRef = useRef([])
   const abrirDeUrl = useRef(new URLSearchParams(window.location.search).get('chat') || '')
   const cargarCob = async () => {
+    if (modoVend) { setCobChats([]); cobRef.current = []; return }
     const { data, error } = await supabase.rpc('wa_chats_cobranza', { p_limit: 400 })
     if (error) return                      // sin sql/165, o sin permiso de cobranza: la bandeja sigue con los del bot
     const lista = (data || []).map(c => ({
@@ -249,6 +252,7 @@ export default function Whatsapp() {
     if (abrirDeUrl.current) { const c = lista.find(x => x.id === abrirDeUrl.current); if (c) { abrirDeUrl.current = ''; setSel(c) } }
   }
   const notificarEntranteCob = m => {
+    if (modoVend) return
     const abierto = selRef.current?.cob && selRef.current.cob_id === m.chat_id && document.hasFocus()
     if (abierto) return
     beep()
@@ -287,7 +291,7 @@ export default function Whatsapp() {
   const [filtroAsig, setFiltroAsig] = useState('')            // '' = todos los asesores
   const cargarConteo = async () => {
     // query aparte (la bandeja corta en 300): cuenta TODO lo visible para este usuario
-    const { data } = await supabase.from('whatsapp_conversations').select('etiquetas, project_id, assigned_to').limit(5000)
+    const { data } = await soloMios(supabase.from('whatsapp_conversations').select('etiquetas, project_id, assigned_to')).limit(5000)
     setConteoRaw(data || [])
   }
   // (un chat con varias etiquetas cuenta en cada una; sin etiquetas cuenta en "SIN ETIQUETA")
@@ -320,6 +324,7 @@ export default function Whatsapp() {
     } catch {}
   }
   const notificarEntrante = (msg, conv) => {
+    if (modoVend && !conv) return
     const abierto = selRef.current && msg.conversation_id === selRef.current.id && document.hasFocus()
     if (abierto) { marcarLeido(selRef.current); return }
     if (msg.conversation_id) { const o = { ...noLeidosRef.current }; o[msg.conversation_id] = (o[msg.conversation_id] || 0) + 1; persistNoLeidos(o) }
@@ -731,8 +736,7 @@ export default function Whatsapp() {
   // solo las columnas que el panel usa (no `*`): baja el EGRESS de cada refresco
   const CONV_COLS = 'id, phone, wa_jid, last_message_at, flow_state, modo, tag, etiquetas, ultimo_entrante_at, project_id, assigned_to, session_id, humano_desde, lead_id, client_id, is_test, leads(full_name, status), clients(full_name), projects(name, color)'
   const cargarConvs = async () => {
-    const { data } = await supabase.from('whatsapp_conversations')
-      .select(CONV_COLS)
+    const { data } = await soloMios(supabase.from('whatsapp_conversations').select(CONV_COLS))
       .order('last_message_at', { ascending: false, nullsFirst: false }).limit(300)
     setConvs(data || []); convsRef.current = data || []
   }
@@ -928,13 +932,13 @@ export default function Whatsapp() {
     const dig = q.replace(/\D/g, '')
     const cols = '*, leads(full_name, status), clients(full_name), projects(name, color)'
     const reqs = []
-    if (dig.length >= 3) reqs.push(supabase.from('whatsapp_conversations').select(cols).ilike('phone', '%' + dig + '%').limit(30))
+    if (dig.length >= 3) reqs.push(soloMios(supabase.from('whatsapp_conversations').select(cols)).ilike('phone', '%' + dig + '%').limit(30))
     const [lead, cli] = await Promise.all([
       supabase.from('leads').select('phone').ilike('full_name', '%' + q + '%').limit(30),
       supabase.from('clients').select('phone').ilike('full_name', '%' + q + '%').limit(30),
     ])
     const p9 = [...(lead.data || []), ...(cli.data || [])].map(x => String(x.phone || '').replace(/\D/g, '').slice(-9)).filter(p => p.length >= 6)
-    if (p9.length) reqs.push(supabase.from('whatsapp_conversations').select(cols).or([...new Set(p9)].map(p => `phone.ilike.%${p}%`).join(',')).limit(30))
+    if (p9.length) reqs.push(soloMios(supabase.from('whatsapp_conversations').select(cols)).or([...new Set(p9)].map(p => `phone.ilike.%${p}%`).join(',')).limit(30))
     const res = await Promise.all(reqs)
     const enLista = new Set(lista.map(c => c.id))
     const seen = new Set(), extra = []
