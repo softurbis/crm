@@ -1,0 +1,38 @@
+/* La alerta "Conecta tu Telegram" del vendedor (components/AlertaTelegram.jsx).
+   Ámbar = falta hacer algo; verde = quedó conectado. Igual en tema claro y oscuro. */
+.tg-alerta { background: #ffe9b0; color: #2b2100; border-radius: 18px; padding: 14px 16px; margin-bottom: 18px; }
+.iv > .tg-alerta { margin-bottom: 0; }
+.tg-alerta.ok { background: #cdeed6; color: #0c3319; }
+.tg-alerta, .tg-alerta * { text-transform: none !important; letter-spacing: normal; }
+.tg-cab { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.tg-avion { width: 42px; height: 42px; }
+.tg-alerta h2 { color: inherit !important; font-size: 1.12rem; line-height: 1.2; margin: 0 0 2px; }
+.tg-alerta p { margin: 0; line-height: 1.4; font-size: .95rem; color: inherit; }
+.tg-alerta .tg-b { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; border: 1.5px solid currentColor; border-radius: 12px; background: transparent; color: inherit; font: 600 1rem 'Inter', sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.tg-alerta .tg-b.p { background: #17607f; border-color: #17607f; color: #fff; }
+.tg-alerta .tg-b:disabled { opacity: .6; cursor: default; }
+.tg-alerta :is(a, button, summary, input):focus-visible { outline: 3px solid #17607f; outline-offset: 2px; }
+.tg-alerta a:not(.tg-b), .tg-link { color: #0f4c66; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.tg-alerta .tg-link { background: none; border: 0; padding: 8px 0; font-size: .95rem; cursor: pointer; }
+.tg-pasos { list-style: none; counter-reset: paso; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+.tg-pasos li { counter-increment: paso; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; row-gap: 3px; }
+.tg-pasos li::before { content: counter(paso); grid-row: 1 / span 3; width: 34px; height: 34px; border-radius: 50%; background: #2b2100; color: #ffe9b0; display: grid; place-items: center; font-weight: 700; }
+.tg-pasos b { font-size: 1.02rem; line-height: 1.35; } .tg-pasos span { grid-column: 2; line-height: 1.45; font-size: .95rem; }
+.tg-pasos .tg-b { grid-column: 2; justify-self: start; margin-top: 8px; }
+.tg-alerta .tg-espera { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(43,33,0,.2); font-weight: 600; }
+.tg-espera i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #17607f; animation: tg-late 1.4s ease-in-out infinite; }
+@keyframes tg-late { 50% { opacity: .25; } }
+.tg-otro summary { cursor: pointer; font-weight: 600; padding: 12px 0; } .tg-otro p { margin-bottom: 8px; }
+.tg-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.tg-otro code { background: #fff8e3; color: #2b2100; border-radius: 10px; padding: 12px 14px; font-size: 1rem; }
+.tg-cel { margin-top: 14px; display: grid; gap: 12px; } .tg-cel label { display: grid; gap: 6px; font-weight: 600; font-size: 1rem; color: inherit; }
+.tg-alerta .tg-cel input { background: #fffdf6 !important; color: #2b2100 !important; border: 1.5px solid #8a6d1c; border-radius: 12px; min-height: 50px; padding: 0 14px; font-size: 1.1rem; width: 100%; max-width: 320px; }
+.tg-alerta .tg-cel input::placeholder { color: #7a6a3d; }
+.tg-alerta .tg-error { color: #9c1f10; font-weight: 600; }
+@media (max-width: 560px) {
+  .tg-cab { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; } .tg-avion { width: 36px; height: 36px; align-self: start; }
+  .tg-cab .tg-b { grid-column: 1 / -1; }
+  .tg-pasos .tg-b { justify-self: stretch; } .tg-cel input { max-width: none; } .tg-cel .tg-b { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .tg-espera i { animation: none; } }
+@media print { .tg-alerta { display: none !important; } }

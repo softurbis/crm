@@ -5446,7 +5446,12 @@ async function manejarTelegram(chatId, texto, info) {
 
   // 1 dic 2026: el vendedor (rol asesor) ve solo lo suyo, también aquí. Sin este candado podía pedir
   // "cliente X" (DNI y saldo) o "llamadas" (celulares de los prospectos de todos).
-  if (!esGerencia && await esSoloVendedor(phone)) {
+  const soloAvisos = esGerencia ? false : await esSoloAvisos(phone)
+  if (soloAvisos === 'facturacion') {      // 22 dic 2026: ve solo los proyectos de su socia, y aquí no se filtra por proyecto
+    await TG.tgEnviar(chatId, '🔔 Por aquí te llegan tus avisos.\n\nTus lotes, pagos y comprobantes están en el panel: ' + (process.env.PANEL_URL || 'https://panel.urbisgroupinmobiliaria.com') + '\n\n🔌 */desvincular* para dejar de recibir avisos aquí.')
+    return
+  }
+  if (soloAvisos === 'asesor') {
     await TG.tgEnviar(chatId, '🏷️ Por aquí te llegan tus avisos: prospectos asignados, recordatorios y tu saludo de la mañana.\n\nTus prospectos, los lotes con su precio y tu meta están en ' + (process.env.PANEL_URL || 'https://panel.urbisgroupinmobiliaria.com') + '/vendedores\n\n🔌 */desvincular* para dejar de recibir avisos aquí.')
     return
   }
@@ -5506,14 +5511,16 @@ async function manejarTelegram(chatId, texto, info) {
   await manejarSecretaria(phone, phone, t).catch(e => log('TG sec:', String(e.message || e)))
 }
 
-// ¿este número es SOLO de un vendedor? (usuario con rol asesor y sin ficha en Tareas del equipo)
-async function esSoloVendedor(phone) {
+// ¿este número es SOLO de un vendedor o de la secretaria de la socia? (sin ficha en Tareas del
+// equipo) → su rol: por Telegram recibe avisos, pero no consulta. false = consulta normal.
+async function esSoloAvisos(phone) {
   if (await fichaPorTelefono(phone)) return false
   const p9 = soloDig(phone).slice(-9)
   if (p9.length < 9) return false
   const { data } = await supabase.from('profiles').select('role, phone, firma_phone, active').or(`phone.ilike.*${p9}*,firma_phone.ilike.*${p9}*`).limit(10)
   const act = (data || []).filter(x => x.active !== false)
-  return act.length > 0 && act.every(x => x.role === 'asesor')
+  if (!act.length || !act.every(x => x.role === 'asesor' || x.role === 'facturacion')) return false
+  return act.some(x => x.role === 'facturacion') ? 'facturacion' : 'asesor'
 }
 
 // GRUPOS (28 nov 2026): en un grupo el bot solo atiende /grupo y los avisos de servicio.

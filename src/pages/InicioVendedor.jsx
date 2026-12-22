@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
 import { categoriaDe, categoriasDe, cotizar } from '../lib/plano'
 import { nombreLote, textoWhatsApp } from '../lib/cotizacion'
+import AlertaTelegram from '../components/AlertaTelegram'
 import EscenaVendedor from '../components/EscenaVendedor'
 import '../styles/inicio-vendedor.css'
 
@@ -149,6 +150,7 @@ export default function InicioVendedor() {
         </div>
       </section>
 
+      <AlertaTelegram />
       {miFicha === null && <p className="iv-nota">Tu usuario todavía no está unido a tu ficha de vendedor. Pídeselo al superusuario para ver tus prospectos y tus ventas.</p>}
       {error && <p className="error">{error}</p>}
 

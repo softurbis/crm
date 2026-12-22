@@ -11,6 +11,7 @@ import InstalarApp from './InstalarApp'
 import Preferencias from './Preferencias'
 import DescargarApp from './DescargarApp'
 import BarraVendedor from './BarraVendedor'
+import AlertaTelegram from './AlertaTelegram'
 import SubidasEnCurso from './SubidasEnCurso'
 import { SiluetaPagina } from './Silueta'
 import Atajos from './Atajos'
@@ -738,6 +739,9 @@ export default function Layout() {
                 )}
               </>
         )}
+        {/* sin Telegram no llegan los avisos: se queda en todas las pantallas hasta conectarlo (sql/291).
+            En el inicio del vendedor va dentro, bajo la portada; en los chats no cabe. */}
+        {pathname !== '/inicio-vendedor' && !pathname.startsWith('/whatsapp') && <AlertaTelegram />}
         {/* cada pantalla se baja al abrirla (App.jsx): mientras llega, el menu queda quieto */}
         <Suspense fallback={<SiluetaPagina />}>
           <Outlet />
