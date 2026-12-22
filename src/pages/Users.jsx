@@ -2,18 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { subirRuta } from '../lib/archivos'
 import { useMsg, faceOn, faceImg, setFaceOn, setFaceImg, savedFx } from '../lib/saveFx'
-import { createClient } from '@supabase/supabase-js'
+import { altaUsuario } from '../lib/altaUsuario'
 import { useAuth } from '../context/AuthContext'
 import { avisar, confirmar, pedir } from '../lib/dialogos'
 import { PANELS } from '../components/Layout'
 import Avatar from '../components/Avatar'
 import FirmaPad from '../components/FirmaPad'
 import CampoDni, { dniValido } from '../components/CampoDni'
-
-const signupClient = createClient(
-  import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY,
-  { auth: { persistSession: false, autoRefreshToken: false } }
-)
 
 // Recorta la imagen a un cuadrado y la reduce a `max`px de lado, devolviéndola
 // como dataURL JPEG. Así la "cara loca" pesa ~20-30 KB y entra holgada en
@@ -201,10 +196,7 @@ export default function Users() {
     if (!dniValido(dni)) { setMsg({ ok: false, t: 'FALTA EL DNI: todo usuario nuevo se registra con su DNI (8 dígitos).' }); return }
     setBusy(true); setMsg(null)
     try {
-      const { data, error } = await signupClient.auth.signUp({
-        email: nu.email, password: nu.pass,
-        options: { data: { full_name: (nu.name || '').toUpperCase(), dni } },
-      })
+      const { data, error } = await altaUsuario({ correo: nu.email, clave: nu.pass, nombre: (nu.name || '').toUpperCase(), dni, rol: nu.role })
       if (error && /database error saving new user/i.test(error.message)) {
         throw new Error('LA BASE NO CREÓ LA CUENTA: revisa el DNI (8 dígitos).')
       }

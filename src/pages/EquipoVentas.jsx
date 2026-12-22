@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
 import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
+import { altaUsuario } from '../lib/altaUsuario'
 import { useAuth } from '../context/AuthContext'
 import { useMsg } from '../lib/saveFx'
 import { confirmar, pedir } from '../lib/dialogos'
@@ -14,10 +14,6 @@ import RegistrosVendedor from '../components/RegistrosVendedor'
 // cuatro en Usuarios (correo y contraseña, rol, enlazar la ficha, celular de avisos).
 // El vendedor entra por /vendedores con su celular y su clave (lib/celular.js). No hay SQL
 // nuevo: usa lo de sql/190 (vendedor_enlazar) y sql/83 (cambiar_password). Solo el superusuario.
-const signupClient = createClient(
-  import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY,
-  { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'urbis-alta-vendedor' } }
-)
 const claveNueva = () => 'Urbis' + Math.floor(1000 + Math.random() * 9000)
 const DIRECCION = () => window.location.origin + import.meta.env.BASE_URL + 'vendedores'
 const VACIO = { nombre: '', dni: '', cel: '', clave: '', proys: [] }
@@ -76,9 +72,7 @@ export default function EquipoVentas() {
     setBusy(true); setMsg(null)
     try {
       // 1. la cuenta: su celular es su usuario
-      const { data, error } = await signupClient.auth.signUp({
-        email: correoDeCelular(cel), password: clave, options: { data: { full_name: nombre, dni } },
-      })
+      const { data, error } = await altaUsuario({ correo: correoDeCelular(cel), clave, nombre, dni, rol: 'asesor' })
       if (error && /database error saving new user/i.test(error.message)) {
         throw new Error('LA BASE NO CREÓ LA CUENTA: revisa el DNI (8 dígitos).')
       }
@@ -195,7 +189,7 @@ export default function EquipoVentas() {
         Cada vendedor entra desde su celular en <b>{DIRECCION().replace(/^https?:\/\//, '')}</b> con su número y su clave, y ve solo sus prospectos, sus chats y el plano con precios.
       </p>
       {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
-      <RegistrosVendedor projects={projects} signupClient={signupClient} setMsg={setMsg} alDecidir={load} />
+      <RegistrosVendedor projects={projects} setMsg={setMsg} alDecidir={load} />
 
       {entrega && (
         <div className="glass" style={{ padding: 16, marginBottom: 14, borderLeft: '4px solid #6fdd9b' }}>

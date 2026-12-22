@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { altaUsuario } from '../lib/altaUsuario'
 import { pedir } from '../lib/dialogos'
 import { correoDeCelular } from '../lib/celular'
 import { URL_REGISTRO, imprimirCartel } from '../lib/qrRegistro'
@@ -15,7 +16,7 @@ const conEspacios = c => String(c || '').replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2
 const claveAlAzar = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('')
 const cuando = iso => new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Lima' })
 
-export default function RegistrosVendedor({ projects, signupClient, setMsg, alDecidir }) {
+export default function RegistrosVendedor({ projects, setMsg, alDecidir }) {
   const [d, setD] = useState({ solicitudes: [], fichas: [] })
   const [falta, setFalta] = useState(false)
   const [busy, setBusy] = useState(null)
@@ -46,7 +47,7 @@ export default function RegistrosVendedor({ projects, signupClient, setMsg, alDe
     const e = de(s)
     setBusy(s.id); setMsg(null); setListo(null)
     try {
-      const { error } = await signupClient.auth.signUp({ email: correoDeCelular(s.celular), password: claveAlAzar(), options: { data: { full_name: s.nombre_dni || s.nombre, dni: s.dni } } })
+      const { error } = await altaUsuario({ correo: correoDeCelular(s.celular), clave: claveAlAzar(), nombre: s.nombre_dni || s.nombre, dni: s.dni, rol: 'asesor' })
       // "ya registrada" puede ser un intento anterior que se cortó: la base decide si sirve
       if (error && !/already/i.test(error.message)) throw error
       const r = await supabase.rpc('vendedor_aprobar', { p_id: s.id, p_ficha: e.ficha === 'nueva' ? null : e.ficha, p_proyectos: e.proys })
