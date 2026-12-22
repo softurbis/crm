@@ -1712,7 +1712,7 @@ const GRUPOS_TG = { gerencia: 'GERENCIA', administracion: 'ADMINISTRACIÓN', con
 const QUE_RECIBE = {
   gerencia: 'el día del equipo (7:30), el cierre de las 18:00 con lo comercial, el resumen del día (23:30), el reporte semanal (domingo 20:00), las subidas de precio aplicadas y cada reclamo nuevo del Libro de Reclamaciones.',
   administracion: 'la agenda del equipo a las 7:30: tareas, visitas y llamadas del día.',
-  contenido: 'cada historia y post para publicar: la lista de mañana a las 20:00 y cada pieza 1 hora antes de su hora, con su foto, el original y el botón «✅ Ya la publiqué».',
+  contenido: 'cada historia y post para publicar: la lista de mañana a las 20:00 y cada pieza 1 hora antes de su hora, en dos mensajes: la foto con el texto del estado y el original con sus datos y el botón «✅ Ya la publiqué».',
 }
 const VISOR_GRUPO = { superuser: false, secId: null, gerencia: false }
 const notaPrivadas = n => n ? '\n🔒 ' + n + ' tarea(s) con privacidad no salen en el grupo (están en el panel).\n' : ''

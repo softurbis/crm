@@ -9,9 +9,11 @@
 //     (bot_settings.tg_grupo_contenido = id del grupo, igual que Gerencia/Administración).
 //   · El calendario vive en la tabla contenido_piezas (sql/275). Solo salen las 'aprobada'.
 //   · La víspera a las 20:00: la lista de mañana (y lo que falta corregir).
-//   · 1 hora antes de cada pieza: la FOTO (con su texto y el botón «✅ Ya la publiqué») y,
-//     colgado de ella, el ORIGINAL como archivo (la foto de Telegram se comprime; el archivo
-//     llega tal cual, listo para subir a la historia).
+//   · 1 hora antes de cada pieza, DOS mensajes (22 dic 2026, pedido del dueño: «uno directo
+//     para copiar para el estado, no todo con toda su descripción»):
+//       1) la FOTO con SOLO el texto del estado (columna texto, sql/290): se copia o se reenvía tal cual;
+//       2) el ORIGINAL como archivo (no se comprime) con la ficha: proyecto, hora, código y el
+//          botón «✅ Ya la publiqué».
 //   · Si 1 hora después de su hora nadie tocó el botón, lo recuerda (solo de 7:00 a 21:59).
 //   · Cada pieza sale UNA sola vez (candado enviada_at). Si se cae Telegram, reintenta.
 //   · Se busca por el código (PCA-2612-20-01) o por los hashtags (#PraderasCashibo #20dic).
@@ -56,7 +58,9 @@ const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g,
 const enlace = (chat, msg) => /^-100\d+$/.test(String(chat)) && msg ? 'https://t.me/c/' + String(chat).slice(4) + '/' + msg : ''
 
 // ---- textos (funciones puras: se prueban sin Telegram) ----
-// El texto de la foto, en HTML de Telegram.
+// Mensaje 1: SOLO lo que se pega en el estado, sin código ni hashtags. Va sin parse_mode, tal cual.
+const textoEstado = p => String(p.texto || '').trim()
+// Mensaje 2: la ficha de la pieza, en HTML de Telegram.
 function leyenda(p) {
   const P = proyDe(p.proyecto)
   const L = [
@@ -64,7 +68,7 @@ function leyenda(p) {
     '📅 ' + fechaCorta(p.fecha) + ' · ' + horaCorta(p.hora) + ' · ' + tipoTxt(p.tipo),
     '«' + esc(p.tema) + '»',
   ]
-  if (P.wsp) L.push('📲 WhatsApp: ' + P.wsp)
+  if (!p.publicada_at) L.push(textoEstado(p) ? '👆 Arriba va la foto con el texto del estado, para copiar o reenviar. Este archivo es el original en calidad completa.' : '👆 Este archivo es el original en calidad completa.')
   if (p.nota) L.push('⚠️ ' + esc(p.nota))
   if (p.enviada_at && Date.parse(p.enviada_at) > instante(p)) L.push('⏰ <b>Llegó tarde: publícala apenas puedas.</b>')
   L.push('', '🔖 <code>' + esc(p.codigo) + '</code>', [P.hashtag, hashFecha(p.fecha), '#' + (p.tipo || 'historia')].filter(Boolean).join(' '))
@@ -102,8 +106,8 @@ function listaDia(fecha, piezas, cuando, chat) {
 function ayuda() {
   return '📣 *CONTENIDO DIARIO*: aquí llega cada historia y post para publicar.\n\n'
     + '• La víspera a las *20:00*, la lista de mañana.\n'
-    + '• *1 hora antes* de cada pieza, la foto con su texto y, debajo, el *original en calidad completa* (ese es el que se sube).\n'
-    + '• Al publicarla, toca *✅ Ya la publiqué* en la foto. Si 1 hora después nadie la marcó, lo recuerdo.\n\n'
+    + '• *1 hora antes* de cada pieza, dos mensajes: la *foto con el texto del estado* (solo eso, para copiar o reenviar) y el *original en calidad completa* con los datos de la pieza.\n'
+    + '• Al publicarla, toca *✅ Ya la publiqué* en el segundo mensaje. Si 1 hora después nadie la marcó, lo recuerdo.\n\n'
     + '🔎 Para encontrar una pieza: escribe en el buscador del grupo su código (PCA-2612-20-01) o un hashtag (#PraderasCashibo, #24dic).\n'
     + '📋 /hoy y /manana: las piezas del día con su estado.\n'
     + '🗂 Si activan *Temas* en el grupo, cada proyecto va en su propio tema.'
@@ -155,14 +159,26 @@ function crearContenido({ supabase, TG, ajuste, setAjuste, log = () => {} }) {
     return Buffer.from(await r.arrayBuffer())
   }
   // sendPhoto subiendo los bytes; si eso falla, por URL (Telegram la baja de R2)
-  async function enviarFoto(chat, hilo, buf, p, caption, markup) {
-    const base = { chat_id: chat, caption, parse_mode: 'HTML', reply_markup: markup, message_thread_id: hilo || undefined }
+  async function enviarFoto(chat, hilo, buf, p, caption) {
+    // sin parse_mode: el texto del estado va tal cual
+    const base = { chat_id: chat, caption: caption || undefined, message_thread_id: hilo || undefined }
     let r = buf ? await TG.tgSubir('sendPhoto', base, { campo: 'photo', buffer: buf, nombre: p.codigo + '.jpg', mime: 'image/jpeg' }) : { error: 'sin bytes' }
     if (r && r.error && !r.migrate_to && !/thread/i.test(r.error)) {
       L(p.codigo + ': la foto subida falló (' + r.error + '), pruebo por URL')
       r = await TG.tgApi('sendPhoto', { ...base, photo: p.foto_url }, 60000)
     }
     return r
+  }
+
+  // la ficha va como pie del original; si el archivo no sale, como texto
+  async function enviarFicha(chat, hilo, buf, p, html, markup) {
+    const base = { chat_id: chat, message_thread_id: hilo || undefined, parse_mode: 'HTML', reply_markup: markup }
+    if (buf) {
+      const d = await TG.tgSubir('sendDocument', { ...base, caption: html }, { campo: 'document', buffer: buf, nombre: p.codigo + '.jpg', mime: 'image/jpeg' })
+      if (d && !d.error) return d
+      L(p.codigo + ': el original no salió (' + ((d && d.error) || '?') + '); mando la ficha como texto')
+    }
+    return TG.tgApi('sendMessage', { ...base, text: html.replace(/ ?Este archivo es el original en calidad completa\./, '').replace(/^👆$\n/m, ''), disable_web_page_preview: true })
   }
 
   async function mandarPieza(chat, p) {
@@ -181,23 +197,17 @@ function crearContenido({ supabase, TG, ajuste, setAjuste, log = () => {} }) {
     let buf = null
     try { buf = await bajarFoto(p.foto_url) } catch (e) { L(p.codigo + ': no pude bajar la foto (' + String(e.message || e) + ')') }
     let hilo = await temaDe(chat, p.proyecto)
-    let r = await enviarFoto(chat, hilo, buf, p, leyenda(p), botones(p))
-    if (r && r.error && r.migrate_to) { await cambiarGrupo(r.migrate_to); chat = String(r.migrate_to); hilo = await temaDe(chat, p.proyecto); r = await enviarFoto(chat, hilo, buf, p, leyenda(p), botones(p)) }
-    if (r && r.error && /thread/i.test(r.error)) { await olvidarTema(p.proyecto); hilo = await temaDe(chat, p.proyecto); r = await enviarFoto(chat, hilo, buf, p, leyenda(p), botones(p)) }
+    let r = await enviarFoto(chat, hilo, buf, p, textoEstado(p))
+    if (r && r.error && r.migrate_to) { await cambiarGrupo(r.migrate_to); chat = String(r.migrate_to); hilo = await temaDe(chat, p.proyecto); r = await enviarFoto(chat, hilo, buf, p, textoEstado(p)) }
+    if (r && r.error && /thread/i.test(r.error)) { await olvidarTema(p.proyecto); hilo = await temaDe(chat, p.proyecto); r = await enviarFoto(chat, hilo, buf, p, textoEstado(p)) }
     if (!r || r.error) return soltar((r && r.error) || 'sin respuesta de Telegram')
     fallos.delete(p.codigo)
     const fotos = Array.isArray(r.photo) ? r.photo : []
     const upd = { chat_id: String(chat), msg_id: r.message_id, foto_file_id: fotos.length ? fotos[fotos.length - 1].file_id : null }
-    // el ORIGINAL, colgado de la foto (como archivo no se comprime)
-    if (buf) {
-      const d = await TG.tgSubir('sendDocument', {
-        chat_id: chat, message_thread_id: hilo || undefined, parse_mode: 'HTML',
-        caption: '📎 Original en calidad completa · <code>' + esc(p.codigo) + '</code>',
-        reply_parameters: { message_id: r.message_id, allow_sending_without_reply: true },
-      }, { campo: 'document', buffer: buf, nombre: p.codigo + '.jpg', mime: 'image/jpeg' })
-      if (d && !d.error) upd.doc_file_id = d.document?.file_id || null
-      else L(p.codigo + ': el original no salió (' + ((d && d.error) || '?') + '); la foto sí')
-    }
+    // mensaje 2: la ficha con el botón. msg_id = este mensaje (el que se edita y al que responde el recordatorio)
+    const f = await enviarFicha(chat, hilo, buf, p, leyenda(p), botones(p))
+    if (f && !f.error) { upd.msg_id = f.message_id; upd.doc_file_id = f.document?.file_id || null }
+    else L(p.codigo + ': la ficha no salió (' + ((f && f.error) || '?') + '); la foto sí')
     await supabase.from('contenido_piezas').update(upd).eq('codigo', p.codigo)
     L('✔ ' + p.codigo + ' mandada al grupo' + (hilo ? ' (tema ' + hilo + ')' : ''))
   }
@@ -211,7 +221,7 @@ function crearContenido({ supabase, TG, ajuste, setAjuste, log = () => {} }) {
     const r = await TG.tgApi('sendMessage', {
       chat_id: chat, message_thread_id: hilo || undefined, parse_mode: 'HTML', disable_web_page_preview: true,
       text: '⏰ <code>' + esc(p.codigo) + '</code> («' + esc(p.tema) + '») era para las ' + horaCorta(p.hora) + ' y nadie la marcó.\n'
-        + 'Si ya está publicada, toca <b>✅ Ya la publiqué</b> en la foto.',
+        + 'Si ya está publicada, toca <b>✅ Ya la publiqué</b> en su ficha.',
       reply_parameters: { message_id: p.msg_id, allow_sending_without_reply: true },
     })
     L(p.codigo + (r && !r.error ? ': recordatorio enviado' : ': el recordatorio falló — ' + ((r && r.error) || '?')))
@@ -268,8 +278,11 @@ function crearContenido({ supabase, TG, ajuste, setAjuste, log = () => {} }) {
     if (error) { L(codigo + ': no pude marcarla — ' + error.message); return true }
     const { data: p } = await supabase.from('contenido_piezas').select('*').eq('codigo', codigo).maybeSingle()
     if (!p) return true
-    const r = await TG.tgApi('editMessageCaption', { chat_id: b.chatId, message_id: b.messageId || p.msg_id, caption: leyenda(p), parse_mode: 'HTML', reply_markup: botones(p) })
-    if (r && r.error && !/not modified/i.test(r.error)) L(codigo + ': no pude actualizar la foto — ' + r.error)
+    const edit = { chat_id: b.chatId, message_id: b.messageId || p.msg_id, parse_mode: 'HTML', reply_markup: botones(p) }
+    let r = await TG.tgApi('editMessageCaption', { ...edit, caption: leyenda(p) })
+    // la ficha que salió como texto (el archivo falló) no tiene pie: se edita su texto
+    if (r && r.error && /no caption/i.test(r.error)) r = await TG.tgApi('editMessageText', { ...edit, text: leyenda(p) })
+    if (r && r.error && !/not modified/i.test(r.error)) L(codigo + ': no pude actualizar la ficha — ' + r.error)
     L(codigo + (m[1] === 'pub' ? ' marcada como PUBLICADA por ' : ' DESMARCADA por ') + (b.nombre || '?'))
     return true
   }
@@ -306,8 +319,9 @@ function crearContenido({ supabase, TG, ajuste, setAjuste, log = () => {} }) {
     if (p) {
       let buf = null
       try { buf = await bajarFoto(p.foto_url) } catch {}
-      const cap = '👀 <b>MUESTRA</b>: así llegará cada pieza. Esta es la del ' + fechaCorta(p.fecha) + ' a las ' + horaCorta(p.hora) + '; la de verdad llega a las ' + horaAviso(p) + ' con su botón.\n\n' + leyenda(p)
-      const r = await enviarFoto(chat, null, buf, p, cap, undefined)
+      const r = await enviarFoto(chat, null, buf, p, textoEstado(p))
+      const aviso = '👀 <b>MUESTRA</b>: así llegará cada pieza, en dos mensajes. Esta es la del ' + fechaCorta(p.fecha) + ' a las ' + horaCorta(p.hora) + '; la de verdad llega a las ' + horaAviso(p) + ' con su botón.\n\n'
+      if (r && !r.error) await enviarFicha(chat, null, buf, p, aviso + leyenda(p), undefined)
       L('muestra al conectar: ' + (r && !r.error ? 'salió' : 'falló — ' + ((r && r.error) || '?')))
     }
     setTimeout(() => tick().catch(() => {}), 3000)
@@ -316,4 +330,4 @@ function crearContenido({ supabase, TG, ajuste, setAjuste, log = () => {} }) {
   return { tick, boton, comando, alConectar, grupo }
 }
 
-module.exports = { crearContenido, leyenda, listaDia, ayuda, instante, fechaLima, horaAviso, PROY }
+module.exports = { crearContenido, textoEstado, leyenda, listaDia, ayuda, instante, fechaLima, horaAviso, PROY }
