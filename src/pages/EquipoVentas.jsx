@@ -117,9 +117,9 @@ export default function EquipoVentas() {
   async function activar(f, p, on) {
     if (!on && !await confirmar('¿Desactivar a ' + f.full_name + '?\n\nYa no podrá entrar ni aparecerá al elegir vendedor. Sus ventas, comisiones y prospectos NO se borran, y se le puede reactivar cuando quieras.',
       { peligro: true, aceptar: 'Sí, desactivar' })) return
-    const { error } = await supabase.from('advisors').update({ active: on }).eq('id', f.id)
+    let { error } = await supabase.from('advisors').update({ active: on }).eq('id', f.id)
     // solo si su usuario es de VENDEDOR: una ficha enlazada a un jefe no le apaga el panel
-    if (!error && p?.role === 'asesor') await supabase.from('profiles').update({ active: on }).eq('id', p.id)
+    if (!error && p?.role === 'asesor') ({ error } = await supabase.from('profiles').update({ active: on }).eq('id', p.id))
     setMsg(error ? { ok: false, t: 'ERROR: ' + error.message } : { ok: true, t: f.full_name + (on ? ' REACTIVADO' : ' DESACTIVADO') })
     load()
   }

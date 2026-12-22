@@ -37,7 +37,7 @@ export function AuthProvider({ children }) {
     if (!session?.user) { setProfile(null); return }
     supabase.from('profiles').select('*').eq('id', session.user.id).single()
       .then(({ data, error }) => {
-        // con sql/286 la base ya ni le contesta el perfil: responde 403 USUARIO DESACTIVADO
+        // con sql/287 la base ya ni le contesta el perfil: responde 403 USUARIO DESACTIVADO
         if (data?.active === false || error?.code === 'PT403' || error?.message === 'USUARIO DESACTIVADO') { supabase.auth.signOut(); setProfile(null); return }
         setProfile(data)
       })
