@@ -412,6 +412,19 @@ export default function Layout() {
     return () => { vivo = false; clearInterval(t) }
   }, [role, profile?.id, pathname === '/reclamos'])   // eslint-disable-line
 
+  // vendedores que se registraron con el QR y esperan aprobación (sql/284): solo el superusuario.
+  // Sin sql/284 la función no existe y no se ve nada.
+  const [pendVend, setPendVend] = useState(0)
+  useEffect(() => {
+    if (!profile?.id || role !== 'superuser') return
+    let vivo = true
+    const contar = () => supabase.rpc('vendedor_solicitudes_pendientes').then(({ data, error }) => { if (vivo && !error) setPendVend(data || 0) })
+    contar()
+    const t = setInterval(() => { if (!document.hidden) contar() }, 120000)
+    window.addEventListener('urbis-registros', contar)
+    return () => { vivo = false; clearInterval(t); window.removeEventListener('urbis-registros', contar) }
+  }, [role, profile?.id])
+
   // AVISOS DE WINDOWS (app de escritorio v1.2, lib/appEscritorio.js): lo pendiente que SUBE
   // se le avisa a la app, que lo muestra aunque esté minimizada. En el navegador no hace nada.
   const avisados = useRef(new Map())
@@ -441,7 +454,7 @@ export default function Layout() {
     irA(m.a)
   }), [])   // eslint-disable-line
 
-  const visibles = MENU.filter(verItem).map(delRol).map(m => m.to === '/cartas' ? { ...m, badge: pendCartas } : m.to === '/reclamos' ? { ...m, badge: pendReclamos } : m)
+  const visibles = MENU.filter(verItem).map(delRol).map(m => m.to === '/cartas' ? { ...m, badge: pendCartas } : m.to === '/reclamos' ? { ...m, badge: pendReclamos } : m.to === '/equipo-ventas' ? { ...m, badge: pendVend } : m)
 
   // LA BARRA POR SECCIONES (26 nov): "En este proyecto" (lo que trabaja sobre el proyecto
   // elegido), "Día a día" (lo de todos) y "Más herramientas" (configuración y

@@ -61,6 +61,8 @@ const AVISOS_VENDEDORES = require('./avisos_vendedores').crearAvisosVendedores({
 // hoja nueva en el libro de reclamaciones de la web: Telegram solo al dueño (sql/230)
 const AVISOS_RECLAMOS = require('./avisos_reclamos').crearAvisosReclamos({ supabase, enviar: (...a) => enviar(...a), admin: () => ADMIN, log: (...a) => log(...a),
   alGrupo: async texto => { const g = await aGrupo('gerencia', texto); return { ok: !!g, cubreAdmin: !!(g && await estaEnGrupo(g, ADMIN)) } } })
+// un vendedor se registró con el QR: Telegram solo al dueño para que lo apruebe (sql/284)
+const AVISOS_REGISTROS = require('./avisos_registros').crearAvisosRegistros({ supabase, enviar: (...a) => enviar(...a), admin: () => ADMIN, log: (...a) => log(...a) })
 // trae el nombre de un DNI o la razón social de un RUC al emitir un comprobante (sql/119)
 const CONSULTA_DOC = require('./consulta_doc')({ supabase, log: (...a) => log(...a) })
 // emite las boletas y facturas que pide el panel, con el RUC de cada proyecto (sql/113)
@@ -4873,6 +4875,8 @@ async function avisarAprobaciones() {
   await AVISOS_VENDEDORES.tick().catch(e => log('avisos a vendedores:', String(e.message || e)))
   // libro de reclamaciones: hoja nueva → Telegram al dueño (sql/230)
   await AVISOS_RECLAMOS.tick().catch(e => log('avisos del libro de reclamaciones:', String(e.message || e)))
+  // vendedor registrado con el QR → Telegram al dueño (sql/284)
+  await AVISOS_REGISTROS.tick().catch(e => log('avisos de registro de vendedores:', String(e.message || e)))
 
   // 2) decisiones -> a quien pidio el gasto (su Telegram/WhatsApp de seguimiento)
   const { data: dec } = await supabase.from('expenses')

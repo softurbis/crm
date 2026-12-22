@@ -7,6 +7,7 @@ import { useMsg } from '../lib/saveFx'
 import { confirmar, pedir } from '../lib/dialogos'
 import { correoDeCelular, soloCelular, mostrarUsuario, esCorreoDeCelular } from '../lib/celular'
 import CampoDni, { dniValido } from '../components/CampoDni'
+import RegistrosVendedor from '../components/RegistrosVendedor'
 
 // VENDEDORES (12 nov 2026, pedido del dueño: "un panel de usuarios aparte, con un ingreso más
 // fácil"). Aquí se da de alta a un vendedor EN UN SOLO PASO: nombre + celular. Antes eran
@@ -194,6 +195,7 @@ export default function EquipoVentas() {
         Cada vendedor entra desde su celular en <b>{DIRECCION().replace(/^https?:\/\//, '')}</b> con su número y su clave, y ve solo sus prospectos, sus chats y el plano con precios.
       </p>
       {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
+      <RegistrosVendedor projects={projects} signupClient={signupClient} setMsg={setMsg} alDecidir={load} />
 
       {entrega && (
         <div className="glass" style={{ padding: 16, marginBottom: 14, borderLeft: '4px solid #6fdd9b' }}>

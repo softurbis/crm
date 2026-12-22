@@ -54,6 +54,7 @@ const ReporteSemanal = lazy(() => import('./pages/ReporteSemanal'))
 const Precios = lazy(() => import('./pages/Precios'))
 const ListaPrecios = lazy(() => import('./pages/ListaPrecios'))
 const EntrarVendedor = lazy(() => import('./pages/EntrarVendedor'))
+const RegistroVendedor = lazy(() => import('./pages/RegistroVendedor'))
 const EquipoVentas = lazy(() => import('./pages/EquipoVentas'))
 const Publico = lazy(() => import('./pages/Publico'))
 const Landing = lazy(() => import('./pages/Landing'))
@@ -124,6 +125,8 @@ export default function App() {
         <Route path="/reset" element={<Reset />} />
         {/* la entrada de los vendedores: celular + clave (12 nov) */}
         <Route path="/vendedores" element={<EntrarVendedor />} />
+        {/* a donde manda el QR de la oficina: el vendedor se registra y espera aprobación (sql/284) */}
+        <Route path="/vendedores/registro" element={<RegistroVendedor />} />
         <Route path="/propiedades" element={SITIO_PUBLICO ? <AlSitioPublico /> : <Publico />} />
         <Route path="/propiedades/:ref" element={SITIO_PUBLICO ? <AlSitioPublico /> : <Publico />} />
         <Route path="/p/:slug" element={SITIO_PUBLICO ? <VistaPreviaLanding /> : <Landing />} />

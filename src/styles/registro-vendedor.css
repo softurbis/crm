@@ -1,0 +1,41 @@
+/* REGISTRO DE VENDEDORES por QR (22 dic 2026): clara y de letra grande, se usa parado y al sol.
+   Todo cuelga de .rv para no tocar el panel, que es oscuro. */
+.rv { --v: #24402e; --cl: #eef2e6; --s: #ffc42e; --t: #18241c; --g: #58675c; --l: #d3dbcb;
+  min-height: 100dvh; background: #fff; color: var(--t); color-scheme: light; font-size: 17px; line-height: 1.45; }
+.rv-cab { background: var(--v); color: #fff; padding: 22px max(20px, calc(50vw - 220px)) 26px; }
+.rv-logo { display: inline-flex; background: #fff; border-radius: 12px; padding: 5px; margin-bottom: 16px; }
+.rv h1 { display: block; margin: 0; font-size: 30px; line-height: 1.1; color: #fff; text-transform: none; }
+.rv h1::before { display: none; }
+.rv-cab p { margin: 8px 0 0; color: #dbe6d8; }
+.rv-pad, .rv-form { display: grid; gap: 14px; }
+.rv-pad { max-width: 480px; margin: 0 auto; padding: 22px 20px 40px; }
+.rv-pasos { display: flex; gap: 6px; }
+.rv-pasos i { flex: 1; height: 6px; border-radius: 3px; background: var(--l); }
+.rv-pasos .on { background: var(--v); }
+.rv-op { display: block; width: 100%; text-align: left; background: #fff; color: var(--t); border: 2px solid var(--l); border-radius: 16px; padding: 16px 18px; font: inherit; text-decoration: none; cursor: pointer; }
+.rv-op b { display: block; font-size: 19px; }
+.rv-op span, .rv-m { color: var(--g); font-size: 15px; font-weight: 400; }
+.rv-m { margin: 0; }
+.rv label { display: grid; gap: 6px; font-weight: 600; font-size: 16px; color: var(--t); }
+.rv label input:not([type=checkbox]) { width: 100%; min-height: 54px; background: #fff; color: var(--t); border: 2px solid var(--l); border-radius: 12px; padding: 8px 14px; font: inherit; font-weight: 500; font-size: 19px; text-transform: none; }
+.rv .rv-check { grid-template-columns: 26px 1fr; gap: 12px; align-items: start; font-weight: 400; font-size: 15px; padding: 6px 0; }
+.rv .rv-check input { width: 24px; height: 24px; accent-color: var(--v); margin: 0; }
+.rv-b { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; border: 0; border-radius: 14px; background: var(--cl); color: var(--v); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.rv-b.p { background: var(--v); color: #fff; }
+.rv-b.s { background: var(--s); color: var(--t); }
+.rv-b:disabled { opacity: .45; cursor: default; }
+.rv-selfie { width: 190px; height: 190px; margin: 4px auto; border-radius: 50%; overflow: hidden; background: var(--cl); display: grid; place-items: center; }
+.rv-selfie img { width: 100%; height: 100%; object-fit: cover; }
+.rv-selfie svg { width: 84px; fill: none; stroke: #8c9b7a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rv-aviso { margin: 0; background: #fff3cf; border-radius: 12px; padding: 14px 16px; }
+.rv-error { margin: 0; background: #fbe9e5; color: #9b2c18; border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: 15px; }
+.rv :focus-visible { outline: 3px solid var(--s); outline-offset: 2px; }
+
+/* ---- la bandeja del superusuario, en la pantalla Vendedores (tema del panel) ---- */
+.rq { padding: 16px; margin-bottom: 12px; display: grid; gap: 14px; }
+.rq-cab { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; }
+.rq-cab img, .rq-cab .sin { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.08); }
+.rq-cab b { font-size: 1.1rem; }
+.rq p { margin: 0; text-transform: none; }
+.rq-ops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rq select { width: 100%; max-width: 420px; }

@@ -59,6 +59,7 @@ export default function EntrarVendedor() {
         <button className="btn-primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
         <p className="muted u-fs-12 u-tt-n u-mt-10">
           ¿Olvidaste tu clave? Pídele una nueva al administrador.<br />
+          <Link to="/vendedores/registro"><b>¿No tienes acceso? Regístrate</b></Link><br />
           <Link to="/login" className="muted">Soy de oficina: entrar con correo</Link>
         </p>
       </form>
