@@ -25,18 +25,20 @@ const r2 = n => Math.round(Number(n || 0) * 100) / 100
 const ICONO = { ok: '✅', duda: '⚠️', mal: '❌' }
 const faltaSql = e => /pedir_lectura_voucher_gastos|registrar_gastos_directos|schema cache|PGRST202/i.test(e || '')
 
-export const TIPOS_GASTO = ['PAGO DE COMISION', 'GASTOS DE DESARROLLO', 'GASTOS ADMINISTRATIVOS', 'OTROS']
+export const TIPOS_GASTO = ['PAGO DE COMISION', 'COMERCIALIZACION', 'GASTOS DE DESARROLLO', 'GASTOS ADMINISTRATIVOS', 'OTROS']
 // atajos por gasto: tipo y el comienzo del motivo
 const ATAJOS = [
   { t: '🤝 Comisión', tipo: 'PAGO DE COMISION', motivo: 'PAGO DE COMISION POR LA VENTA DEL LOTE ' },
   { t: '🧰 Obra / materiales', tipo: 'GASTOS DE DESARROLLO', motivo: '' },
   { t: '📅 Administrativo', tipo: 'GASTOS ADMINISTRATIVOS', motivo: '' },
-  { t: '📣 Publicidad', tipo: 'GASTOS ADMINISTRATIVOS', motivo: 'PAGO DE PUBLICIDAD (ADS) DEL PROYECTO' },
+  { t: '📣 Publicidad', tipo: 'COMERCIALIZACION', motivo: 'PAGO DE PUBLICIDAD (ADS) DEL PROYECTO' },
+  { t: '🛍️ Ventas y marketing', tipo: 'COMERCIALIZACION', motivo: '' },
   { t: '✏️ Otro', tipo: 'OTROS', motivo: '' },
 ]
 const EJEMPLO = {
   'PAGO DE COMISION': 'PAGO DE COMISION POR LA VENTA DEL LOTE MZ B LT 7',
   'GASTOS DE DESARROLLO': 'SERVICIO DE EXCAVADORA PARA LA APERTURA DE CALLES',
+  COMERCIALIZACION: 'QUINCENA DEL VENDEDOR, BANNERS O PUBLICIDAD EN RADIO',
   'GASTOS ADMINISTRATIVOS': 'PAGO DE LUZ E INTERNET DE LA OFICINA',
   OTROS: 'MOVILIDAD PARA LA ENTREGA DE LOTES',
 }

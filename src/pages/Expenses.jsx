@@ -35,7 +35,9 @@ const soles = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFract
 // ADELANTO DE DINERO (16 nov 2026, pedido del dueño): dinero que se le adelanta a un socio
 // (Victor, Alex) o a quien sea. Mismo circuito que los demás: constancia, firma de quien
 // pide, aprobación de la socia y voucher. La base no limita el tipo (expenses.type es texto)
-const TIPOS = ['PAGO DE COMISION', 'GASTOS DE DESARROLLO', 'GASTOS ADMINISTRATIVOS', 'ADELANTO DE DINERO', 'OTROS']
+// COMERCIALIZACION (22 dic 2026, pedido del dueño): todo lo de ventas y marketing que no es
+// comisión: publicidad, radio, banners, diseñador, sueldo y viáticos de vendedores
+const TIPOS = ['PAGO DE COMISION', 'COMERCIALIZACION', 'GASTOS DE DESARROLLO', 'GASTOS ADMINISTRATIVOS', 'ADELANTO DE DINERO', 'OTROS']
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
 
 // Documentos que se pueden dar por NO APLICABLES (sql/66), casillero por
@@ -733,7 +735,8 @@ export default function Expenses() {
   const ATAJOS = [
     { t: '🤝 Comisión', ej: 'PAGO DE COMISION POR LA VENTA DEL LOTE MZ B LT 7', f: { type: 'PAGO DE COMISION', description: 'PAGO DE COMISION POR LA VENTA DEL LOTE ', discount_from: 'EL PROYECTO', payment_method: 'EFECTIVO' } },
     { t: '📅 Administrativos del mes', ej: 'GASTOS ADMINISTRATIVOS CORRESPONDIENTE AL MES DE ' + MESES[new Date().getMonth()], f: { type: 'GASTOS ADMINISTRATIVOS', description: 'GASTOS ADMINISTRATIVOS CORRESPONDIENTE AL MES DE ' + MESES[new Date().getMonth()], discount_from: 'URBIS GROUP', payment_method: 'EFECTIVO' } },
-    { t: '📣 Publicidad (ADS)', ej: 'PAGO DE PUBLICIDAD (ADS) DEL PROYECTO DEL MES DE ' + MESES[new Date().getMonth()], f: { type: 'GASTOS ADMINISTRATIVOS', description: 'PAGO DE PUBLICIDAD (ADS) DEL PROYECTO', discount_from: 'EL PROYECTO', payment_method: 'TRANSFERENCIA' } },
+    { t: '📣 Publicidad (ADS)', ej: 'PAGO DE PUBLICIDAD (ADS) DEL PROYECTO DEL MES DE ' + MESES[new Date().getMonth()], f: { type: 'COMERCIALIZACION', description: 'PAGO DE PUBLICIDAD (ADS) DEL PROYECTO', discount_from: 'EL PROYECTO', payment_method: 'TRANSFERENCIA' } },
+    { t: '🛍️ Ventas y marketing', ej: 'SERVICIO DEL DISEÑADOR Y EDITOR CORRESPONDIENTE AL MES DE ' + MESES[new Date().getMonth()], f: { type: 'COMERCIALIZACION', description: '', discount_from: 'EL PROYECTO' } },
     { t: '🧰 Materiales u obra', ej: 'SERVICIO DE EXCAVADORA ORUGA PARA LA APERTURA DE CALLES', f: { type: 'GASTOS DE DESARROLLO', description: 'COMPRA DE MATERIALES PARA EL PROYECTO', discount_from: 'EL PROYECTO', payment_method: 'EFECTIVO' } },
     // de dónde se descuenta y cómo se paga quedan como estaban: depende de cada adelanto
     { t: '💵 Adelanto de dinero', ej: 'ADELANTO DE DINERO A CUENTA DE UTILIDADES', f: { type: 'ADELANTO DE DINERO', description: 'ADELANTO DE DINERO ' } },
@@ -741,6 +744,7 @@ export default function Expenses() {
   ]
   const EJEMPLO_TIPO = {
     'PAGO DE COMISION': 'PAGO DE COMISION POR LA VENTA DEL LOTE MZ B LT 7',
+    COMERCIALIZACION: 'PUBLICIDAD EN RADIO, BANNERS, DISEÑADOR O VIATICOS DEL VENDEDOR',
     'GASTOS ADMINISTRATIVOS': 'GASTOS ADMINISTRATIVOS CORRESPONDIENTE AL MES DE ' + MESES[new Date().getMonth()],
     'GASTOS DE DESARROLLO': 'SERVICIO DE EXCAVADORA ORUGA PARA LA APERTURA DE CALLES',
     'ADELANTO DE DINERO': 'ADELANTO DE DINERO A CUENTA DE UTILIDADES',
@@ -778,7 +782,10 @@ export default function Expenses() {
   // paso 1: elegir qué se paga llena tipo, motivo, de dónde se descuenta y cómo se
   // paga; no toca a las personas ni el monto ya escritos
   const elegirQue = a => { setF(x => ({ ...x, ...a.f })); setFaltaPaso('') }
-  const atajoActivo = a => a.f.type === f.type && (!a.f.description || String(f.description || '').startsWith(a.f.description.slice(0, 15)))
+  const empiezaComo = a => String(f.description || '').startsWith(a.f.description.slice(0, 15))
+  // el atajo sin motivo (Ventas y marketing) solo se marca si no calza uno más preciso del mismo tipo (Publicidad)
+  const atajoActivo = a => a.f.type === f.type && (a.f.description ? empiezaComo(a)
+    : !ATAJOS.some(o => o !== a && o.f.type === f.type && o.f.description && empiezaComo(o)))
   const primerNombre = s => String(s || '').trim().split(/\s+/)[0] || ''
   // ---- CONSORCIO GENERAL: UN SOLO FORMATO, SIMPLE (7 dic 2026, pedido del dueño) ----
   // Lo del consorcio no son gastos de obra: es dinero de los ingresos (adelantos a cuenta de

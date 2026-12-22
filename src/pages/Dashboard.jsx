@@ -297,7 +297,7 @@ export default function Dashboard() {
       const m = MOTIVOS.find(mo => mo.re.test(t))
       if (m) return m.t
       // sin palabra clave: el TIPO del gasto decide (los "GASTOS ADMINISTRATIVOS DEL MES" no traen otra pista)
-      return g.type === 'GASTOS ADMINISTRATIVOS' ? '🏢 Administrativos' : g.type === 'GASTOS DE DESARROLLO' ? '🚜 Desarrollo del proyecto' : g.type === 'PAGO DE COMISION' ? '🤝 Comisiones' : '📦 Otros'
+      return g.type === 'GASTOS ADMINISTRATIVOS' ? '🏢 Administrativos' : g.type === 'GASTOS DE DESARROLLO' ? '🚜 Desarrollo del proyecto' : g.type === 'PAGO DE COMISION' ? '🤝 Comisiones' : g.type === 'COMERCIALIZACION' ? '🛍️ Comercialización' : '📦 Otros'
     }
     const porMotivo = agrupar(mes, motivoDe).slice(0, 8).map((x, i) => ({ ...x, color: COL[i % COL.length] }))
     const masGrandes = [...mes].sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 6)
