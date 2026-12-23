@@ -124,7 +124,7 @@ export default function MetasAsesores() {
             <div className="u-mt-8"><Barra hecho={f.ventas_con_inicial} meta={f.meta_ventas} /></div>
             <div className="u-d-f u-fwr u-g-10 u-mt-8">
               {[['Ventas del mes', f.ventas + ' (' + soles(f.ventas_monto) + ')'], ['Cobrado de tus ventas', soles(f.cobrado)],
-                ['Comisión pagada este mes', soles(f.comision_pagada_mes)], ['Viáticos recibidos', soles(f.viaticos)],
+                ['Viáticos recibidos', soles(f.viaticos)],
                 ['Bono ganado', soles(f.bono_ganado)], ['Bono pagado', soles(f.bonos_pagados)]].map(([t, v]) => (
                 <div key={t} className="glass u-p-8" style={{ minWidth: 140 }}><div className="muted small">{t}</div><b>{v}</b></div>
               ))}
