@@ -1911,7 +1911,7 @@ export default function Expenses() {
       ) : (
       <div className="glass table-wrap">
         <table>
-          <thead><tr><th>N&#176;</th><th>Fecha</th><th>Estado</th><th>Firma / pago</th><th>Tipo</th><th>Receptor</th><th>Monto</th><th>Constancia</th><th>RH/Factura</th><th>{hay125 ? 'Vouchers (gasto / reposición)' : 'Comprobante de pago'}</th><th></th></tr></thead>
+          <thead><tr><th>N&#176;</th><th>Fecha</th><th>Estado</th><th>Firma / pago</th><th>Tipo</th><th>Descripción</th><th>Receptor</th><th>Monto</th><th>Constancia</th><th>RH/Factura</th><th>{hay125 ? 'Vouchers (gasto / reposición)' : 'Comprobante de pago'}</th><th></th></tr></thead>
           <tbody>
             {pag.pagina.map(g => (
               <tr key={g.id}>
@@ -1922,7 +1922,9 @@ export default function Expenses() {
                     que barrer toda la tabla a la derecha para llegar al botón. */}
                 <td>{accionesFirma(g, false)}</td>
                 <td>{g.type}</td>
-                <td title={g.description}>{g.recipient || '-'}</td>
+                {/* de qué es el gasto, a la vista: buscarlo sin abrir la constancia (23 dic) */}
+                <td className="gasto-desc" title={[g.description, g.detail].filter(Boolean).join('\n\n')}><span>{g.description || '-'}</span></td>
+                <td>{g.recipient || '-'}</td>
                 <td>{soles(g.amount)}</td>
                 <td>{docConstancia(g)}<div>{chipAnexos(g)}</div></td>
                 <td><UpBtn g={g} campo="receipt_url" carpeta="rh" label="subir" alerta={g.status === 'confirmado' && !g.receipt_url} /></td>
