@@ -1,7 +1,8 @@
 CONTRATO PRIVADO DE COMPROMISO DE COMPRAVENTA DE LOTE EN HABILITACIÓN URBANA PROGRESIVA – “LAS PRADERAS DE CASHIBO”
 Conste por el presente instrumento privado el Contrato de Compromiso de Compraventa de Lote en Habilitación Urbana Progresiva, con Reserva de Propiedad, que celebran de una parte:
 **EL VENDEDOR:** {{VENDEDOR}}, identificada con DNI N.° {{VENDEDOR_DNI}}, con domicilio en Jr. Progreso N.° 163, distrito de Callería, provincia de Coronel Portillo, departamento de Ucayali{{REPRESENTACION}}, a quien en adelante se denominará **EL VENDEDOR**; y de la otra parte:
-**EL COMPRADOR:** {{COMPRADORES}}, con domicilio en {{COMPRADOR_DOMICILIO}}, a quien en adelante se denominará **EL COMPRADOR**.
+**EL COMPRADOR:** {{COMPRADORES}}, con domicilio en {{COMPRADOR_DOMICILIO}}{{COMPRADOR_REFERENCIA}}, a quien en adelante se denominará **EL COMPRADOR**.
+{{COMPRADOR_CONTACTOS}}
 Las partes celebran el presente contrato bajo los términos y condiciones siguientes:
 
 CLÁUSULA PRIMERA: ANTECEDENTES DEL PREDIO Y DEL PROYECTO
