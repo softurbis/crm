@@ -7,6 +7,7 @@ import { buscarPorDocumento, subirDniCliente } from '../lib/cobros'
 import { useLecturaDni, AvisoLecturaDni, SubirDni } from '../components/LecturaDni'
 import { useMsg } from '../lib/saveFx'
 import { confirmar } from '../lib/dialogos'
+import Paginador, { usePaginacion } from '../components/Paginador'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
 import { PARENTESCOS } from '../components/FormPersona'
@@ -176,6 +177,7 @@ export default function Clients() {
         (c.phone || '').replace(/\s/g, '').includes(t.replace(/\s/g, ''))
     })
   }, [list, q, fproj, falta])
+  const pag = usePaginacion(filtrada, 50)
 
   const pendientes = list.filter(c => c.doc_type === 'PEND').length
   const telInvalidos = list.filter(c => !c.phone_valid).length
@@ -300,11 +302,11 @@ export default function Clients() {
         </p>
       )}
 
-      <div className="glass table-wrap">
+      <div className="glass table-wrap tarjetas-cel">
         <table>
           <thead><tr><th>Documento</th><th>Nombres</th><th>Celular</th><th>DNI foto</th><th>Proyectos</th><th>Lotes</th><th></th></tr></thead>
           <tbody>
-            {filtrada.map(c => (
+            {pag.pagina.map(c => (
               <tr key={c.id}>
                 <td>{c.doc_type === 'PEND' ? <span className="bad">&#9888; {c.doc_number}</span> : c.doc_number}</td>
                 <td>{c.full_name}
@@ -359,6 +361,7 @@ export default function Clients() {
           </tbody>
         </table>
       </div>
+      <Paginador {...pag} />
 
       {/* ------- modal editar / nuevo ------- */}
       {sel !== null && (
@@ -368,7 +371,8 @@ export default function Clients() {
               <h2>{nuevo ? 'Nuevo cliente' : sel.full_name}</h2>
               <button className="btn-ghost" onClick={() => setSel(null)}>&#10005;</button>
             </div>
-            <form onSubmit={guardar} className="form-grid">
+            <form onSubmit={guardar}>
+              <div className="form-grid">
               {/* DNI: va primero. Se eligen juntas las 2 fotos (o una con las dos
                   caras, o el PDF) y la IA lee ambas caras y llena los datos de abajo. */}
               <div className="span2">
@@ -456,7 +460,8 @@ export default function Clients() {
                   </div>
                 ))}
               </div>
-              <div className="span2">
+              </div>
+              <div className="modal-pie">
                 {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
                 {!readOnly && <button className="btn-primary" disabled={busy || dniIA.leyendo}>{busy ? 'Guardando...' : dniIA.leyendo ? 'Leyendo el DNI…' : 'Guardar'}</button>}
               </div>

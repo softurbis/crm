@@ -217,6 +217,7 @@ export default function Whatsapp() {
   const [filtroTag, setFiltroTag] = useState('')              // '' = todas las etiquetas
   const [filtroSes, setFiltroSes] = useState('')              // '' = todos los números
   const [sesiones, setSesiones] = useState([])                // wa_sessions (números vinculados)
+  const [verOpc, setVerOpc] = useState(false)                 // celular: los controles de arriba, plegados
   const [verSes, setVerSes] = useState(false)                 // gestor de números por proyecto
   const [usuarios, setUsuarios] = useState([])                // para asignar chats
   const [reenvio, setReenvio] = useState(null)                // mensaje elegido para reenviar
@@ -999,10 +1000,12 @@ export default function Whatsapp() {
         <h1 className="u-d-f u-ai-c u-g-10">WhatsApp
           {pausado && <span title="El panel se pausó para ahorrar datos. Mueve el mouse para reactivarlo (los avisos siguen llegando)." style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, border: '1px solid #8b95a1', color: '#8b95a1', cursor: 'pointer' }} onClick={() => { ultAccion.current = Date.now(); setPausa(false); cargarConvs() }}>⏸ EN PAUSA</span>}
         </h1>
-        <div className="u-d-f u-g-8 u-fwr u-ai-c">
+        {/* celular: los controles se abren con un botón; sueltos se salían de la pantalla y tapaban los chats */}
+        <button type="button" className="btn-ghost solo-cel" aria-expanded={verOpc} onClick={() => setVerOpc(v => !v)}>⚙ Opciones {verOpc ? '▴' : '▾'}</button>
+        <div className={'u-d-f u-g-8 u-fwr u-ai-c wa-opc' + (verOpc ? ' ver' : '')}>
           {esAdminW && (<>
           <Toggle on={flags.bot_activo} onClick={() => setFlag('bot_activo', !flags.bot_activo)} icon="🤖" label="BOT" />
-          <span style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '4px 10px 4px 12px', borderRadius: 12, border: '1px solid rgba(255,255,255,.1)', opacity: flags.bot_activo ? 1 : 0.45 }}>
+          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '4px 10px 4px 12px', borderRadius: 12, border: '1px solid rgba(255,255,255,.1)', opacity: flags.bot_activo ? 1 : 0.45 }}>
             <span className="muted" style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.5px' }}>AGENTES</span>
             <Toggle on={flags.ia_activa} onClick={() => setFlag('ia_activa', !flags.ia_activa)} icon="🤖" label="LEADS" />
             <span title="La cobranza ya no la hace este bot: la atiende el agente con IA por el número oficial (menú Cobranza IA)"

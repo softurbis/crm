@@ -423,7 +423,7 @@ export default function Users() {
 
       {/* los dos recuadros de arriba, lado a lado: asi la tabla de usuarios
           entra en pantalla sin bajar. En pantalla chica se apilan solos. */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 12, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(330px, 100%), 1fr))', gap: 12, alignItems: 'start' }}>
       <div className="glass form-card">
         <p className="u-m0"><b>⚙️ EFECTO AL GUARDAR</b> <span className="muted small">— solo tú, vive en esta computadora</span></p>
         <p className="muted small" style={{ margin: '2px 0 8px' }}>
@@ -464,7 +464,7 @@ export default function Users() {
       </form>
       </div>
 
-      <div className="glass table-wrap">
+      <div className="glass table-wrap tarjetas-cel tabla-usuarios">
         <table>
           <thead><tr><th>Foto</th><th>Correo</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Seguimiento WSP</th><th>Proyectos asignados</th><th>Paneles visibles</th></tr></thead>
           <tbody>

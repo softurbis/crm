@@ -126,7 +126,7 @@ export default function Comprobantes() {
         </div>
       )}
       {!!lista.length && (
-        <div className="table-wrap">
+        <div className="table-wrap tarjetas-cel">
           <table>
             <thead><tr><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th>Lote</th><th className="u-ta-r">Total</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead>
             <tbody>

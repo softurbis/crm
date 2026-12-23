@@ -51,8 +51,8 @@
 .vw-barra i { display: block; height: 100%; border-radius: 4px; }
 .vw-barra-td b { min-width: 2.5em; text-align: right; font-variant-numeric: tabular-nums; }
 
-.vw-dos { display: grid; grid-template-columns: 3fr 2fr; gap: 0 1.2rem; }
-@media (max-width: 1150px) { .vw-dos { grid-template-columns: 1fr; } }
+.vw-dos { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 1.2rem; }
+@media (max-width: 1150px) { .vw-dos { grid-template-columns: minmax(0, 1fr); } }
 
 .vw-como { margin-top: 1.8rem; padding: 1rem 1.2rem; font-size: .88rem; }
 .vw-como ul { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .35rem; color: var(--muted); }

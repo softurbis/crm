@@ -269,7 +269,7 @@ export default function Commissions() {
         </select>
       </div>
 
-      <div className="glass table-wrap">
+      <div className="glass table-wrap tarjetas-cel">
         <table>
           <thead><tr><th>Asesor</th><th>Lote</th><th>Cliente</th><th>Fecha venta</th><th>Venta</th><th>Com. asesor</th><th>Com. Urbis</th><th>Estado</th><th>RH</th><th></th></tr></thead>
           <tbody>
@@ -356,7 +356,7 @@ export default function Commissions() {
       )}
 
       <h2 className="sub">Resumen por asesor</h2>
-      <div className="glass table-wrap">
+      <div className="glass table-wrap tarjetas-cel">
         <table>
           <thead><tr><th>Asesor</th><th>Ventas</th><th>Com. asesor</th><th>Pendiente</th><th>Pagado</th><th>Com. Urbis</th></tr></thead>
           <tbody>

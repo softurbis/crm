@@ -13,7 +13,8 @@ const conEspacios = c => String(c || '').replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2
 
 const Avion = () => <svg className="tg-avion" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#2aa1da" /><path fill="#fff" d="M35.6 13.4 10.9 23c-1.6.7-1.6 1.6-.3 2l6.3 2 2.4 7.4c.3.9.6 1.1 1.2.5l3.5-3.2 6.7 4.9c1.2.7 2 .3 2.3-1.1l4.1-20.2c.4-1.7-.4-2.4-1.5-1.9ZM18 26.500 31.400 18c.7-.4 1.200-.2.7.3L21.200 28.200l-.4 4.300Z" /></svg>
 
-export default function AlertaTelegram() {
+// corta (AvisosArriba): mientras no se abra es un botón de la línea de avisos, no un recuadro entero
+export default function AlertaTelegram({ corta = false }) {
   const { role, profile } = useAuth()
   const [tg, setTg] = useState(null)             // { conectado, celular, sugerido } · null = no se sabe, no se muestra
   const [abierta, setAbierta] = useState(false)
@@ -68,6 +69,10 @@ export default function AlertaTelegram() {
         <button type="button" className="tg-b" onClick={() => setListo(false)}>Entendido</button></div>
     </section>) : null
 
+  if (corta && !abierta) return (
+    <button type="button" className="av-b tg" onClick={() => setAbierta(true)}
+      data-ayuda="Sin Telegram no te llegan al celular los avisos del sistema. Toca para conectarlo en tres pasos."><Avion /><span><span className="av-largo">Conecta tu </span>Telegram</span></button>
+  )
   const pideCel = !tg.celular || cel !== null
   return (
     <section className="tg-alerta" aria-label="Conecta tu Telegram">

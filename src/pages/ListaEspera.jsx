@@ -88,7 +88,7 @@ export default function ListaEspera() {
         ))}
       </div>
       {!pidOp ? <p className="muted">Elige un proyecto.</p> : filas === null ? <p className="muted">Cargando…</p> : !vis.length ? <div className="glass u-p-12"><p className="muted u-m0">Nadie en esta lista.</p></div> : (
-        <div className="glass table-wrap">
+        <div className="glass table-wrap tarjetas-cel">
           <table>
             <thead><tr><th>#</th><th>Nombre</th><th>Celular</th><th>Le interesa</th><th>Bono ofrecido</th><th>Estado</th><th>Desde</th><th></th></tr></thead>
             <tbody>

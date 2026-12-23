@@ -6,6 +6,7 @@ import { useMsg, savedFx } from '../lib/saveFx'
 import { confirmar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
+import Paginador, { usePaginacion } from '../components/Paginador'
 import LoteLink from '../components/LoteLink'
 
 // ============================================================================
@@ -209,6 +210,8 @@ export function ClientesYAvisos() {
       .sort((a, b) => a.proyecto.localeCompare(b.proyecto) || (a.tipo === b.tipo ? 0 : a.tipo === 'cliente' ? -1 : 1) || a.orden.localeCompare(b.orden) || a.nombre.localeCompare(b.nombre))
   }, [filas, proy, tipo, recibe, resp, q])
 
+  const pag = usePaginacion(vista, 50)
+
   const tot = useMemo(() => ({
     clientes: vista.filter(f => f.tipo === 'cliente').length,
     leads: vista.filter(f => f.tipo === 'lead').length,
@@ -397,16 +400,16 @@ export function ClientesYAvisos() {
       )}
 
       {!!vista.length && (
-        <div className="glass table-wrap">
+        <div className="glass table-wrap tarjetas-cel">
           <table>
             <thead><tr>
-              {puede && <th style={{ width: 28 }}><input data-ayuda="Marca o desmarca todas las filas que se ven con el filtro actual, para cambiarlas juntas (avisos o agente)." type="checkbox" checked={todasVisibles} onChange={toggleTodas} title="Seleccionar todo lo que se ve" /></th>}
+              {puede && <th style={{ width: 28 }}><input data-ayuda="Marca o desmarca todas las filas del filtro actual, también las de las otras páginas, para cambiarlas juntas (avisos o agente)." type="checkbox" checked={todasVisibles} onChange={toggleTodas} title="Seleccionar todo lo que se ve" /></th>}
               <th>Tipo</th><th>Proyecto · lote</th><th>Nombre</th><th>Celular</th>
               <th>Próximo aviso</th><th>Último aviso · ¿respondió?</th><th>Seguimiento</th><th>Agente</th><th>¿Avisos?</th>
             </tr></thead>
             <tbody>
-              {vista.map((f, i) => {
-                const nuevoProy = i === 0 || vista[i - 1].proyecto !== f.proyecto
+              {pag.pagina.map((f, i) => {
+                const nuevoProy = i === 0 || pag.pagina[i - 1].proyecto !== f.proyecto
                 return (
                   <FilaConGrupo key={f.key} f={f} grupo={nuevoProy && proy === 'todos' ? f.proyecto : null} puede={puede} busy={busy} cols={puede ? 10 : 9}
                     marcado={sel.has(f.key)} onSel={() => toggleSel(f.key)} onMarcar={on => marcar([f], on)} onTexto={() => setVerTexto(f)}
@@ -417,6 +420,7 @@ export function ClientesYAvisos() {
           </table>
         </div>
       )}
+      {datos && <Paginador {...pag} />}
 
       {verTexto && (
         <div className="glass" style={{ padding: '1rem', marginTop: '1rem', textTransform: 'none' }}>

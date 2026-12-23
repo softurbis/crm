@@ -40,7 +40,7 @@ const ABIERTOS = ['nuevo', 'contactado', 'interesado', 'visita_agendada', 'negoc
 
 const COLS = 'id, full_name, phone, phone2, source, status, temperature, project_id, assigned_to, interes, budget_estimate, next_action, next_action_date, next_action_time, lost_reason, ultimo_contacto_at, asignado_at, created_at, client_id'
   + ', nombre_whatsapp, nombre_confirmado, ciudad, bono_vivienda, filtrado_at, proyectos_interes, next_action_tipo, intentos_sin_respuesta, cierre_motivo'
-const PAGINA = 150
+const PAGINA = typeof window !== 'undefined' && window.innerWidth <= 760 ? 20 : 150   // en el celular cada uno es una tarjeta
 
 const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const dig = s => String(s || '').replace(/\D/g, '')
@@ -471,7 +471,7 @@ function Nuevo({ datos, projects, vendedores, esVendedor, onCerrar, onListo }) {
           <textarea data-ayuda="Opcional: lo que conversaste o lo que quedó pendiente. Se guarda como la primera nota de su historial." className="u-w-100 u-tt-n" rows={2} value={f.nota || ''} onChange={e => set('nota', e.target.value)} />
         </label>
         {aviso && <p className="error u-tt-n">{aviso}</p>}
-        <div style={{ display: 'flex', gap: 8, marginTop: '1rem' }}>
+        <div className="modal-pie" style={{ display: 'flex', gap: 8 }}>
           <button className="btn-primary" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar prospecto'}</button>
           <button type="button" className="btn-ghost" onClick={onCerrar}>Cancelar</button>
         </div>

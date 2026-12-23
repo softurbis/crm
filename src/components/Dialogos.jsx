@@ -119,6 +119,7 @@ function Dialogo({ d }) {
         {d.titulo && (
           <div className="modal-head">
             <b className="dlg-titulo">{d.titulo}</b>
+            {!soloAviso && <button type="button" className="btn-ghost" aria-label="Cerrar" onClick={cancelar}>✕</button>}
           </div>
         )}
         {d.mensaje && <p className="dlg-msg">{d.mensaje}</p>}

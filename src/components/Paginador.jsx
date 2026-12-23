@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useEsCelular } from '../lib/useEsCelular'
 
 /**
  * Paginacion en el navegador (NO recarga la pagina ni vuelve a consultar la base).
@@ -10,7 +11,10 @@ import { useEffect, useMemo, useState } from 'react'
  *   {pag.pagina.map(fila => ...)}
  *   <Paginador {...pag} />
  */
-export function usePaginacion(items, porPagina = 50) {
+export function usePaginacion(items, tope = 50) {
+  // en el celular cada fila es una tarjeta: 15 por página, si no son decenas de pantallas
+  const celular = useEsCelular()
+  const porPagina = celular ? Math.min(tope, 15) : tope
   const [n, setN] = useState(1)
   const total = items.length
   const paginas = Math.max(1, Math.ceil(total / porPagina))
@@ -26,6 +30,10 @@ export function usePaginacion(items, porPagina = 50) {
     setN(Math.min(paginas, Math.max(1, destino)))
     // al cambiar de pagina, la tabla vuelve al inicio (si no, quedas a media lista)
     document.querySelector('.table-wrap')?.scrollTo({ top: 0, behavior: 'smooth' })
+    if (celular) setTimeout(() => {
+      const el = document.querySelector('main.content .tarjetas-cel, main.content .gastos-cards')
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 66, behavior: 'smooth' })
+    }, 60)
   }
   return { pagina, n, paginas, total, porPagina, ir }
 }

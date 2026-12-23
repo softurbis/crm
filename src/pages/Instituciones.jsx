@@ -165,7 +165,7 @@ export default function Instituciones() {
         ))}
       </div>
       {filas === null ? <p className="muted">Cargando…</p> : !vis.length ? <div className="glass u-p-12"><p className="muted u-m0">No hay instituciones en esta lista.</p></div> : (
-        <div className="glass table-wrap">
+        <div className="glass table-wrap tarjetas-cel">
           <table>
             <thead><tr><th>Institución</th><th>Persona a cargo</th><th>Datos</th><th>Carta / visita</th><th>Estado</th><th>Convenio</th><th>Ventas</th><th></th></tr></thead>
             <tbody>

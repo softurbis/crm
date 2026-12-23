@@ -4,6 +4,7 @@ import { useMsg } from '../lib/saveFx'
 import { useAuth } from '../context/AuthContext'
 import { fechaPe } from '../lib/lotes'
 import EstadoCuentaLote from '../components/EstadoCuentaLote'
+import Paginador, { usePaginacion } from '../components/Paginador'
 import { descargarExcelDeudores } from '../lib/excelDeudores'
 
 // LOTES CON DEUDA (sql/156, 22 oct 2026): para el rol FACTURACIÓN (y el superusuario).
@@ -38,6 +39,7 @@ export default function Deudores() {
       && Number(f.n_vencidas) >= minimo
       && (!t || sinTildes([f.lote, f.mz + f.lt, 'mz ' + f.mz + ' lt ' + f.lt, f.cliente, f.doc_number, f.co_cliente, f.telefono].join(' ')).includes(t)))
   }, [filas, proy, minimo, q])
+  const pag = usePaginacion(vista, 50)
 
   const tot = useMemo(() => ({
     lotes: vista.length,
@@ -96,7 +98,7 @@ export default function Deudores() {
       {filas && !!filas.length && !vista.length && <p className="muted">Nada con ese filtro.</p>}
 
       {!!vista.length && (
-        <div className="glass table-wrap">
+        <div className="glass table-wrap tarjetas-cel">
           <table>
             <thead><tr>
               <th>Proyecto · lote</th><th>Cliente</th><th>Celular</th><th>Dirección</th>
@@ -104,7 +106,7 @@ export default function Deudores() {
               <th className="u-ta-r">Cuota</th><th className="u-ta-r">Pagadas</th><th className="u-ta-r">Saldo total</th>
             </tr></thead>
             <tbody>
-              {vista.map(f => (
+              {pag.pagina.map(f => (
                 <tr key={f.sale_id}>
                   <td className="small" style={{ whiteSpace: 'normal', minWidth: 130 }}>{f.proyecto}
                     <div><button className="link-btn" title="Ver el estado de cuenta de este lote" onClick={() => setLoteVer(f.lot_id)}><b>MZ {f.mz} LT {f.lt}</b></button></div></td>
@@ -125,6 +127,7 @@ export default function Deudores() {
           </table>
         </div>
       )}
+      <Paginador {...pag} />
 
       {loteVer && <EstadoCuentaLote lotId={loteVer} onCerrar={() => setLoteVer(null)} />}
     </>

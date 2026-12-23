@@ -11,7 +11,7 @@ import InstalarApp from './InstalarApp'
 import Preferencias from './Preferencias'
 import DescargarApp from './DescargarApp'
 import BarraVendedor from './BarraVendedor'
-import AlertaTelegram from './AlertaTelegram'
+import AvisosArriba from './AvisosArriba'
 import SubidasEnCurso from './SubidasEnCurso'
 import { SiluetaPagina } from './Silueta'
 import Atajos from './Atajos'
@@ -129,35 +129,6 @@ const MENU = [
 ]
 const solesMenu = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-// Al entrar al sistema: lo que le toca firmar o pagar en Gastos, por proyecto, con el
-// total arriba. Cada tarjeta lleva a Gastos con ese proyecto ya elegido (10 oct).
-function TarjetasPendientes({ porFirmar, porPagar, esSocia, onIr }) {
-  const suma = l => l.reduce((s, p) => s + p.total, 0)
-  const cuenta = l => l.reduce((s, p) => s + p.n, 0)
-  const tarjeta = (p, tipo) => (
-    <button key={tipo + p.id} type="button" className={'tp-card ' + tipo} onClick={() => onIr(p.id)}>
-      <span className="tp-tipo">{tipo === 'firma' ? (esSocia ? '✍ Por aprobar y firmar' : '✍ Tus solicitudes por firmar') : '💸 Por pagar · subir el voucher'}</span>
-      <b className="tp-proy">{p.name}</b>
-      <span className="tp-monto">{solesMenu(p.total)}</span>
-      <span className="tp-n">{p.n} {tipo === 'firma' ? (p.n === 1 ? 'solicitud' : 'solicitudes') : (p.n === 1 ? 'gasto aprobado' : 'gastos aprobados')}</span>
-      <span className="tp-ir">{tipo === 'firma' ? 'Firmar ahora →' : 'Subir voucher →'}</span>
-    </button>
-  )
-  return (
-    <div className="glass tp">
-      <div className="tp-cab">
-        <b>📌 Te toca en Gastos</b>
-        {porFirmar.length > 0 && <span>Por firmar: <b>{solesMenu(suma(porFirmar))}</b> ({cuenta(porFirmar)})</span>}
-        {porPagar.length > 0 && <span>Por pagar: <b>{solesMenu(suma(porPagar))}</b> ({cuenta(porPagar)})</span>}
-      </div>
-      <div className="tp-grid">
-        {porFirmar.map(p => tarjeta(p, 'firma'))}
-        {porPagar.map(p => tarjeta(p, 'pago'))}
-      </div>
-    </div>
-  )
-}
-
 // El rol FACTURACIÓN (la secretaria de la otra empresa, sql/134) ve SOLO esto: no está
 // en MENU para que nadie más lo tenga en su menú. Desde el 13 oct también Gastos
 // (sql/145): lo ve todo, imprime y sube el voucher de los pagos de la socia.
@@ -172,6 +143,13 @@ const COLOR_TOTAL = '#9aa896'   // el gris de "todos los proyectos", el mismo de
 // las secciones de la barra (26 nov), en orden; lo que no está aquí va a "Más herramientas"
 const ORDEN_PROY = ['/lotes', '/ventas', '/pagos', '/gastos', '/cartas', '/comisiones', '/vendedor']
 const ORDEN_DIA = ['/hoy', '/', '/dashboard', '/whatsapp', '/clientes', '/prospectos', '/visitas', '/secretarias', '/cobranza-ia', '/facturacion/deudores']
+// "Día a día" también en bloques (7 dic, mismo pedido)
+const BLOQUES_DIA = [
+  { k: 'inicio', label: 'Inicio', icon: '☀️', tos: ['/hoy', '/', '/dashboard'] },
+  { k: 'clientes', label: 'Clientes y mensajes', icon: '💬', tos: ['/whatsapp', '/clientes', '/prospectos'] },
+  { k: 'seguimiento', label: 'Visitas y tareas', icon: '📅', tos: ['/visitas', '/secretarias'] },
+  { k: 'cobranza', label: 'Cobranza', icon: '🤝', tos: ['/cobranza-ia', '/facturacion/deudores'] },
+]
 // "Más herramientas" en BLOQUES plegables (7 dic, pedido del dueño: "no tenerlos todos a la
 // vista"). Se abre un bloque a la vez; el de la pantalla actual se abre solo. Lo que no
 // esté en ningún bloque cae en "Otros".
@@ -193,6 +171,10 @@ export default function Layout() {
   const { profile, role, esSuper, puedeCorregir, esJefe, puedeModoVend, modoVend, cambiarModoVend, soloFicha, logout } = useAuth()
   const { projects, pid, pidOp, select, esTotal, empresaSel, consorcio, irAGastos } = useProject()
   const [open, setOpen] = useState(false)
+  // el pie del menú: contraseña, cerrar sesión y demás se abren al tocar tu nombre (22 dic: con todo
+  // a la vista, en el celular echado no quedaba sitio para ninguna opción del menú)
+  const [verCuenta, setVerCuenta] = useState(null)
+  const cuentaVista = verCuenta ?? role === 'asesor'
   const [eligiendoProy, setEligiendoProy] = useState(false)   // la lista de proyectos, desplegada
   const [verConectados, setVerConectados] = useState(false)   // la lista de conectados, desplegada
   const [conectados, setConectados] = useState([])
@@ -471,27 +453,65 @@ export default function Layout() {
   const masAbierto = masPref || enMas
   const cambiarMas = () => setMasPref(a => { const v = !masAbierto; try { localStorage.setItem('urbis.menu.mas', v ? '1' : '0') } catch { /* sin memoria */ } return v })
   const badgeMas = secMas.reduce((s, m) => s + (m.badge || 0), 0)
-  // los bloques de "Más herramientas" con lo que este usuario ve (un bloque vacío no sale)
-  const enRuta = m => m.to !== '/' && (pathname.startsWith(m.to) || (m.tambien || []).some(t => pathname.startsWith(t)))
-  const bloquesMas = [
-    ...BLOQUES_MAS.map(b => ({ ...b, items: b.tos.map(to => secMas.find(m => m.to === to)).filter(Boolean) })),
-    { k: 'otros', label: 'Otros', icon: '🧩', items: secMas.filter(m => !BLOQUES_MAS.some(b => b.tos.includes(m.to))) },
+  // los bloques de "Día a día" y de "Más herramientas" con lo que este usuario ve (un bloque
+  // vacío no sale; uno de un solo ítem se muestra como ítem suelto, sin clic de más)
+  const enRuta = m => m.to === '/' ? pathname === '/' : (pathname.startsWith(m.to) || (m.tambien || []).some(t => pathname.startsWith(t)))
+  const armarBloques = (sec, defs) => [
+    ...defs.map(b => ({ ...b, items: b.tos.map(to => sec.find(m => m.to === to)).filter(Boolean) })),
+    { k: 'otros', label: 'Otros', icon: '🧩', items: sec.filter(m => !defs.some(b => b.tos.includes(m.to))) },
   ].filter(b => b.items.length > 0)
-  const bloqueActivo = bloquesMas.find(b => b.items.some(enRuta))?.k || null
+  const bloquesDia = armarBloques(secDia, BLOQUES_DIA)
+  const bloquesMas = armarBloques(secMas, BLOQUES_MAS)
+  const activoDe = bs => bs.find(b => b.items.length > 1 && b.items.some(enRuta))?.k || null
+  const diaActivo = activoDe(bloquesDia)
+  const bloqueActivo = activoDe(bloquesMas)
+  // un bloque abierto a la vez en cada sección; Día a día arranca con "Inicio" a la vista
+  const [diaAbierto, setDiaAbierto] = useState(diaActivo || 'inicio')
   const [bloqueAbierto, setBloqueAbierto] = useState(bloqueActivo)
   // al entrar a una pantalla de otro bloque, ese bloque queda abierto (y los demás cerrados)
+  useEffect(() => { if (diaActivo) setDiaAbierto(diaActivo) }, [diaActivo])
   useEffect(() => { if (bloqueActivo) setBloqueAbierto(bloqueActivo) }, [bloqueActivo])
+  const Bloques = (bloques, abiertoK, setAbiertoK) => bloques.map(b => {
+    if (b.items.length === 1) return Item(b.items[0])
+    const abierto = abiertoK === b.k
+    const badge = b.items.reduce((s, m) => s + (m.badge || 0), 0)
+    return (
+      <div key={b.k} className={'mn-bloque' + (abierto ? ' open' : '')}>
+        <button type="button" className="mn-bloque-cab" aria-expanded={abierto}
+          data-ayuda={'Muestra u oculta las opciones de ' + b.label.toLowerCase() + '.'}
+          onClick={e => { e.stopPropagation(); setAbiertoK(abierto ? null : b.k) }}>
+          <span className="mn-bloque-ico">{b.icon}</span>
+          <span className="mn-bloque-txt">{b.label}</span>
+          {!abierto && badge > 0 && <span className="nav-badge">{badge}</span>}
+          <small className="mn-bloque-n">{b.items.length}</small>
+          <span className={'proj-caret' + (abierto ? ' open' : '')}>&#9656;</span>
+        </button>
+        {abierto && <div className="mn-bloque-items">{b.items.map(Item)}</div>}
+      </div>
+    )
+  })
+
+  // el nombre de la pantalla, para la barra de arriba del celular
+  const pantallaActual = /^\/lotes\/./.test(pathname) ? 'Ficha del lote'
+    : [...MENU, MENU_FACTURACION, MENU_FACT_GASTOS, MENU_FACT_CARTAS, MENU_FACT_DEUDORES].filter(m => m.to === '/' ? pathname === '/' : pathname.startsWith(m.to))
+        .sort((a, b) => b.to.length - a.to.length)[0]?.label || 'Urbis Group'
 
   // facturación no tiene otra pantalla: cualquier otra dirección la devuelve a la suya
   if (esFacturacion && !pathname.startsWith('/facturacion')) return <Navigate to="/facturacion" replace />
 
   return (
     <div className={role === 'asesor' ? 'shell shell-vend' : 'shell'}>
-      <button className="menu-toggle" onClick={() => setOpen(!open)}>☰</button>
+      {/* celular: barra fija con el menú y dónde estás (antes el ☰ flotaba y tapaba lo de abajo) */}
+      <div className="barra-cel no-print">
+        <button className="menu-toggle" aria-label="Abrir el menú" aria-expanded={open} onClick={() => setOpen(true)}>☰</button>
+        <b>{pantallaActual}</b>
+      </div>
+      {open && <button type="button" className="menu-fondo" aria-label="Cerrar el menú" onClick={() => setOpen(false)} />}
       <aside className={`sidebar glass ${open ? 'open' : ''}`}>
         <div className="brand">
           <span className="brand-badge"><Logo size={34} /></span>
           <span><b>URBIS GROUP</b><br /><small>REAL ESTATE</small></span>
+          <button type="button" className="menu-cerrar" aria-label="Cerrar el menú" onClick={() => setOpen(false)}>✕</button>
         </div>
         {/* el buscador general (components/BuscadorGeneral.jsx): también con Ctrl+K o "/" */}
         {!esFacturacion && role !== 'asesor' && (
@@ -585,7 +605,7 @@ export default function Layout() {
                 {secDia.length > 0 && (
                   <div className="mn-sec">
                     <p className="mn-cab">Día a día</p>
-                    {secDia.map(Item)}
+                    {Bloques(bloquesDia, diaAbierto, setDiaAbierto)}
                   </div>
                 )}
 
@@ -599,24 +619,7 @@ export default function Layout() {
                       {!masAbierto && badgeMas > 0 && <span className="nav-badge">{badgeMas}</span>}
                       <span className={'proj-caret' + (masAbierto ? ' open' : '')}>&#9656;</span>
                     </button>
-                    {masAbierto && bloquesMas.map(b => {
-                      const abierto = bloqueAbierto === b.k
-                      const badge = b.items.reduce((s, m) => s + (m.badge || 0), 0)
-                      return (
-                        <div key={b.k} className={'mn-bloque' + (abierto ? ' open' : '')}>
-                          <button type="button" className="mn-bloque-cab" aria-expanded={abierto}
-                            data-ayuda={'Muestra u oculta las herramientas de ' + b.label.toLowerCase() + '.'}
-                            onClick={e => { e.stopPropagation(); setBloqueAbierto(abierto ? null : b.k) }}>
-                            <span className="mn-bloque-ico">{b.icon}</span>
-                            <span className="mn-bloque-txt">{b.label}</span>
-                            {!abierto && badge > 0 && <span className="nav-badge">{badge}</span>}
-                            <small className="mn-bloque-n">{b.items.length}</small>
-                            <span className={'proj-caret' + (abierto ? ' open' : '')}>&#9656;</span>
-                          </button>
-                          {abierto && <div className="mn-bloque-items">{b.items.map(Item)}</div>}
-                        </div>
-                      )
-                    })}
+                    {masAbierto && Bloques(bloquesMas, bloqueAbierto, setBloqueAbierto)}
                   </div>
                 )}
               </>)
@@ -652,23 +655,25 @@ export default function Layout() {
           </div>
         )}
         <div className="sidebar-footer">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+          <button type="button" className="cuenta-fila" aria-expanded={cuentaVista} onClick={() => setVerCuenta(!cuentaVista)}
+            data-ayuda="Tu cuenta: contraseña, cerrar sesión, tamaño y color del panel, e instalar la app.">
             <Avatar url={profile?.avatar_url} nombre={profile?.full_name} size={30} title={profile?.full_name} />
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <p className="muted small" style={{ margin: 0, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                title={profile?.full_name}>{profile?.full_name}</p>
-              <p className="muted" style={{ margin: 0, fontSize: 10, opacity: .75 }}>{role === 'superuser' ? 'SUPERUSUARIO' : role === 'operador' ? 'OPERADOR' : role === 'socio' ? 'SOCIO' : role === 'manager' ? 'GERENCIA (solo ver)' : role === 'admin' ? 'ADMINISTRADOR' : role === 'facturacion' ? 'SECRETARIA SOCIA' : role === 'asesor' ? 'VENDEDOR' : 'SECRETARIA'}</p>
-            </div>
-          </div>
+            <span style={{ minWidth: 0, flex: 1, display: 'block' }}>
+              <span className="muted small" style={{ display: 'block', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                title={profile?.full_name}>{profile?.full_name}</span>
+              <span className="muted" style={{ display: 'block', fontSize: 10, opacity: .75 }}>{role === 'superuser' ? 'SUPERUSUARIO' : role === 'operador' ? 'OPERADOR' : role === 'socio' ? 'SOCIO' : role === 'manager' ? 'GERENCIA (solo ver)' : role === 'admin' ? 'ADMINISTRADOR' : role === 'facturacion' ? 'SECRETARIA SOCIA' : role === 'asesor' ? 'VENDEDOR' : 'SECRETARIA'}</span>
+            </span>
+          <span className={'proj-caret' + (cuentaVista ? ' open' : '')} aria-hidden="true">&#9656;</span>
+          </button>
           {/* vender con la misma cuenta: el panel pasa a ser el de un vendedor, y vuelve */}
-          {puedeModoVend && (
+          {puedeModoVend && (modoVend || cuentaVista) && (
             <button type="button" className={'modo-vend' + (modoVend ? ' on' : '')}
               data-ayuda={modoVend ? 'Vuelve a tu panel de siempre.' : 'Cambia al panel del vendedor con tu misma cuenta: tu inicio, tus prospectos, tus chats y tu meta. Vuelves cuando quieras.'}
               onClick={() => { cambiarModoVend(!modoVend); setOpen(false); irA(modoVend ? '/' : '/inicio-vendedor') }}>
               {modoVend ? '← Volver a mi panel' : '🎯 Modo vendedor'}
             </button>
           )}
-          <div style={{ display: 'flex', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
+          {cuentaVista && <div style={{ display: 'flex', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
             {/* sin correo de recuperación (el servidor no puede enviarlo): cada
                 quien cambia aquí la contraseña que le dictaron */}
             <a className="btn-ghost" style={{ fontSize: 11, padding: '4px 8px' }}
@@ -677,7 +682,7 @@ export default function Layout() {
             <Preferencias />
             <DescargarApp />
             <InstalarApp />
-          </div>
+          </div>}
         </div>
       </aside>
       <main className={'content' + (pathname.startsWith('/whatsapp') ? ' tema-oscuro' : '')} style={{
@@ -710,38 +715,14 @@ export default function Layout() {
             )}
           </div>
         )}
-        {/* LO QUE ESPERA A ESTA PERSONA EN GASTOS (10 oct, pedido del dueño): al entrar
-            al sistema, tarjetas con el total por firmar y por pagar; cada una lleva a
-            Gastos del proyecto, ya elegido. En las demás pantallas, la franja corta. En
-            Gastos no va: ahí está "Te toca" con sus botones. */}
-        {role !== 'asesor' && (porFirmar.length > 0 || porPagar.length > 0) && !pathname.startsWith('/gastos') && (
-          ['/', '/hoy', '/dashboard'].includes(pathname)
-            ? <TarjetasPendientes porFirmar={porFirmar} porPagar={porPagar} esSocia={role === 'socio'}
-                onIr={verGastosDe} />
-            : <>
-                {porFirmar.length > 0 && (
-                  <div className="glass" style={{ padding: '10px 14px', marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', borderLeft: '4px solid #e8b04f' }}>
-                    <b>✍ Esperan tu firma:</b>
-                    {porFirmar.map(p => (
-                      <button key={p.id} className="btn-primary u-fs-12"
-                        onClick={() => verGastosDe(p.id)}>{p.name} · {p.n} · {solesMenu(p.total)}</button>
-                    ))}
-                  </div>
-                )}
-                {porPagar.length > 0 && (
-                  <div className="glass" style={{ padding: '10px 14px', marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', borderLeft: '4px solid #6fdd9b' }}>
-                    <b>💸 Por pagar · sube el voucher:</b>
-                    {porPagar.map(p => (
-                      <button key={p.id} className="btn-primary u-fs-12"
-                        onClick={() => verGastosDe(p.id)}>{p.name} · {p.n} · {solesMenu(p.total)}</button>
-                    ))}
-                  </div>
-                )}
-              </>
-        )}
-        {/* sin Telegram no llegan los avisos: se queda en todas las pantallas hasta conectarlo (sql/291).
-            En el inicio del vendedor va dentro, bajo la portada; en los chats no cabe. */}
-        {pathname !== '/inicio-vendedor' && !pathname.startsWith('/whatsapp') && <AlertaTelegram />}
+        {/* LO QUE ESPERA A ESTA PERSONA (firmas, pagos y conectar su Telegram), en una sola línea que
+            se despliega: components/AvisosArriba.jsx. En Gastos no van las firmas: ahí está "Te toca".
+            Telegram (sql/291) no va en los chats ni en el inicio del vendedor, que lo lleva adentro. */}
+        {(() => {
+          const gastos = role !== 'asesor' && !pathname.startsWith('/gastos')
+          return <AvisosArriba porFirmar={gastos ? porFirmar : []} porPagar={gastos ? porPagar : []} esSocia={role === 'socio'}
+            soles={solesMenu} onIr={verGastosDe} telegram={pathname !== '/inicio-vendedor' && !pathname.startsWith('/whatsapp')} />
+        })()}
         {/* cada pantalla se baja al abrirla (App.jsx): mientras llega, el menu queda quieto */}
         <Suspense fallback={<SiluetaPagina />}>
           <Outlet />

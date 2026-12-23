@@ -1,0 +1,154 @@
+/* ============================================================
+   EL PANEL EN TODAS LAS PANTALLAS (22 dic 2026, auditoría de 43 ventanas en 12 medidas)
+   Se carga al final desde main.jsx. Informe: reportes/auditoria-pantallas-2026-12-22
+   ============================================================ */
+
+/* ---- 1. avisos de arriba en una línea (components/AvisosArriba.jsx) ---- */
+.avisos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.shell .av-b {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: .3rem .8rem; border-radius: 10px;
+  background: rgba(232,176,79,.12); border: 1px solid rgba(232,176,79,.5); color: var(--text); font-size: .85rem; text-transform: none; white-space: nowrap;
+}
+.shell .av-b.pago { background: rgba(111,221,155,.1); border-color: rgba(111,221,155,.45); }
+.shell .av-b.tg { background: rgba(42,161,218,.12); border-color: rgba(42,161,218,.5); }
+.shell .av-b.tg svg { width: 20px; height: 20px; }
+.av-b:hover, .av-b.on { filter: brightness(1.25); }
+.av-monto { color: var(--muted); font-variant-numeric: tabular-nums; }
+.av-flecha { color: var(--muted); }
+.av-lista { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+.avisos .tg-alerta { flex: 1 0 100%; margin-bottom: 0; }
+
+/* ---- 2. la tabla suelta la rueda al llegar a su final ---- */
+.table-wrap { overscroll-behavior: contain auto; }
+
+/* ---- 3. menú: la cuenta en una fila, y entra entero en pantallas bajas ---- */
+.shell .cuenta-fila { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 40px; padding: 3px 4px; background: none; border: 0; border-radius: 9px; color: var(--text); text-align: left; cursor: pointer; }
+.shell .cuenta-fila:hover { background: var(--panel-2); }
+.menu-cerrar { display: none; }
+.menu-fondo { display: none; }
+@media (max-height: 560px) {
+  .shell .sidebar { overflow-y: auto; }
+  .shell .sidebar nav { flex: none; overflow: visible; }
+  .mn-conectados { max-height: none; }
+}
+
+/* ---- 5. barra de arriba en el celular ---- */
+.barra-cel { display: none; }
+@media (max-width: 820px) {
+  .barra-cel {
+    display: flex; align-items: center; gap: .6rem; position: fixed; top: 0; left: 0; right: 0; height: 54px; z-index: 9;
+    padding: 0 .7rem; background: var(--panel); border-bottom: 1px solid rgba(127,148,118,.25);
+  }
+  .shell .barra-cel .menu-toggle { display: grid; place-items: center; position: static; width: 44px; height: 42px; padding: 0; font-size: 1.2rem; flex: none; }
+  .barra-cel b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
+  .shell-vend .barra-cel { display: none; }
+  .shell .sidebar { z-index: 12; height: 100dvh; overscroll-behavior: contain; }
+  .menu-fondo { display: block; position: fixed; inset: 0; z-index: 11; border: 0; border-radius: 0; background: rgba(5,9,6,.6); }
+  .shell-vend .menu-fondo { bottom: 62px; }
+  .shell .menu-cerrar { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; background: none; color: var(--muted); font-size: 1.1rem; }
+  .shell .sidebar .brand { display: flex; }
+  body:has(.menu-fondo) { overflow: hidden; }
+}
+
+/* ---- 6. formularios que se abren: que el título no quede bajo la barra ---- */
+.se-abre { scroll-margin-top: 12px; }
+@media (max-width: 820px) { .se-abre { scroll-margin-top: 64px; } }
+
+/* ---- 7. ventanas: título con ✕ y botón de guardar siempre a la vista; el fondo, quieto ---- */
+@media screen {
+  body:has(.modal-bg, .bus-fondo) { overflow: hidden; }
+  .modal { --mp: 1.4rem; overscroll-behavior: contain; }
+  .modal > .modal-head, .modal > form > .modal-head {
+    position: sticky; top: calc(-1 * var(--mp)); z-index: 6; background: var(--panel);
+    margin: calc(-1 * var(--mp)) calc(-1 * var(--mp)) .8rem; padding: .8rem var(--mp);
+  }
+  .modal .modal-pie, form.modal > .acc-row:last-child, .modal > form > .acc-row:last-child {
+    position: sticky; bottom: calc(-1 * var(--mp)); z-index: 6; background: var(--panel); border-top: 1px solid rgba(127,148,118,.22);
+    margin: 1rem calc(-1 * var(--mp)) calc(-1 * var(--mp)); padding: .7rem var(--mp);
+  }
+}
+@media screen and (max-width: 760px) {
+  .modal { --mp: 1rem; max-height: 94dvh; }
+  .modal-bg { padding: .5rem; }
+  .modal-pie .btn-primary { flex: 1; }
+}
+
+/* ---- 10. enlaces sin estilo: se leían azul oscuro sobre verde oscuro ---- */
+:where(.content, .modal) :where(a:not([class])) { color: var(--accent-strong); text-underline-offset: 3px; }
+:where(.print-area, .carta-hoja) :where(a:not([class])) { color: inherit; }
+
+/* ---- 11. sin vidrio en las tarjetas: hacía lento el desplazamiento ---- */
+.content .glass:not(.modal) { backdrop-filter: none; background: color-mix(in srgb, var(--panel) 94%, transparent); }
+.content thead th { backdrop-filter: none; }
+
+/* ---- 8 y 9. CELULAR: tablas en tarjetas, botones para el dedo, letra legible ---- */
+@media screen and (max-width: 760px) {
+  .content :is(.btn-primary, .btn-ghost, .btn, .btn-act, .corr-btn, .cv-btn, .chip, .sw, .tab, .wa-btn) { min-height: 40px; }
+  .content .cv-btn, .content .btn-ghost, .content .btn-act { padding-left: .7rem; padding-right: .7rem; }
+  .content .link-btn { min-height: 36px; padding: .3rem .2rem; }
+  .content a.lote-chip { padding: .5rem .7rem; font-size: .8rem; }
+  .content :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"])),
+  .modal :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"])) { min-height: 42px; font-size: 16px !important; }
+  .content :is(input[type="checkbox"], input[type="radio"]) { min-width: 20px; min-height: 20px; }
+  .content :is(.u-fs-9, .u-fs-10, .u-fs-11, [style*="font-size: 8"], [style*="font-size: 9"], [style*="font-size: 10"], [style*="font-size: 11"]) { font-size: 12px !important; }
+  .content :is(.small, small, .st-chip, .cv-titulo, .wa-badge, .muted.small) { font-size: max(12px, .8rem); }
+
+  .content .tarjetas-cel { max-height: none !important; overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; }
+  .tarjetas-cel table, .tarjetas-cel tbody { display: block; width: 100%; }
+  .tarjetas-cel thead { display: none; }
+  .tarjetas-cel tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .55rem .8rem; padding: .8rem .9rem; margin-bottom: .7rem;
+    background: var(--panel); border: 1px solid rgba(127,148,118,.25); border-radius: 12px;
+  }
+  .tarjetas-cel tbody td { display: block; padding: 0; border: 0 !important; background: none !important; white-space: normal !important; min-width: 0 !important; max-width: none !important; text-align: left !important; overflow-wrap: anywhere; }
+  .tarjetas-cel td[data-t]::before { content: attr(data-t); display: block; margin-bottom: 1px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; }
+  .tarjetas-cel td:is([data-ancho], [colspan]) { grid-column: 1 / -1; }
+  .tarjetas-cel td:empty { display: none; }
+}
+
+/* ---- 4. ventanas que se salían de costado ---- */
+.solo-cel { display: none; }
+.cal-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; align-items: start; }
+.cal-sem-dia { min-height: 150px; }
+.cal-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-dia { min-height: 116px; padding: 5px; }
+.cal-n { align-self: center; min-width: 24px; line-height: 24px; border-radius: 12px; background: var(--accent); color: #0d150f; font-size: 13px; text-align: center; }
+@media (max-width: 760px) {
+  .content .solo-cel { display: inline-flex; }
+  .wa-opc:not(.ver) { display: none !important; }
+  .cal-semana { grid-template-columns: minmax(0, 1fr); }
+  .cal-sem-dia { min-height: 0; }
+  .cal-mes { gap: 3px; }
+  .cal-dia { min-height: 58px; padding: 4px; }
+  .content .cv-btn { white-space: normal; }
+  .content .cv-fila > * { max-width: 100%; }
+}
+
+/* Usuarios: los proyectos y los paneles bajan de línea (la tabla medía más de 5 pantallas de ancho) */
+@media (min-width: 761px) {
+  .tabla-usuarios table { table-layout: fixed; width: 1660px; }
+  .tabla-usuarios th:nth-child(1) { width: 90px; }
+  .tabla-usuarios th:nth-child(2) { width: 170px; }
+  .tabla-usuarios th:nth-child(3) { width: 220px; }
+  .tabla-usuarios th:nth-child(4) { width: 260px; }
+  .tabla-usuarios th:nth-child(5) { width: 190px; }
+  .tabla-usuarios th:nth-child(6) { width: 200px; }
+  .tabla-usuarios th:nth-child(7) { width: 210px; }
+  .tabla-usuarios td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+  .tabla-usuarios td :is(input:not([type="checkbox"]), select) { max-width: 100%; min-width: 0 !important; }
+}
+.cv-mas { align-self: flex-start; text-transform: none; }
+@media (max-width: 760px) { .av-monto, .av-largo { display: none; } .shell .av-b { min-height: 42px; padding: .3rem .6rem; } .avisos { gap: 6px; } }
+@media (max-width: 760px) {
+  :is(.content, .modal) :is(select, input) { max-width: 100%; }
+  .tabla-usuarios td > * { min-width: 0; max-width: 100%; }
+  .modal .paso { flex-wrap: wrap; }
+  .modal .paso > label { flex: 1 1 100% !important; min-width: 0; max-width: 100%; }
+  .modal .paso > label input { width: 100%; min-width: 0; }
+}
+@media (max-width: 760px) { .shell .proy-banda-cambiar { min-height: 38px; } }
+/* Ventas en PC: los botones del contrato en una fila (cada venta ocupaba el alto de tres) */
+@media (min-width: 761px) { .cv-comp { flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 330px; } .cv-comp .cv-nuevo, .cv-comp .cv-respaldo { flex: 1 0 100%; } }
+@media (max-width: 860px) { .content .dos-paneles { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 760px) { .wa-reply input { min-width: 0; } }
+@media (max-width: 760px) { .shell .av-b { font-size: .8rem; gap: .28rem; padding: .3rem .5rem; } .av-flecha { display: none; } }

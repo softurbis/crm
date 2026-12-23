@@ -226,7 +226,7 @@ export default function Contracts() {
       </p>
       {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
 
-      <div className="glass table-wrap">
+      <div className="glass table-wrap tarjetas-cel">
         <table>
           <thead><tr><th>Lote</th><th>Cliente</th><th>Fecha</th><th>Precio</th><th>Cobrado</th><th>Saldo</th><th>Cuotas</th><th>Estado</th><th title="Separación → contrato generado → firmado → comisión solicitada → hoja firmada → comisión pagada">Avance</th><th>Contrato</th></tr></thead>
           <tbody>
@@ -248,12 +248,12 @@ export default function Contracts() {
                   <td>{c.cuotasPagadas} / {v.installments_count}</td>
                   <td><span style={{ color: e.color, fontWeight: 700 }}>{e.lbl}</span></td>
                   <td>{avance[v.id] && v.status !== 'expropiado' ? <AvanceVenta a={avance[v.id]} alerta={alerta} compacto /> : <span className="muted">—</span>}</td>
-                  <td style={{ whiteSpace: 'normal', minWidth: 190 }}>
+                  <td data-ancho="1" style={{ whiteSpace: 'normal', minWidth: 190 }}>
                     {VIVA.includes(v.status)
                       ? <>
                           {/* generar va dentro: sin firmado, "Generar contrato"; con firmado, el
                               bloque "Contrato nuevo" (1 generar, 2 subir firmado) para quien corrige */}
-                          <ContratoDeVenta venta={v} puedeEditar={!soloMira} alGenerar={() => setGen(v.id)}
+                          <ContratoDeVenta venta={v} compacto puedeEditar={!soloMira} alGenerar={() => setGen(v.id)}
                             alCambiar={t => { setMsg({ ok: true, t }); load() }}
                             alFallar={t => setMsg({ ok: false, t })} />
                         </>

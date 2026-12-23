@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { subirRuta } from '../lib/archivos'
 import { useAuth } from '../context/AuthContext'
@@ -13,10 +14,12 @@ import { confirmar, pedir } from '../lib/dialogos'
 //   alCambiar   se llama con el aviso tras cada cambio (para mostrarlo y recargar)
 //   alFallar    se llama con el error
 //   puedeEditar false = solo mirar (gerencia, socio)
+//   compacto    en la tabla de Ventas: lo de menos uso (contrato nuevo, respaldo) va dentro de "Más"
 //   alGenerar   abre el contrato para armarlo (Word/PDF); con uno ya firmado arma el NUEVO
 // Cada acción es un botón aparte (16 oct: "los botones están tan juntos que no se pueden usar").
-export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEditar = true, alGenerar }) {
+export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEditar = true, alGenerar, compacto = false }) {
   const { puedeCorregir } = useAuth()   // superusuario u operador: reemplazar y quitar
+  const [mas, setMas] = useState(false)
   const docs = Array.isArray(v.extra_docs) ? v.extra_docs : []
   // los firmados que fueron reemplazados o quitados (sql/150), el último primero
   const anteriores = (Array.isArray(v.contratos_anteriores) ? v.contratos_anteriores : []).slice().reverse()
@@ -83,7 +86,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
   const elegir = alElegir => e => { const f = e.target.files[0]; e.target.value = ''; if (f) alElegir(f) }
 
   return (
-    <div className="cv">
+    <div className={'cv' + (compacto ? ' cv-comp' : '')}>
       {v.signed_contract_url
         ? <>
             <div className="cv-fila">
@@ -93,7 +96,7 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
             </div>
             {v.contract_note && <div className="muted small u-tt-n">{v.contract_note}</div>}
             {/* contrato NUEVO que reemplaza al firmado: lo hace quien corrige, en dos pasos */}
-            {puedeEditar && puedeCorregir && (
+            {puedeEditar && puedeCorregir && (!compacto || mas) && (
               <div className="cv-nuevo">
                 <span className="cv-titulo">Contrato nuevo</span>
                 <div className="cv-fila">
@@ -127,7 +130,12 @@ export default function ContratoDeVenta({ venta: v, alCambiar, alFallar, puedeEd
         </details>
       )}
       {/* documentos de respaldo del contrato (traspaso, iniciales, adenda…): máx. 2 */}
-      {(docs.length > 0 || puedeEditar) && (
+      {compacto && puedeEditar && (
+        <button type="button" className="link-btn small cv-mas" aria-expanded={mas} onClick={() => setMas(m => !m)}
+          data-ayuda="Documentos de respaldo del contrato y, si ya hay un firmado, el contrato nuevo que lo reemplaza.">
+          {mas ? 'Menos ▴' : 'Más' + (docs.length ? ' · ' + docs.length + ' de respaldo' : '') + ' ▾'}</button>
+      )}
+      {(!compacto || mas || !puedeEditar) && (docs.length > 0 || puedeEditar) && (
         <div className="cv-respaldo">
           {docs.map((d, i) => (
             <div key={i} className="small u-d-f u-g-6 u-ai-c u-tt-n u-mb-2">

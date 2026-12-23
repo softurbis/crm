@@ -22,6 +22,7 @@ import ReponerGasto from '../components/ReponerGasto'
 import GastoDirecto, { CorregirGastoDirecto } from '../components/GastoDirecto'
 import AnexosGasto, { AnexosChip, anexosDe, subirAnexo } from '../components/AnexosGasto'
 import { useEsCelular } from '../lib/useEsCelular'
+import { useMostrarAlAbrir } from '../lib/useMostrarAlAbrir'
 import { Link, useSearchParams } from 'react-router-dom'
 import { todasLasFilas } from '../lib/todasLasFilas'
 import { SiluetaTabla } from '../components/Silueta'
@@ -243,6 +244,9 @@ export default function Expenses() {
   }, [list, ftipo, fest, fGrupo, facturas])   // eslint-disable-line
   const filtrada = useMemo(() => filtrarGastos(porEstado, fb), [porEstado, fb])
   const pag = usePaginacion(filtrada, 100)
+  const [dibujar, setDibujar] = useState(false)     // el recuadro de la firma, plegado: tapaba media pantalla
+  const [verTodoToca, setVerTodoToca] = useState(false)
+  const refForm = useMostrarAlAbrir(show && (editId || 'nuevo'))
   const total = filtrada.reduce((s, g) => s + Number(g.amount), 0)
   const pendConfirmar = list.filter(g => g.status === 'solicitado').length
   const porAprobar = list.filter(g => estadoGasto(g) === 'solicitado').length
@@ -825,7 +829,7 @@ export default function Expenses() {
   nuevoRef.current = () => {
     if (!proyectoListo || show || directoOpen) return
     if (proyecto?.gasto_directo) { if (esOficina) { setMsg(null); setDirectoOpen(true) } }
-    else if (!readOnly) { abrirNueva(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+    else if (!readOnly) { abrirNueva() }
   }
   useEffect(() => {
     const alNuevo = () => nuevoRef.current?.()
@@ -1329,7 +1333,9 @@ export default function Expenses() {
         <div className="glass form-card">
           <p><b>✍ {tengoFirma ? 'CAMBIAR' : 'REGISTRA'} TU FIRMA</b></p>
           <p className="muted small u-tt-n">Dibújala con el dedo o el mouse, como firmas en papel. Se usa cada vez que firmes, junto con tu contraseña.</p>
-          <FirmaPad busy={firmaBusy} onGuardar={guardarFirma} />
+          {cambiarFirma || dibujar
+            ? <FirmaPad busy={firmaBusy} onGuardar={guardarFirma} />
+            : <button type="button" className="btn-primary" style={{ alignSelf: 'flex-start', padding: '.6rem 1.2rem' }} onClick={() => setDibujar(true)}>Dibujar mi firma</button>}
           {cambiarFirma && <button className="btn-ghost u-mt-8" onClick={() => setCambiarFirma(false)}>Cancelar</button>}
         </div>
       )}
@@ -1341,7 +1347,7 @@ export default function Expenses() {
       )}
 
       {show && !readOnly && (
-        <form className="glass form-card sg u-mxw-n" onSubmit={guardar} noValidate>
+        <form ref={refForm} className="glass form-card sg u-mxw-n" onSubmit={guardar} noValidate>
           <div className="sg-cab">
             <b>{editId ? 'CORREGIR LA SOLICITUD ' + numeroDe(list.find(g => g.id === editId) || {}) : 'NUEVA SOLICITUD DE GASTO'}
               {/* a qué proyecto va: si alguien cambia de proyecto con el formulario abierto, lo ve */}
@@ -1851,7 +1857,7 @@ export default function Expenses() {
         <div className="glass form-card u-mxw-n">
           <p className="u-m-008"><b>✍ TE TOCA ({pendientesMias.length})</b></p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: esCelular ? 14 : 8 }}>
-            {pendientesMias.slice(0, 8).map(({ g, modo }) => (
+            {pendientesMias.slice(0, verTodoToca ? undefined : 3).map(({ g, modo }) => (
               <div key={g.id} style={{ display: 'flex', gap: esCelular ? 6 : 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <b style={{ minWidth: 90 }}>{numeroDe(g)}</b>
                 <b style={{ fontVariantNumeric: 'tabular-nums' }}>{soles(g.amount)}</b>
@@ -1865,6 +1871,7 @@ export default function Expenses() {
                 </button>
               </div>
             ))}
+            {pendientesMias.length > 3 && <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setVerTodoToca(v => !v)}>{verTodoToca ? 'Ver menos' : 'Ver los ' + pendientesMias.length}</button>}
           </div>
         </div>
       )}

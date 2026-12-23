@@ -6,6 +6,7 @@ import { useMsg } from '../lib/saveFx'
 import { confirmar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
 import { PALETA_PROYECTOS, useProject } from '../context/ProjectContext'
+import { useMostrarAlAbrir } from '../lib/useMostrarAlAbrir'
 import FacturadorProyecto from '../components/FacturadorProyecto'
 
 
@@ -40,6 +41,7 @@ export default function Projects() {
   const [stats, setStats] = useState({})
   const [accounts, setAccounts] = useState([])
   const [edit, setEdit] = useState(null)       // id | 'nuevo' | null
+  const refForm = useMostrarAlAbrir(edit)
   const [f, setF] = useState({})
   const [fLiteral, setFLiteral] = useState(null)
   const [fPoder, setFPoder] = useState(null)
@@ -233,7 +235,7 @@ export default function Projects() {
   const pcur = edit && edit !== 'nuevo' ? projects.find(x => x.id === edit) : null
 
   const FORM = (
-    <form className="glass form-card" onSubmit={guardar}>
+    <form ref={refForm} className="glass form-card" onSubmit={guardar}>
       <p><b>{edit === 'nuevo' ? 'NUEVO PROYECTO' : 'EDITAR PROYECTO'}</b> — todos los campos marcados son obligatorios.</p>
       <div className="form-grid">
         {CAMPOS.map(([k, label, req, cls, ayuda]) => (

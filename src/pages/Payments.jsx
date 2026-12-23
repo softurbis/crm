@@ -388,7 +388,7 @@ export default function Payments() {
         {hayFiltro && <button className="fx-clear" onClick={limpiarFiltros} title="Quitar todos los filtros">✕ Limpiar</button>}
       </div>
 
-      <div className="glass table-wrap">
+      <div className="glass table-wrap tarjetas-cel">
         <table>
           <thead><tr><th>Fecha</th><th>Lote</th><th>Concepto</th><th>Estado</th><th>Monto</th><th>Voucher</th><th>Comprobante</th><th>Cliente</th><th>N Op.</th><th>Banco</th></tr></thead>
           <tbody>

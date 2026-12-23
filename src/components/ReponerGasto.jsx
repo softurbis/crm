@@ -121,7 +121,7 @@ export default function ReponerGasto({ pidOp, gastos, inicial, opcionesPersonas,
         </div>
 
         {err && <p className="error u-tt-n">{err}</p>}
-        <div className="acc-row u-mt-12">
+        <div className="acc-row modal-pie">
           <button className="btn-primary" onClick={registrar} disabled={busy || !elegidos.length}>
             {busy ? 'Guardando…' : 'Registrar reposición por ' + soles(total)}
           </button>

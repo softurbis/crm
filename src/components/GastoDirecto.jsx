@@ -376,7 +376,7 @@ export default function GastoDirecto({ proyecto, opcionesPersonas = [], onCerrar
           {opcionesPersonas.map(([n, d]) => <option key={n} value={n}>{d ? 'DNI ' + d : ''}</option>)}
         </datalist>
         {falta && <p className="error u-tt-n u-m-1000">{falta}</p>}
-        <div className="sg-botones">
+        <div className="sg-botones modal-pie">
           <button type="button" className="btn-primary" disabled={busy || fase !== 'listo'} onClick={registrar}>
             {busy ? 'Registrando…' : lineas.length > 1 ? 'Registrar los ' + lineas.length + ' gastos' : 'Registrar el gasto'}
           </button>
@@ -449,7 +449,7 @@ export function CorregirGastoDirecto({ gasto: g, opcionesPersonas = [], profile,
         </datalist>
         <p className="muted small u-tt-n">El monto no se cambia aquí: los gastos tienen que seguir sumando el voucher. Si el monto está mal, anula el voucher y regístralo de nuevo.</p>
         {err && <p className="error u-tt-n">{err}</p>}
-        <div className="sg-botones">
+        <div className="sg-botones modal-pie">
           <button type="button" className="btn-primary" disabled={busy} onClick={guardar}>{busy ? 'Guardando…' : 'Guardar'}</button>
           <button type="button" className="btn-ghost u-ml-a" onClick={onCerrar} disabled={busy}>Cancelar</button>
         </div>

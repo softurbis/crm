@@ -5,6 +5,7 @@ import { upload } from '../lib/archivos'
 import { useMsg, savedFx } from '../lib/saveFx'
 import { avisar, confirmar, pedir } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
+import Paginador, { usePaginacion } from '../components/Paginador'
 import VisorDoc from '../components/VisorDoc'
 import { useSearchParams, Link } from 'react-router-dom'
 import { ClientesYAvisos, motivoLegible } from './AvisosClientes'
@@ -131,6 +132,7 @@ function EnviosDelDia({ setMsg }) {
   const proyectos = useMemo(() => [...new Map((filas || []).map(f => [f.project_id || '', f.proyecto || 'Sin proyecto'])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [filas])
   const vista = useMemo(() => (filas || []).filter(f => (proy === 'todos' || (f.project_id || '') === proy)
     && (solo === 'todos' || (solo === 'respondieron' ? !!f.respondio_at : solo === 'fallidos' ? f.estado === 'fallido' : !f.respondio_at && f.estado !== 'fallido'))), [filas, proy, solo])
+  const pag = usePaginacion(vista, 50)
   // resumen por proyecto (sobre TODO el día, no sobre el filtro)
   const resumen = useMemo(() => {
     const m = new Map()
@@ -201,11 +203,11 @@ function EnviosDelDia({ setMsg }) {
         </div>
       )}
       {filas && vista.length > 0 && (
-        <div className="glass table-wrap">
+        <div className="glass table-wrap tarjetas-cel">
           <table>
             <thead><tr><th>Hora</th><th>Proyecto · lote</th><th>Cliente</th><th>Celular</th><th>Aviso</th><th>Llegó</th><th>¿Respondió?</th><th></th></tr></thead>
             <tbody>
-              {vista.map(f => {
+              {pag.pagina.map(f => {
                 const en = ENTREGA[f.entrega] || null
                 return (
                   <Fragment key={f.id}>
@@ -245,6 +247,7 @@ function EnviosDelDia({ setMsg }) {
           </table>
         </div>
       )}
+      {filas && <Paginador {...pag} />}
     </>
   )
 }

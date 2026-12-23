@@ -231,7 +231,7 @@ export default function Corretaje() {
     <div className="page">
       <div className="page-head u-d-f u-ai-c u-g-12 u-fwr">
         <h1 className="u-m0">🏠 Corretaje</h1>
-        <div className="u-d-f u-g-6">
+        <div className="u-d-f u-g-6 u-fwr">
           {[['propiedades', 'Propiedades'], ['proyectos', 'Proyectos'], ['consultas', 'Consultas'], ['contrato', 'Contrato']].map(([v, t]) => (
             <button key={v} className={vista === v ? 'btn' : 'btn-ghost'} onClick={() => setVista(v)}>{t}</button>
           ))}

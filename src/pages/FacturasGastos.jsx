@@ -182,7 +182,7 @@ export default function FacturasGastos() {
           {bajando ? 'Armando…' : '⬇ Excel del mes'}</button>
       </div>
 
-      <div className="table-wrap">
+      <div className="table-wrap tarjetas-cel">
         <table>
           <thead><tr><th>Fecha</th><th>Factura</th><th>Emite</th><th>A nombre de</th><th>Proyecto</th><th>Gastos</th><th className="u-ta-r">Total</th><th>Estado</th><th></th></tr></thead>
           <tbody>

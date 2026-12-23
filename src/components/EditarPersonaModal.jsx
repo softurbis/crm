@@ -53,7 +53,7 @@ export default function EditarPersonaModal({ persona: inicial, titulo, onCerrar,
         </div>
         <FormPersona persona={p} setPersona={setP} archivo={archivo} setArchivo={setArchivo} onLeyendo={setLeyendo} />
         {err && <p className="error u-mt-10 u-tt-n">{err}</p>}
-        <div className="acc-row u-mt-12">
+        <div className="acc-row modal-pie">
           <button className="btn-primary" onClick={guardar} disabled={busy || leyendo}>
             {busy ? 'Guardando…' : leyendo ? 'Leyendo el DNI…' : 'Guardar datos'}
           </button>

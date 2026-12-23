@@ -198,7 +198,7 @@ export default function Facturacion() {
       {filas === null && <p className="muted">Cargando…</p>}
       {filas && !vistaGrupos.length && vista === 'mes' && <p className="muted">No hay pagos en ese mes.</p>}
       {!!vistaGrupos.length && (
-        <div className="glass table-wrap">
+        <div className="glass table-wrap tarjetas-cel">
           <table>
             <thead><tr><th>Fecha</th><th>Proyecto · lote</th><th>Cliente</th><th>Concepto</th><th className="u-ta-r">Monto</th><th>Operación</th><th>Voucher</th><th>Boleta / factura</th></tr></thead>
             <tbody>

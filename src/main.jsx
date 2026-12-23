@@ -10,6 +10,7 @@ import { ProjectProvider } from './context/ProjectContext'
 import Dialogos from './components/Dialogos'
 import AyudaCampos from './components/AyudaCampos'
 import './styles/global.css'
+import './styles/pantallas.css'   // al final: ajustes de todas las pantallas (celular y PC)
 import { aplicarPreferencias } from './components/Preferencias'
 
 // las preferencias de cada persona (sin mayúsculas, tema claro) antes de dibujar: sin parpadeo

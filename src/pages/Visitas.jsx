@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useMsg, savedFx } from '../lib/saveFx'
 import { avisar, confirmar, pedir } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
+import { useEsCelular } from '../lib/useEsCelular'
+import { useMostrarAlAbrir } from '../lib/useMostrarAlAbrir'
 
 const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
@@ -34,7 +36,9 @@ export default function Visitas() {
   const [semana, setSemana] = useState(lunesDe(hoyISO()))
   const [mes, setMes] = useState(hoyISO().slice(0, 7))
   const [vista, setVista] = useState('mes')   // 'mes' | 'semana'
+  const celular = useEsCelular()   // el mes muestra cuántas visitas hay por día; al tocar el día se abre la semana
   const [form, setForm] = useState(null)
+  const refForm = useMostrarAlAbrir(form && (form.id || 'nueva'))
   const [cerrar, setCerrar] = useState(null)  // visita que se está cerrando (modal de resultado)
   const [feedbackTxt, setFeedbackTxt] = useState('')
   // C4 (28 nov 2026, sql/250): lo que el cliente prometió y para cuándo (sale en "llamadas" del bot ese día)
@@ -378,7 +382,7 @@ export default function Visitas() {
       )}
 
       {form && (
-        <div className="glass" style={{ padding: 14, marginBottom: 14 }}>
+        <div ref={refForm} className="glass" style={{ padding: 14, marginBottom: 14 }}>
           <b>{form.id ? 'EDITAR VISITA' : 'NUEVA VISITA'}</b>
           <div className="form-grid u-mt-10">
             <label>Proyecto
@@ -424,12 +428,12 @@ export default function Visitas() {
 
       {/* VISTA SEMANA (detalle) */}
       {vista === 'semana' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 16, alignItems: 'start' }}>
+        <div className="cal-semana">
           {diasSemana.map(iso => {
             const d = new Date(iso + 'T12:00:00')
             const vs = delDia(iso)
             return (
-              <div key={iso} className="glass" style={{ padding: 8, minHeight: 150, border: iso === hoy ? '1.5px solid rgba(156,203,134,.6)' : undefined }}>
+              <div key={iso} className="glass cal-sem-dia" style={{ padding: 8, border: iso === hoy ? '1.5px solid rgba(156,203,134,.6)' : undefined }}>
                 <div className="u-ta-c u-mb-6">
                   <div className="muted u-fs-10 u-fw-7">{d.toLocaleDateString('es-PE', { weekday: 'short' }).toUpperCase()}</div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: iso === hoy ? '#9ccb86' : undefined }}>{d.getDate()}</div>
@@ -445,21 +449,22 @@ export default function Visitas() {
       {/* VISTA MES GRANDE (con las visitas dentro de cada día) */}
       {vista === 'mes' && (
         <div className="glass u-p-12">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 5 }}>
+          <div className="cal-mes" style={{ marginBottom: 5 }}>
             {['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map(d => <div key={d} className="muted u-fs-11 u-ta-c u-fw-7">{d}</div>)}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+          <div className="cal-mes">
             {celdas.map((n, i) => {
               if (!n) return <div key={i} />
               const iso = mes + '-' + String(n).padStart(2, '0')
               const vs = visitas.filter(v => v.date === iso).sort((a, b) => String(a.time).localeCompare(String(b.time)))
               return (
-                <div key={i} style={{ minHeight: 116, borderRadius: 8, padding: 5, border: iso === hoy ? '1.5px solid rgba(156,203,134,.6)' : '1px solid rgba(255,255,255,.07)', background: iso === hoy ? 'rgba(156,203,134,.06)' : 'rgba(255,255,255,.02)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div key={i} className="cal-dia" onClick={celular ? () => { setSemana(lunesDe(iso)); setVista('semana') } : undefined} style={{ borderRadius: 8, border: iso === hoy ? '1.5px solid rgba(156,203,134,.6)' : '1px solid rgba(255,255,255,.07)', background: iso === hoy ? 'rgba(156,203,134,.06)' : 'rgba(255,255,255,.02)', display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div className="u-d-f u-jc-sb u-ai-c">
                     <span style={{ fontSize: 12, fontWeight: iso === hoy ? 800 : 600, color: iso === hoy ? '#9ccb86' : undefined }}>{n}</span>
-                    {puedeCrear && <button className="btn-ghost" style={{ padding: '0 6px', fontSize: 12, lineHeight: 1.3 }} title="Nueva visita" onClick={() => setForm({ date: iso, time: '10:00' })}>+</button>}
+                    {puedeCrear && !celular && <button className="btn-ghost" style={{ padding: '0 6px', fontSize: 12, lineHeight: 1.3 }} title="Nueva visita" onClick={() => setForm({ date: iso, time: '10:00' })}>+</button>}
                   </div>
-                  {vs.slice(0, 4).map(v => {
+                  {celular && vs.length > 0 && <b className="cal-n">{vs.length}</b>}
+                  {!celular && vs.slice(0, 4).map(v => {
                     const e = EST[v.status] || EST.programada
                     return (
                       <button key={v.id} title={`${String(v.time).slice(0, 5)} · ${v.client_name} · ${v.project?.name || 'sin proyecto'} · ${v.encargado_name || ''} · ${e.t}`}
@@ -469,12 +474,12 @@ export default function Visitas() {
                       </button>
                     )
                   })}
-                  {vs.length > 4 && <button className="btn-ghost" style={{ fontSize: 9, padding: '0 4px' }} onClick={() => { setSemana(lunesDe(iso)); setVista('semana') }}>+{vs.length - 4} más</button>}
+                  {!celular && vs.length > 4 && <button className="btn-ghost" style={{ fontSize: 9, padding: '0 4px' }} onClick={() => { setSemana(lunesDe(iso)); setVista('semana') }}>+{vs.length - 4} más</button>}
                 </div>
               )
             })}
           </div>
-          <p className="muted u-fs-10 u-mt-8">Clic en el <b>+</b> para agregar · clic en una visita para editarla · <b>{prog(visMes).length}</b> programadas este mes.</p>
+          <p className="muted u-fs-10 u-mt-8">{celular ? 'Toca un día para ver sus visitas · ' : <>Clic en el <b>+</b> para agregar · clic en una visita para editarla · </>}<b>{prog(visMes).length}</b> programadas este mes.</p>
         </div>
       )}
     </div>
