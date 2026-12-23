@@ -108,12 +108,12 @@ export default function MetasAsesores() {
       <div className="page-head u-d-f u-jc-sb u-ai-c u-fwr u-g-10">
         <h1>{esAsesor ? 'Mi meta del mes' : 'Metas de los asesores'}</h1>
         <div className="u-d-f u-g-8 u-ai-c u-fwr">
-          <input data-ayuda="Elige el mes a revisar. Se cargan la meta, el avance de ventas, la comisión, los viáticos y el bono de ese mes (el vendedor ve solo lo suyo)." type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} />
+          <input data-ayuda="Elige el mes a revisar. Se cargan la meta, el avance de ventas, los viáticos y el bono de ese mes (el vendedor ve solo lo suyo)." type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} />
           {!esAsesor && filas?.length > 0 && <button className="btn" onClick={excel}>📥 Excel</button>}
         </div>
       </div>
       <p className="muted u-fs-12">
-        {esAsesor ? 'Tu meta, lo que llevas vendido y cobrado, tu comisión, tus viáticos y tu bono de ' : 'Meta, avance, comisión, viáticos y bono de cada asesor en '}{nombreMes(mes)}.
+        {esAsesor ? 'Tu meta, lo que llevas vendido y cobrado, tus viáticos y tu bono de ' : 'Meta, avance, comisión, viáticos y bono de cada asesor en '}{nombreMes(mes)}.
         {' '}El bono se gana al cumplir la meta (cuentan las ventas con la inicial cobrada) y, si se fijó, con un % de lo cobrado.
       </p>
       {err && <div className="glass u-p-12"><p className="u-m0" style={{ color: '#ff8e7a' }}>{/permiso/i.test(err) ? (esAsesor ? 'Tu usuario todavía no está enlazado a tu ficha de asesor: pídeselo a gerencia.' : err) : err}</p></div>}
@@ -123,7 +123,7 @@ export default function MetasAsesores() {
             <h3 className="u-m0">{f.full_name}</h3>
             <div className="u-mt-8"><Barra hecho={f.ventas_con_inicial} meta={f.meta_ventas} /></div>
             <div className="u-d-f u-fwr u-g-10 u-mt-8">
-              {[['Ventas del mes', f.ventas + ' (' + soles(f.ventas_monto) + ')'], ['Cobrado de tus ventas', soles(f.cobrado)], ['Comisión por cobrar', soles(f.comision_pendiente)],
+              {[['Ventas del mes', f.ventas + ' (' + soles(f.ventas_monto) + ')'], ['Cobrado de tus ventas', soles(f.cobrado)],
                 ['Comisión pagada este mes', soles(f.comision_pagada_mes)], ['Viáticos recibidos', soles(f.viaticos)],
                 ['Bono ganado', soles(f.bono_ganado)], ['Bono pagado', soles(f.bonos_pagados)]].map(([t, v]) => (
                 <div key={t} className="glass u-p-8" style={{ minWidth: 140 }}><div className="muted small">{t}</div><b>{v}</b></div>

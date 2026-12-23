@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { altaUsuario } from '../lib/altaUsuario'
 import { pedir } from '../lib/dialogos'
 import { correoDeCelular } from '../lib/celular'
+import { guardarFoto } from '../lib/fotoCara'
 import { URL_REGISTRO, imprimirCartel } from '../lib/qrRegistro'
 import '../styles/registro-vendedor.css'
 
@@ -52,6 +53,13 @@ export default function RegistrosVendedor({ projects, setMsg, alDecidir }) {
       if (error && !/already/i.test(error.message)) throw error
       const r = await supabase.rpc('vendedor_aprobar', { p_id: s.id, p_ficha: e.ficha === 'nueva' ? null : e.ficha, p_proyectos: e.proys })
       if (r.error) throw r.error
+      // la selfie de su registro queda como su foto del panel; si no se pudo, se la pide al entrar
+      if (s.foto) {
+        try {
+          const { data: u } = await supabase.from('profiles').select('id, avatar_url').eq('phone', '51' + s.celular).eq('role', 'asesor').maybeSingle()
+          if (u && !u.avatar_url) await guardarFoto(u.id, s.foto)
+        } catch { /* la pide FotoObligatoria */ }
+      }
       setListo(r.data); setMsg({ ok: true, t: 'VENDEDOR APROBADO: ' + r.data.nombre })
     } catch (err) { setMsg({ ok: false, t: 'NO SE APROBÓ: ' + (err.message || err) }) }
     setBusy(null); despues()

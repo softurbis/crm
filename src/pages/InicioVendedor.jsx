@@ -141,12 +141,10 @@ export default function InicioVendedor() {
         </div>
         </div>
         <div className="iv-datos">
-          <button type="button" onClick={() => irA('/metas-asesores')} data-ayuda="Tus ventas de este mes. Toca para ver tu meta, tu comisión y tu bono.">
+          <button type="button" onClick={() => irA('/metas-asesores')} data-ayuda="Tus ventas de este mes. Toca para ver tu meta y tu bono.">
             <b><Sube n={ventas} />{meta > 0 && <small> de {meta}</small>}</b><span>{ventas === 1 && !meta ? 'venta del mes' : 'ventas del mes'}</span></button>
           <button type="button" onClick={() => irA('/prospectos')} data-ayuda="Los prospectos que tienes en seguimiento. Toca para ver la lista.">
             <b><Sube n={abiertos.length} /></b><span>en seguimiento</span></button>
-          <button type="button" onClick={() => irA('/metas-asesores')} data-ayuda="La comisión de tus ventas que todavía no te pagan.">
-            <b><Sube n={mes?.comision_pendiente} de={plata} /></b><span>comisión por cobrar</span></button>
         </div>
       </section>
 
@@ -209,7 +207,7 @@ export default function InicioVendedor() {
           <button type="button" className="a1" onClick={() => irA('/prospectos', { state: { nuevo: true } })}><i>＋</i><b>Nuevo prospecto</b><span>Nombre y celular</span></button>
           <button type="button" className="a2" onClick={() => irA('/vendedor')}><i>🏷️</i><b>Cotizar un lote</b><span>Plano, inicial y cuota</span></button>
           <button type="button" className="a3" onClick={() => irA('/whatsapp')}><i>💬</i><b>Mis chats</b><span>Los que te asignaron</span></button>
-          <button type="button" className="a4" onClick={() => irA('/metas-asesores')}><i>🏆</i><b>Mi meta</b><span>Comisión y bono</span></button>
+          <button type="button" className="a4" onClick={() => irA('/metas-asesores')}><i>🏆</i><b>Mi meta</b><span>Avance y bono</span></button>
         </nav>
       </div>
 

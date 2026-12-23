@@ -15,7 +15,7 @@
 .iv .iv-hero h1 { display: block; margin: 6px 0 10px; color: #fff !important; font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.05; letter-spacing: -.02em; }
 .iv .iv-hero h1::before { display: none; }
 .iv-lema { font-size: 1.08rem; line-height: 1.4; max-width: 30ch; min-height: 1.4em; }
-.iv-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(255,255,255,.14); }
+.iv-datos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: rgba(255,255,255,.14); }
 .iv-datos button { text-align: left; border: 0; border-radius: 0; padding: 16px 34px; color: #fff; background: #10281c; cursor: pointer; transition: transform .16s, background .16s; }
 .iv-datos button:hover { background: #1a3b2a; }
 .iv-datos b { display: block; font: 800 1.7rem/1.15 'Montserrat', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }

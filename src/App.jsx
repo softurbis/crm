@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
+import FotoObligatoria from './components/FotoObligatoria'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Reset from './pages/Reset'
@@ -68,7 +69,8 @@ function Protected({ children }) {
   const { session, loading } = useAuth()
   if (loading) return <Cargando />
   if (!session) return <Navigate to="/login" replace />
-  return children
+  // sin foto en su perfil nadie pasa al panel (22 dic)
+  return <FotoObligatoria>{children}</FotoObligatoria>
 }
 
 // el VENDEDOR (rol asesor o Modo vendedor) entra a su inicio (22 dic; no ve el Dashboard) y la

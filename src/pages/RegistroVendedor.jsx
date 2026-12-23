@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import Logo from '../components/Logo'
 import InstalarApp from '../components/InstalarApp'
 import { soloCelular } from '../lib/celular'
+import { achicar } from '../lib/fotoCara'
 import '../styles/registro-vendedor.css'
 
 // REGISTRO DE VENDEDORES (22 dic 2026, sql/284): a donde manda el QR de la oficina.
@@ -15,18 +16,6 @@ const leer = () => { try { return JSON.parse(localStorage.getItem(LS) || 'null')
 const poner = v => { try { v ? localStorage.setItem(LS, JSON.stringify(v)) : localStorage.removeItem(LS) } catch { /* sin memoria */ } }
 const PASOS = 3
 
-// la selfie, cuadrada y liviana (480 px): alcanza para reconocer a la persona
-async function achicar(file) {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = new Image()
-    await new Promise((ok, mal) => { img.onload = ok; img.onerror = mal; img.src = url })
-    const lado = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas')
-    c.width = c.height = Math.min(480, lado)
-    c.getContext('2d').drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, c.width, c.height)
-    return c.toDataURL('image/jpeg', 0.78)
-  } finally { URL.revokeObjectURL(url) }
-}
 const pinFacil = p => /^(.)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p)
 
 export default function RegistroVendedor() {

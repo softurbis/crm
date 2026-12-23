@@ -318,7 +318,7 @@ export default function Users() {
     setBusy(false)
   }
   async function quitarFoto(u) {
-    if (!await confirmar('¿Quitar la foto de ' + (u.full_name || u.email) + '? Volveran a verse sus iniciales.', { peligro: true, aceptar: 'Sí, quitar' })) return
+    if (!await confirmar('¿Quitar la foto de ' + (u.full_name || u.email) + '? La próxima vez que entre, el sistema le pedirá una nueva.', { peligro: true, aceptar: 'Sí, quitar' })) return
     const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', u.id)
     setMsg(error ? { ok: false, t: error.message } : { ok: true, t: 'FOTO QUITADA' })
     load()

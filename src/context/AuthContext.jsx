@@ -45,6 +45,7 @@ export function AuthProvider({ children }) {
 
   const login = (email, password) => supabase.auth.signInWithPassword({ email, password })
   const logout = () => supabase.auth.signOut()
+  const ponerFoto = url => setProfile(p => p && { ...p, avatar_url: url })   // recién guardada (FotoObligatoria)
 
   // BANDERAS DE ROL, calculadas una sola vez para todo el panel (1 oct 2026, rol
   // OPERADOR). Las pantallas las leen en vez de comparar el texto del rol:
@@ -88,7 +89,7 @@ export function AuthProvider({ children }) {
   const esJefeReal = ['admin', 'superuser', 'operador'].includes(rolReal)
 
   return (
-    <AuthContext.Provider value={{ session, profile, role, esSuper, esOperador, puedeCorregir, esJefe, rolReal, esJefeReal, puedeModoVend, modoVend, cambiarModoVend, miFicha, soloFicha, loading, login, logout }}>
+    <AuthContext.Provider value={{ session, profile, role, esSuper, esOperador, puedeCorregir, esJefe, rolReal, esJefeReal, puedeModoVend, modoVend, cambiarModoVend, miFicha, soloFicha, loading, login, logout, ponerFoto }}>
       {children}
       {/* minutos activos y, a los 30 min sin uso, bloqueo con PIN o cierre (sql/168, 170) */}
       <UsoActivo activo={!!profile?.id} nombre={profile?.full_name} email={profile?.email} />
