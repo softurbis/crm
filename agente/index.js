@@ -1710,13 +1710,30 @@ function puedeVerTarea(t, v) {
 // 19 dic 2026: CONTENIDO DIARIO = las historias y posts para publicar (contenido.js, sql/275).
 const GRUPOS_TG = { gerencia: 'GERENCIA', administracion: 'ADMINISTRACIÓN', contenido: 'CONTENIDO DIARIO' }
 const QUE_RECIBE = {
-  gerencia: 'el día del equipo (7:30), el cierre de las 18:00 con lo comercial, el resumen del día (23:30), el reporte semanal (domingo 20:00), las subidas de precio aplicadas y cada reclamo nuevo del Libro de Reclamaciones.',
-  administracion: 'la agenda del equipo a las 7:30: tareas, visitas y llamadas del día.',
+  gerencia: 'las subidas de precio aplicadas y cada reclamo nuevo del Libro de Reclamaciones.',
+  administracion: 'por ahora nada automático: la agenda y las tareas van por privado a quien lleva seguimiento.',
   contenido: 'cada historia y post para publicar: la lista de mañana a las 20:00 y cada pieza 1 hora antes de su hora, en dos mensajes: la foto con el texto del estado y el original con sus datos y el botón «✅ Ya la publiqué».',
 }
 const VISOR_GRUPO = { superuser: false, secId: null, gerencia: false }
 const notaPrivadas = n => n ? '\n🔒 ' + n + ' tarea(s) con privacidad no salen en el grupo (están en el panel).\n' : ''
 async function grupoTg(cual) { const v = String(await ajuste('tg_grupo_' + cual, '') || '').trim(); return /^-\d+$/.test(v) ? v : null }
+// 23 dic 2026 (pedido del dueño): los reportes de tareas, agenda y resumen ya NO van a los grupos;
+// el Telegram queda para cosas puntuales. Lo de tareas le llega por privado solo a quien tiene
+// "BOT: SÍ" en Tareas del equipo y a los de sec_resumen_destinos (hoy Alex y Dionne).
+// Para volver a publicarlos en los grupos: bot_settings.tg_grupo_reportes = '1'.
+async function aGrupoReporte(cual, texto) {
+  return (await ajuste('tg_grupo_reportes', '0')) === '1' ? aGrupo(cual, texto) : null
+}
+async function destinosTareas() {
+  let d = []
+  try { const x = JSON.parse(await ajuste('sec_resumen_destinos', '[]')); if (Array.isArray(x)) d = x.map(n => soloDig(n)).filter(n => n.length >= 9) } catch {}
+  return d.length ? d : (ADMIN ? [ADMIN] : [])
+}
+// lo que el equipo contesta de sus tareas: al ADMIN solo si está entre los destinatarios de tareas
+async function avisarAdminTareas(texto) {
+  if (!ADMIN || !(await destinosTareas()).some(d => d.slice(-9) === ADMIN.slice(-9))) return
+  await enviar(ADMIN, texto, { tipo: 'aviso_admin', interno: true })
+}
 // publica en el grupo; devuelve el id del grupo si salió (null si no hay grupo o falló)
 async function aGrupo(cual, texto) {
   if (!TG.activo() || !texto) return null
@@ -1849,8 +1866,8 @@ async function avisarAsignaciones() {
   for (const t of (tks || [])) {
     const { data: ok } = await supabase.from('secretary_tasks').update({ asignada_aviso_at: new Date().toISOString() }).eq('id', t.id).is('asignada_aviso_at', null).select('id')
     if (!ok || !ok.length) continue   // otro ciclo ya lo avisó
-    const { data: sec } = await supabase.from('secretaries').select('full_name, phone, active').eq('id', t.secretary_id).maybeSingle()
-    if (!sec || !sec.active) continue
+    const { data: sec } = await supabase.from('secretaries').select('full_name, phone, active, seguimiento').eq('id', t.secretary_id).maybeSingle()
+    if (!sec || !sec.active || sec.seguimiento === false) continue   // sin seguimiento: la ve en el panel
     const chat = TGREG ? await TGREG.chatDe(soloDig(sec.phone)) : null
     if (!chat) { log('ASIGNACIÓN: ' + sec.full_name + ' sin Telegram; la confirma en el panel'); continue }
     const quien = t.reasignada_de ? 'Te pasaron una tarea (reemplazo)' : (t.creada_por_nombre ? t.creada_por_nombre.split(' ')[0] : 'Gerencia') + ' te asignó una tarea'
@@ -1969,7 +1986,7 @@ async function nombreRecurso(id) {
 // hace 3+ días hábiles, los próximos 3 días y lo sin fecha) y a gerencia el día del equipo.
 async function resumenManana(secs, hoy, md) {
   const fin3 = masDias(hoy, 3)
-  const [{ data: deHoy }, { data: prox }, { data: pausadas }, { data: sinAcuse }, { data: bandeja }, { data: visitas }] = await Promise.all([
+  let [{ data: deHoy }, { data: prox }, { data: pausadas }, { data: sinAcuse }, { data: bandeja }, { data: visitas }] = await Promise.all([
     supabase.from('secretary_tasks').select('*').eq('date', hoy).in('status', ['pendiente', 'en_proceso']).neq('cancelada', true),
     supabase.from('secretary_tasks').select('id, title, date, time, secretary_id, creada_por_sec, visibilidad, visible_para').gt('date', hoy).lte('date', fin3).in('status', ['pendiente', 'en_proceso']).neq('cancelada', true),
     supabase.from('secretary_tasks').select('*').eq('status', 'pausada').neq('cancelada', true),
@@ -1977,6 +1994,9 @@ async function resumenManana(secs, hoy, md) {
     supabase.from('secretary_tasks').select('id, secretary_id, creada_por_sec, visibilidad, visible_para').is('date', null).in('status', ['pendiente', 'en_proceso', 'pausada']).neq('cancelada', true),
     supabase.from('visits').select('time, client_name, encargado_name, project:projects(name)').eq('date', hoy).eq('status', 'programada').eq('tipo', 'visita').order('time'),
   ])
+  // solo quienes tienen seguimiento (23 dic 2026)
+  const conSeg = l => (l || []).filter(t => secs.some(s => s.id === t.secretary_id))
+  deHoy = conSeg(deHoy); prox = conSeg(prox); pausadas = conSeg(pausadas); sinAcuse = conSeg(sinAcuse); bandeja = conSeg(bandeja)
   const bloq = await bloqueadasDe(deHoy)
   const espera = (pausadas || []).filter(t => /espera/i.test(t.motivo || '') && diasHabilesDesde(t, hoy) >= 3)
   const urgente = t => resaltada(t, hoy)
@@ -2031,7 +2051,7 @@ async function resumenManana(secs, hoy, md) {
   }
   // 28 nov 2026: al grupo GERENCIA (si está puesto) y por privado solo a quien no está en él
   const paraGrupo = diaEquipo(t => puedeVerTarea(t, VISOR_GRUPO))
-  const enGrupo = paraGrupo ? await aGrupo('gerencia', paraGrupo + notaPrivadas((deHoy || []).filter(t => !puedeVerTarea(t, VISOR_GRUPO)).length)) : null
+  const enGrupo = paraGrupo ? await aGrupoReporte('gerencia', paraGrupo + notaPrivadas((deHoy || []).filter(t => !puedeVerTarea(t, VISOR_GRUPO)).length)) : null
   for (const dest of new Set(destinos)) {
     if (enGrupo && await estaEnGrupo(enGrupo, dest)) continue
     const v = await visorDe(dest)
@@ -2045,7 +2065,7 @@ async function resumenManana(secs, hoy, md) {
 // 28 nov 2026: la agenda del equipo para el grupo ADMINISTRACIÓN, a las 7:30. Solo lo que
 // todo el equipo puede ver: tareas 'equipo', visitas y llamadas de hoy. Sin montos.
 async function agendaAdministracion(hoy, secs, deHoy, visitas) {
-  if (!(await grupoTg('administracion'))) return
+  if ((await ajuste('tg_grupo_reportes', '0')) !== '1' || !(await grupoTg('administracion'))) return
   const tareas = (deHoy || []).filter(t => puedeVerTarea(t, VISOR_GRUPO))
   const privadas = (deHoy || []).length - tareas.length
   const [{ data: ls }, { data: rc }, { data: perf }, { data: proys }] = await Promise.all([
@@ -2178,7 +2198,7 @@ async function enviarSemanal(hoy) {
   const desde = masDias(hoy, -6)
   let n = 0
   // 1 dic 2026: al grupo GERENCIA (si está puesto, solo tareas 'equipo') y por privado a quien no está en él
-  const enGrupo = await aGrupo('gerencia', (await armarSemanal(desde, hoy, VISOR_GRUPO)).join('\n\n'))
+  const enGrupo = await aGrupoReporte('gerencia', (await armarSemanal(desde, hoy, VISOR_GRUPO)).join('\n\n'))
   for (const dest of new Set(destinos)) {
     if (enGrupo && await estaEnGrupo(enGrupo, dest)) continue
     const v = await visorDe(dest)
@@ -2361,6 +2381,8 @@ async function secretariaTick() {
       await setAjuste('sep_aviso_fecha', hoy)
       const { data: seps } = await supabase.from('separations').select('*, lot:lots(mz, lt), client:clients(full_name)').eq('status', 'vigente')
       const porVencer = [], vencidas = []
+      // aviso puntual a quien la registró, tenga o no seguimiento de tareas
+      const { data: registradores } = await supabase.from('secretaries').select('user_id, phone').eq('active', true).not('user_id', 'is', null)
       for (const sp of (seps || [])) {
         const lim = sp.extended_until || sp.expiration_date
         if (!lim) continue
@@ -2373,7 +2395,7 @@ async function secretariaTick() {
       // aviso individual a la secretaria que registro la separacion (una sola vez por etapa)
       for (const it of porVencer) {
         if (it.sp.aviso_previo_at || !it.sp.created_by) continue
-        const creadora = secs.find(s => s.user_id === it.sp.created_by)
+        const creadora = (registradores || []).find(s => s.user_id === it.sp.created_by)
         if (!creadora) continue
         await supabase.from('separations').update({ aviso_previo_at: new Date().toISOString() }).eq('id', it.sp.id)
         await enviar(creadora.phone, '⏳ *SEPARACION POR VENCER* — ' + it.lote + '\nCliente: *' + it.cli + '*\nLimite: *' + fmtFechaEs(it.lim) + '* (' + txtDias(it.dias) + ')\n\nCoordina el pago de la inicial, o pide al administrador extender el plazo antes de que el lote se bloquee. 🙌', { tipo: 'secretaria', interno: true })
@@ -2381,7 +2403,7 @@ async function secretariaTick() {
       for (const it of vencidas) {
         if (it.sp.aviso_vencida_at) continue
         await supabase.from('separations').update({ aviso_vencida_at: new Date().toISOString() }).eq('id', it.sp.id)
-        const creadora = it.sp.created_by ? secs.find(s => s.user_id === it.sp.created_by) : null
+        const creadora = it.sp.created_by ? (registradores || []).find(s => s.user_id === it.sp.created_by) : null
         if (creadora) await enviar(creadora.phone, '🔒 *SEPARACION VENCIDA* — ' + it.lote + '\nCliente: *' + it.cli + '*\nVencio el ' + fmtFechaEs(it.lim) + '.\n\nEl lote quedo BLOQUEADO (no se puede vender ni liberar) hasta que el administrador decida: extender el plazo o marcar perdida.', { tipo: 'secretaria', interno: true })
       }
       // resumen agrupado al administrador (se repite cada dia mientras haya vencidas sin resolver)
@@ -2420,7 +2442,8 @@ async function secretariaTick() {
     const hres = await ajuste('hora_resumen_sec', '18:00')
     if (hhmm >= hres && (await ajuste('sec_resumen_fecha', '')) !== hoy) {
       await setAjuste('sec_resumen_fecha', hoy)
-      const { data: todas } = await supabase.from('secretary_tasks').select('*').eq('date', hoy).neq('cancelada', true)
+      const { data: delDia } = await supabase.from('secretary_tasks').select('*').eq('date', hoy).neq('cancelada', true)
+      const todas = (delDia || []).filter(t => secs.some(s => s.id === t.secretary_id))   // solo quienes tienen seguimiento
       if (todas && todas.length) {
         // lo preguntado y sin cerrar: si contestó "todavía no" queda NO HECHA; si nunca contestó, SIN RESPUESTA
         for (const tk of todas) if (tk.status === 'pendiente' && tk.asked_at && !tk.answered_at) {
@@ -2430,9 +2453,10 @@ async function secretariaTick() {
         // 28 nov 2026 (entrega 1.2): cada destinatario recibe SOLO lo que puede ver (privacidad
         // por tarea); REGLA DEL DUEÑO: el superusuario ve todo. Más lo asignado sin acuse.
         const nomSec = id => (secs.find(s => s.id === id)?.full_name || '').split(' ')[0]
-        const { data: sinAcuse } = await supabase.from('secretary_tasks').select('id, title, date, secretary_id, creada_por_sec, creada_por_nombre, visibilidad, visible_para, asignada_aviso_at')
+        const { data: sinAcuse0 } = await supabase.from('secretary_tasks').select('id, title, date, secretary_id, creada_por_sec, creada_por_nombre, visibilidad, visible_para, asignada_aviso_at')
           .is('acuse_at', null).not('asignada_aviso_at', 'is', null).lt('asignada_aviso_at', new Date(Date.now() - 24 * 3600e3).toISOString())
           .in('status', ['pendiente', 'en_proceso']).neq('cancelada', true).limit(50)
+        const sinAcuse = (sinAcuse0 || []).filter(t => secs.some(s => s.id === t.secretary_id))
         const armarDetalle = lista => {
         let detalle = ''
         for (const sec of secs) {
@@ -2468,7 +2492,7 @@ async function secretariaTick() {
         // 28 nov 2026: al grupo GERENCIA (con lo comercial) y por privado solo a quien no está en él
         const veG = tk => puedeVerTarea(tk, VISOR_GRUPO)
         const detG = armarDetalle(todas.filter(veG)) + comercial + bloqueAcuse((sinAcuse || []).filter(veG)) + notaPrivadas(todas.filter(tk => !veG(tk)).length)
-        const enGrupo = await aGrupo('gerencia', resumenTxt(detG))
+        const enGrupo = await aGrupoReporte('gerencia', resumenTxt(detG))
         for (const dest of new Set(destinos)) {
           if (enGrupo && await estaEnGrupo(enGrupo, dest)) continue
           const v = await visorDe(dest)
@@ -2550,7 +2574,7 @@ async function manejarSecretaria(jid, phone, texto) {
       } else {
         await supabase.from('secretary_tasks').insert({ secretary_id: sec.id, title: String(texto).slice(0, 200).toUpperCase(), date: hoy, slot: 'tarde', category: 'extra', status: 'hecha', answered_at: new Date().toISOString(), answer: 'REPORTADO EN FEEDBACK DEL DIA' })
         await enviar(jid, secTpl(md, 'FEEDBACK_SI', { nombre }, '💪 ¡Anotado como EXTRA del día, {nombre}! Eso suma a tu productividad. ¡Gracias! 🙌'), { tipo: 'secretaria', interno: true })
-        if (ADMIN) await enviar(ADMIN, '💪 EXTRA reportado por *' + sec.full_name + '*: ' + String(texto).slice(0, 200), { tipo: 'aviso_admin', interno: true })
+        await avisarAdminTareas('💪 EXTRA reportado por *' + sec.full_name + '*: ' + String(texto).slice(0, 200))
       }
       return
     }
@@ -2589,7 +2613,7 @@ async function manejarSecretaria(jid, phone, texto) {
         const nd = fh.date || hoy
         await supabase.from('secretary_tasks').update({ date: nd, time: fh.time, slot: fh.time ? slotDeHora(fh.time) : tarea.slot, status: 'pendiente', ask_index: null, asked_at: null, reminded_at: null, answered_at: null, notified_at: null, answer: 'REPROGRAMADA POR CHAT: ' + String(texto).slice(0, 200) }).eq('id', tarea.id)
         await enviar(jid, secTpl(md, 'REPROGRAMADA', { nombre, titulo: tarea.title, fecha: fmtFechaEs(nd), hora: fh.time ? ' a las ' + fh.time : '' }, '🔄 Listo {nombre}, moví *{titulo}* para el {fecha}{hora}. Yo te lo recuerdo. 🙌'), { tipo: 'secretaria', interno: true })
-        if (ADMIN) await enviar(ADMIN, '🔄 *' + sec.full_name + '* reprogramó "' + tarea.title + '" para el ' + fmtFechaEs(nd) + (fh.time ? ' ' + fh.time : ''), { tipo: 'aviso_admin', interno: true })
+        await avisarAdminTareas('🔄 *' + sec.full_name + '* reprogramó "' + tarea.title + '" para el ' + fmtFechaEs(nd) + (fh.time ? ' ' + fh.time : ''))
         return
       }
       await enviar(jid, secTpl(md, 'NO_ENTENDI', { nombre }, '{nombre}, no te entendí 😅 Para mover una tarea dime el número y la fecha, ej: *mueve la 2 para mañana a las 10*.'), { tipo: 'secretaria', interno: true })
@@ -2622,7 +2646,7 @@ async function manejarSecretaria(jid, phone, texto) {
   const ex = hechas.length ? extraerExtra(texto) : null
   if (ex) {
     await supabase.from('secretary_tasks').insert({ secretary_id: sec.id, title: ex.toUpperCase(), date: hoy, slot: slotDeHora(secHora()), category: 'extra', status: 'hecha', answered_at: ahora, answer: 'REPORTADO JUNTO AL CHECKLIST' })
-    if (ADMIN) await enviar(ADMIN, '💪 EXTRA de *' + sec.full_name + '*: ' + ex, { tipo: 'aviso_admin', interno: true })
+    await avisarAdminTareas('💪 EXTRA de *' + sec.full_name + '*: ' + ex)
   }
   if (hechas.length) {
     const resumen = (abiertas.every(a => hechas.some(h => h.id === a.id)) ? 'todo tu checklist quedó al día' : 'marqué: ' + hechas.map(x => x.title).join(', '))
@@ -2632,7 +2656,7 @@ async function manejarSecretaria(jid, phone, texto) {
   } else {
     await enviar(jid, secTpl(md, 'PENDIENTE', { nombre }, 'Anotado {nombre}, quedan como pendientes. Cualquier avance escríbeme *LISTO* o los números. 💪'), { tipo: 'secretaria', interno: true })
   }
-  if (faltan.length && ADMIN) await enviar(ADMIN, '⚠️ *' + sec.full_name + '* reporta pendientes: ' + faltan.map(x => x.title).join(' | '), { tipo: 'aviso_admin', interno: true })
+  if (faltan.length) await avisarAdminTareas('⚠️ *' + sec.full_name + '* reporta pendientes: ' + faltan.map(x => x.title).join(' | '))
 }
 
 // ---------------------------------------------------------------------------------------
@@ -5801,8 +5825,10 @@ async function arrancar() {
   // 28 nov 2026: va al grupo GERENCIA si está puesto; al admin por privado solo si no está en él
   cron.schedule('30 23 * * *', async () => {
     try {
+      // 23 dic 2026: ya no sale solo; se pide con /resumen (resumen_dia_auto = '1' lo vuelve a encender)
+      if ((await ajuste('resumen_dia_auto', '0')) !== '1') return
       const txt = await resumenDelDia()
-      const enGrupo = await aGrupo('gerencia', txt)
+      const enGrupo = await aGrupoReporte('gerencia', txt)
       if (ADMIN && !(enGrupo && await estaEnGrupo(enGrupo, ADMIN))) await enviar(ADMIN, txt, { tipo: 'reporte' })
     }
     catch (e) { log('resumen del dia:', String(e.message || e)) }
