@@ -27,7 +27,7 @@ const { Anthropic } = require('@anthropic-ai/sdk')
 const VOZ = require('./transcribir')
 
 const TZ = 'America/Lima'
-const MODELO_POR_DEFECTO = 'claude-opus-5'
+const MODELO_POR_DEFECTO = 'claude-sonnet-5-6'   // 28 dic 2026: antes claude-opus-5, que cuesta 2.5 veces más
 const PANEL = (process.env.PANEL_URL || 'https://panel.urbisgroupinmobiliaria.com')
 const WEB = (process.env.WEB_URL || 'https://urbisgroupinmobiliaria.com')
 
@@ -1015,8 +1015,8 @@ module.exports = function crearVentasIA({ supabase, log }) {
     const modelo = cfg.modelo || MODELO_POR_DEFECTO
     const params = { model: modelo, max_tokens: 16000, system, tools: HERRAMIENTAS }
     if (!/haiku|sonnet-4-5/.test(modelo) && cfg.esfuerzo) params.output_config = { effort: cfg.esfuerzo }
-    // si los filtros de seguridad de Opus 5 declinan, Anthropic reintenta con el modelo recomendado
-    const conRespaldo = /^claude-(opus-5|fable-5-1)$/.test(modelo)
+    // si los filtros de seguridad declinan, Anthropic reintenta con el modelo recomendado
+    const conRespaldo = /^claude-(opus-5|sonnet-5-6|fable-5-1)$/.test(modelo)
     if (conRespaldo) { params.betas = ['server-side-fallback-2026-07-01']; params.fallbacks = 'default' }
 
     const uso = { in: 0, out: 0, cache: 0 }

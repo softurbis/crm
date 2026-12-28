@@ -29,8 +29,8 @@ const pct = (a, b) => b ? Math.round(a * 100 / b) + ' %' : '—'
 const soles = n => 'S/' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const telDe = t => String(t || '').replace(/\D/g, '')
 // US$ por millón de tokens: entrada, salida, lectura de caché
-const PRECIOS = { 'claude-opus-5': [5, 25, 0.5], 'claude-sonnet-5': [2, 10, 0.2], 'claude-haiku-4-5': [1, 5, 0.1] }
-const MODELOS = [['claude-opus-5', 'Claude Opus 5 (el más capaz)'], ['claude-sonnet-5', 'Claude Sonnet 5'], ['claude-haiku-4-5', 'Claude Haiku 4.5 (el más barato)']]
+const PRECIOS = { 'claude-opus-5': [5, 25, 0.5], 'claude-sonnet-5-6': [2, 10, 0.1], 'claude-sonnet-5': [2, 10, 0.2], 'claude-haiku-4-5': [1, 5, 0.1] }
+const MODELOS = [['claude-opus-5', 'Claude Opus 5 (el más capaz)'], ['claude-sonnet-5-6', 'Claude Sonnet 5.6 (recomendado)'], ['claude-sonnet-5', 'Claude Sonnet 5'], ['claude-haiku-4-5', 'Claude Haiku 4.5 (el más barato)']]
 const tokensAprox = t => Math.round(String(t || '').length / 3.2)   // español con el tokenizador de Opus 5, a ojo
 const FALTA_94 = 'Falta correr sql/94_manuales_de_ventas.sql en la base.'
 
