@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useChatCelular } from '../lib/useChatCelular'
 import { EMPRESA_CONSORCIO } from '../lib/consorcio'
 import { supabase } from '../lib/supabase'
 import { subirRuta } from '../lib/archivos'
@@ -84,11 +85,12 @@ function CobReplyBox({ chat, userId, onSent, ventana }) {
     setTxt(''); onSent && onSent({ body: t })
   }
   return (
-    <div>
+    <div className={cerrada ? 'chat-cerrada' : undefined}>
       {cerrada && (
         <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 8, border: '1px solid #e8975a', color: '#e8975a', marginBottom: 4, textTransform: 'none' }}>
-          🔒 <b>Ventana de 24 h cerrada</b>{ventana.desde ? ' (su último mensaje fue hace ' + durCorta(-ventana.resta + VENTANA_MS) + ')' : ' (este cliente todavía no escribió al 960)'}.
-          Meta solo deja escribirle con una <b>plantilla</b>: el agente se la manda a su hora desde <b>Cobranza IA</b>. Cuando el cliente conteste, se abre otra vez.
+          🔒 <b>Ventana de 24 h cerrada</b><span className="chat-largo">{ventana.desde ? ' (su último mensaje fue hace ' + durCorta(-ventana.resta + VENTANA_MS) + ')' : ' (este cliente todavía no escribió al 960)'}.
+          Meta solo deja escribirle con una <b>plantilla</b>: el agente se la manda a su hora desde <b>Cobranza IA</b>. Cuando el cliente conteste, se abre otra vez.</span>
+          <span className="chat-corto">: solo sale una plantilla, desde Cobranza IA. Se abre cuando el cliente conteste.</span>
         </div>
       )}
       <div className="wa-reply" style={cerrada ? { opacity: .5 } : undefined}>
@@ -96,7 +98,7 @@ function CobReplyBox({ chat, userId, onSent, ventana }) {
           data-ayuda="Escribe la respuesta al cliente de cobranza y pulsa Enter o ➤ ENVIAR. Sale por el 960 y el agente de cobranza deja de contestar en este chat. Solo texto y solo con la ventana de 24 h abierta."
           placeholder={cerrada ? 'Ventana de 24 h cerrada: solo plantilla' : 'Escribir al cliente (sale por el 960; el agente de cobranza se calla en este chat)…'}
           onKeyDown={e => { if (e.key === 'Enter') enviarMsg() }} />
-        <button className="wa-btn wa-solid" disabled={mandando || cerrada} onClick={enviarMsg}>{mandando ? '…' : '➤ ENVIAR'}</button>
+        <button className="wa-btn wa-solid" aria-label="Enviar" disabled={mandando || cerrada} onClick={enviarMsg}>{mandando ? '…' : <>➤<span className="chat-largo"> ENVIAR</span></>}</button>
       </div>
     </div>
   )
@@ -152,9 +154,9 @@ function ReplyBox({ conv, userId, onSent, quicks = [], vars = {}, esAdmin, onQui
     setTxt(''); setAdj(null); setMandando(false); onSent && onSent(enviado)
   }
   return (
-    <div>
+    <div className={cerrada ? 'chat-cerrada' : undefined}>
       {(quicks.length > 0 || esAdmin) && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 4px', alignItems: 'center' }}>
+        <div className="chat-fila" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 4px', alignItems: 'center' }}>
           {quicks.map((q, i) => (
             <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
               <button className="btn-ghost" title={aplicarVars(q)} onClick={() => setTxt(aplicarVars(q))}
@@ -175,9 +177,10 @@ function ReplyBox({ conv, userId, onSent, quicks = [], vars = {}, esAdmin, onQui
       )}
       {cerrada && (
         <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 8, border: '1px solid #e8975a', color: '#e8975a', marginBottom: 4, textTransform: 'none' }}>
-          🔒 <b>Ventana de 24 h cerrada</b>{ventana.desde ? ' (su último mensaje fue hace ' + durCorta(-ventana.resta + VENTANA_MS) + ')' : ' (esta persona nunca escribió al número oficial)'}.
+          🔒 <b>Ventana de 24 h cerrada</b><span className="chat-corto">: solo sale una plantilla aprobada. Se abre cuando la persona vuelva a escribir.</span>
+          <span className="chat-largo">{ventana.desde ? ' (su último mensaje fue hace ' + durCorta(-ventana.resta + VENTANA_MS) + ')' : ' (esta persona nunca escribió al número oficial)'}.
           Meta solo deja escribirle con una <b>plantilla aprobada</b>; el texto libre y los archivos no salen.
-          Si vuelve a escribir, la ventana se abre otra vez. Si es cliente, el agente de cobranza puede mandarle una plantilla desde <b>Cobranza IA</b>.
+          Si vuelve a escribir, la ventana se abre otra vez. Si es cliente, el agente de cobranza puede mandarle una plantilla desde <b>Cobranza IA</b>.</span>
         </div>
       )}
       <div className="wa-reply" style={cerrada ? { opacity: .5 } : undefined}>
@@ -188,7 +191,7 @@ function ReplyBox({ conv, userId, onSent, quicks = [], vars = {}, esAdmin, onQui
           data-ayuda="Escribe el mensaje y pulsa Enter o ➤ ENVIAR: sale por el número oficial +51 960 487 000 y el bot deja de contestar en este chat. Si adjuntaste un archivo, este texto va con él."
           placeholder={cerrada ? 'Ventana de 24 h cerrada: solo plantilla' : adj ? 'Texto que acompaña al archivo (opcional)…' : 'Escribe y sale por el +51 960 487 000 (número oficial)… el bot se calla al responder tú'}
           onKeyDown={e => { if (e.key === 'Enter') enviarMsg() }} />
-        <button className="wa-btn wa-solid" disabled={mandando || cerrada} onClick={enviarMsg}>{mandando ? '…' : '➤ ENVIAR'}</button>
+        <button className="wa-btn wa-solid" aria-label="Enviar" disabled={mandando || cerrada} onClick={enviarMsg}>{mandando ? '…' : <>➤<span className="chat-largo"> ENVIAR</span></>}</button>
       </div>
     </div>
   )
@@ -210,6 +213,9 @@ export default function Whatsapp() {
   // bot (el asesor escribe cuando el agente le pasa el lead)? Sin sql/94: experimento.
   const [iaExperimento, setIaExperimento] = useState(true)
   const [msgs, setMsgs] = useState([])
+  const [msgsDe, setMsgsDe] = useState(null)                  // de qué chat son los mensajes ya bajados
+  const [verDatos, setVerDatos] = useState(false)             // celular: proyecto, etiquetas y quién atiende
+  const volver = useChatCelular(!!sel, () => setSel(null))
   const [busca, setBusca] = useState('')
   const [vista, setVista] = useState('lista')
   const [filtro, setFiltro] = useState('todos')
@@ -274,6 +280,8 @@ export default function Whatsapp() {
     const a = (cm.data || []).map(m => ({ cob: true, body: m.texto, at: m.created_at, dir: m.direccion, autor: m.autor, media_url: m.media_url, media_type: m.media_type, media_name: m.media_name, pend: m.estado === 'pendiente', fallo: m.estado === 'fallido', err: m.error, entrega: TICKS[m.estado] ? m.estado : null, wa_msg_id: m.wa_id, sender_id: m.enviado_por, cel: m.autor === 'celular' }))
     const b = (ins.data || []).map(m => ({ hist: true, body: m.body, at: m.created_at, dir: m.direction || 'in', media_url: m.media_url, media_type: m.media_type, media_name: m.media_name }))
     const d = (outs.data || []).filter(m => !['edit_panel', 'vcard_panel'].includes(m.tipo)).map(m => ({ hist: true, body: m.body, at: m.sent_at || m.scheduled_for, dir: 'out', tipo: m.tipo, media_url: m.media_url, media_type: m.media_type, media_name: m.media_name, sender_id: m.sender_id }))
+    if (selRef.current?.id !== c.id) return   // ya se abrió otro chat mientras llegaba
+    setMsgsDe(c.id)
     setMsgs([...a, ...b, ...d].filter(x => x.body || x.media_url || (x.fallo && x.err)).sort((x, y) => new Date(x.at) - new Date(y.at)))
   }
   const cobModo = async (c, modo) => {
@@ -417,7 +425,7 @@ export default function Whatsapp() {
   const [gerCmds, setGerCmds] = useState([])         // comandos configurables de gerencia
   const [cfgMsg, setCfgMsg] = useMsg('')
   const selRef = useRef(null)
-  const endRef = useRef(null)
+  const cajaRef = useRef(null)                                // la caja de mensajes, para bajar al último
 
   const cargarFlags = async () => {
     const { data } = await supabase.from('bot_settings').select('key, value')
@@ -809,6 +817,8 @@ export default function Whatsapp() {
       .map(m => m.tipo === 'vcard_panel'
         ? ({ body: '📇 Contacto "' + (m.body || '') + '" (tarjeta al celular del chip: función de Baileys, ya no existe).', at: m.sent_at || m.scheduled_for, dir: 'out', tipo: m.tipo, info: true, fallo: m.status === 'fallido', pend: m.status === 'pendiente' })
         : ({ body: m.body, at: m.sent_at || m.scheduled_for, dir: 'out', tipo: m.tipo, fallo: m.status === 'fallido', pend: m.status === 'pendiente', media_url: m.media_url, media_type: m.media_type, media_name: m.media_name, sender_id: m.sender_id, wa_msg_id: m.wa_msg_id, editado: !!m.edited_at, entrega: m.entrega || null, err: m.entrega_error || m.last_error || null }))
+    if (selRef.current?.id !== c.id) return   // ya se abrió otro chat mientras llegaba
+    setMsgsDe(c.id)
     setMsgs([...a, ...b].filter(x => x.body || x.media_url).sort((x, y) => new Date(x.at) - new Date(y.at)))
   }
 
@@ -819,6 +829,7 @@ export default function Whatsapp() {
   // la lista de teléfonos de clientes cambia poco: cada 5 min alcanza
   useEffect(() => { const t = setInterval(() => { if (!pausadoRef.current) cargarTelsClientes() }, 5 * 60000); return () => clearInterval(t) }, [])
   useEffect(() => {
+    if (selRef.current?.id !== sel?.id) { setMsgs([]); setMsgsDe(null); setVerDatos(false) }   // no mostrar los mensajes del chat anterior
     selRef.current = sel; setOptimistas([]); cargarMsgs(sel); marcarLeido(sel)
     // chat de cobranza: los no leídos viven en la base (cobranza_chats.no_leidos)
     if (sel?.cob && sel.no_leidos) supabase.from('cobranza_chats').update({ no_leidos: 0 }).eq('id', sel.cob_id).then(() => { setCobChats(l => l.map(c => c.id === sel.id ? { ...c, no_leidos: 0 } : c)) }, () => {})
@@ -883,7 +894,13 @@ export default function Whatsapp() {
     const t = setInterval(() => { if (pausadoRef.current) return; cargarConvs(); cargarCob(); cargarSesiones(); if (esAdminW) cargarFlags(); if (verConteoRef.current) cargarConteo(); if (selRef.current) cargarMsgs(selRef.current) }, 60000)
     return () => clearInterval(t)
   }, [role])
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length, optimistas.length])
+  // al último mensaje, moviendo solo la caja (scrollIntoView arrastraba también la página)
+  const alFinal = () => { const c = cajaRef.current; if (c) c.scrollTop = c.scrollHeight }
+  useEffect(alFinal, [msgs.length, optimistas.length])
+  // PC: al abrir un chat, que la caja de escribir quede a la vista (en el celular ya ocupa toda la pantalla)
+  useEffect(() => { if (msgsDe) cajaRef.current?.parentElement.scrollIntoView({ block: 'nearest' }) }, [msgsDe])
+  // una foto que termina de bajar empuja los mensajes: si se estaba al final, se sigue al final
+  const alCargarFoto = e => { const c = cajaRef.current; if (c && c.scrollHeight - c.scrollTop - c.clientHeight < e.currentTarget.offsetHeight + 120) alFinal() }
   // un optimista desaparece cuando su mensaje real ya llegó (por realtime/poll)
   useEffect(() => {
     if (!optimistas.length) return
@@ -1495,10 +1512,10 @@ export default function Whatsapp() {
         </div>
       )}
 
-      <div className="dos-paneles" style={{ display: 'grid', gridTemplateColumns: vista === 'cuadros' ? 'minmax(340px, 500px) 1fr' : 'minmax(240px, 340px) 1fr', gap: 14, alignItems: 'start' }}>
-        <div className="glass" style={{ padding: 10, maxHeight: '70vh', overflowY: 'auto' }}>
+      <div className="dos-paneles chat-cols" style={{ display: 'grid', gridTemplateColumns: vista === 'cuadros' ? 'minmax(340px, 500px) 1fr' : 'minmax(240px, 340px) 1fr', gap: 14, alignItems: 'start' }}>
+        <div className="glass chat-lista" style={{ padding: 10, maxHeight: '70vh', overflowY: 'auto' }}>
           {sesiones.length > 1 && (
-            <div className="u-d-f u-g-4 u-fwr u-mb-6">
+            <div className="u-d-f u-g-4 u-fwr u-mb-6 chat-fila">
               <button className="btn-ghost" onClick={() => setFiltroSes('')}
                 style={{ fontSize: 10, padding: '3px 8px', borderColor: !filtroSes ? 'rgba(140,155,122,.9)' : 'rgba(255,255,255,.15)' }}>📱 TODOS LOS NÚMEROS</button>
               {sesiones.map(s => {
@@ -1513,7 +1530,7 @@ export default function Whatsapp() {
             </div>
           )}
           {proysBandeja.length > 0 && (
-            <div className="u-d-f u-g-4 u-fwr u-mb-6">
+            <div className="u-d-f u-g-4 u-fwr u-mb-6 chat-fila">
               <button className="btn-ghost" onClick={() => setFiltroProy('')}
                 style={{ fontSize: 10, padding: '3px 8px', borderColor: !filtroProy ? 'rgba(140,155,122,.9)' : 'rgba(255,255,255,.15)' }}>TODOS LOS PROYECTOS</button>
               {proysBandeja.map(([pid, e]) => (
@@ -1523,7 +1540,7 @@ export default function Whatsapp() {
               ))}
             </div>
           )}
-          <div className="u-d-f u-g-4 u-fwr u-mb-8">
+          <div className="u-d-f u-g-4 u-fwr u-mb-8 chat-fila">
             {[['todos', 'TODOS'], ['mios', '⭐ MÍOS'], ['clientes', '💵 CLIENTES'], ...(cobChats.length ? [['cobranza', '📨 COBRANZA (' + cobChats.length + ')']] : []), ['leads', '🆕 LEADS'], ['ventana', '🕒 VENTANA ABIERTA'], ['calificados', 'CALIFICADOS'], ['flujo', 'EN FLUJO'], ['humanos', '👤 EN HUMANO'], ['silenciados', 'SILENCIADOS']].map(([v, t]) => (
               <button key={v} className="btn-ghost" onClick={() => setFiltro(v)}
                 style={{ fontSize: 10, padding: '3px 8px', borderColor: filtro === v ? 'rgba(140,155,122,.9)' : 'rgba(255,255,255,.15)', color: filtro === v ? '#c9d4bc' : undefined }}>{t}</button>
@@ -1589,7 +1606,7 @@ export default function Whatsapp() {
             </div>
           )}
           {filtroAsig && <p className="muted u-fs-10 u-m-006">Filtrando chats de ⭐ {nombreUsuario(filtroAsig)} — <button className="link-btn" onClick={() => setFiltroAsig('')}>quitar</button></p>}
-          <input className="u-w-100 u-mb-8" placeholder="Buscar teléfono o nombre…" data-ayuda="Filtra los chats cargados por teléfono o por nombre del lead o cliente. Pulsa Enter para buscar también en TODOS los chats, no solo los 300 más recientes." value={busca} onChange={e => { setBusca(e.target.value); setGlobales([]) }}
+          <input className="u-w-100 u-mb-8 chat-busca" placeholder="Buscar teléfono o nombre…" data-ayuda="Filtra los chats cargados por teléfono o por nombre del lead o cliente. Pulsa Enter para buscar también en TODOS los chats, no solo los 300 más recientes." value={busca} onChange={e => { setBusca(e.target.value); setGlobales([]) }}
             onKeyDown={e => { if (e.key === 'Enter') buscarGlobal() }} />
           {lista.length === 0 && globales.length === 0 && <p className="muted u-p-8">{busca ? 'Nada en los chats cargados.' : 'Aún no hay conversaciones. Cuando alguien le escriba al bot, aparecerá aquí.'}</p>}
           <div style={vista === 'cuadros' ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 } : {}}>
@@ -1602,7 +1619,7 @@ export default function Whatsapp() {
           )}
         </div>
 
-        <div className="glass" style={{ padding: 14, maxHeight: '70vh', display: 'flex', flexDirection: 'column', borderTop: colorSesion(sel?.session_id) ? `3px solid ${colorSesion(sel.session_id)}` : undefined, boxShadow: rgbaDe(colorSesion(sel?.session_id), .12) ? `inset 0 0 80px ${rgbaDe(colorSesion(sel.session_id), .08)}` : undefined }}>
+        <div className={'glass chat-cel' + (sel ? ' abierto' : '')} style={{ padding: 14, maxHeight: '70vh', display: 'flex', flexDirection: 'column', borderTop: colorSesion(sel?.session_id) ? `3px solid ${colorSesion(sel.session_id)}` : undefined, boxShadow: rgbaDe(colorSesion(sel?.session_id), .12) ? `inset 0 0 80px ${rgbaDe(colorSesion(sel.session_id), .08)}` : undefined }}>
           {!sel && <p className="muted" style={{ padding: 20 }}>Elige una conversación de la lista para ver los mensajes.</p>}
           {sel && (
             <>
@@ -1614,13 +1631,24 @@ export default function Whatsapp() {
                 const mostrarLead = !!sel.lead_id && !esRegistrado
                 const avColor = esCliente ? '#b8a1d9' : tnSel?.tipo === 'secretaria' || tnSel?.tipo === 'gerencia' ? '#7ec8e3' : '#9ccb86'
                 const inicial = (nombreDe(sel).trim()[0] || '?').toUpperCase()
-                return (
-                  <div className="wa-head">
+                const quien = sel.modo === 'humano' ? (sel.cob ? '👩 Secretaria' : '👤 Persona') : sel.cob ? '🤖 Cobranza' : sel.flow_state === 'ia' ? '🤖 Ventas' : '🤖 Bot'
+                return (<>
+                  {/* celular: una línea con lo justo; lo demás se abre con "Datos" (styles/chat-celular.css) */}
+                  <div className="chat-cab">
+                    <button type="button" className="chat-volver" aria-label="Volver a la lista de chats" onClick={volver}>←</button>
+                    <div className="wa-avatar" style={{ background: avColor }}>{inicial}</div>
+                    <div className="chat-cab-txt">
+                      <b>{nombreDe(sel)}</b>
+                      <small>{ven.abierta ? '🕒 ' + durCorta(ven.resta) : '🔒 24 h cerrada'} · {quien}</small>
+                    </div>
+                    <button type="button" className="chat-datos" aria-expanded={verDatos} onClick={() => setVerDatos(v => !v)}>Datos {verDatos ? '▴' : '▾'}</button>
+                  </div>
+                  <div className={'wa-head chat-info' + (verDatos ? ' ver' : '')}>
                     <div style={{ display: 'flex', gap: 10, minWidth: 0 }}>
                       <div className="wa-avatar" style={{ background: avColor }}>{inicial}</div>
                       <div style={{ minWidth: 0 }}>
                         <div className="u-d-f u-ai-c u-g-6 u-fwr">
-                          <b className="u-fs-15">{nombreDe(sel)}</b>
+                          <b className="u-fs-15 chat-nombre">{nombreDe(sel)}</b>
                           {(!jefeBandeja || sel.cob) && sel.projects && <span className="wa-badge" style={{ color: sel.projects.color || '#6fd0c9', borderColor: sel.projects.color || '#6fd0c9' }} title={sel.cob ? 'Proyecto de su lote (viene de la ficha; no se cambia aquí)' : undefined}>📁 {sel.projects.name}</span>}
                           {jefeBandeja && !sel.cob && (
                             <select className="wa-sel" value={sel.project_id || ''} data-ayuda="Proyecto al que pertenece este chat: define su color y en qué filtro de proyecto aparece. Se guarda al instante."
@@ -1737,15 +1765,15 @@ export default function Whatsapp() {
                       <a className="wa-btn" href={`https://wa.me/${sel.phone}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>
                     </div>
                   </div>
-                )
+                </>)
               })()}
-              <div style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 8, paddingRight: 6 }}>
-                {msgs.length === 0 && optimistas.length === 0 && <p className="muted">Sin mensajes guardados todavía.</p>}
+              <div ref={cajaRef} className="chat-msgs" style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 8, paddingRight: 6 }}>
+                {msgs.length === 0 && optimistas.length === 0 && <p className="muted">{msgsDe === sel.id ? 'Sin mensajes guardados todavía.' : 'Cargando mensajes…'}</p>}
                 {[...msgs, ...optimistas].map((m, i) => (
                   <div key={i} className="wa-burbuja" style={{ alignSelf: m.dir === 'out' ? 'flex-end' : 'flex-start',  maxWidth: '78%', background: m.dir === 'out' ? (rgbaDe(colorSesion(sel.session_id), .3) || 'rgba(59,74,50,.9)') : (rgbaDe(colorSesion(sel.session_id), .08) || 'rgba(255,255,255,.07)'), border: '1px solid ' + (m.dir === 'out' ? (rgbaDe(colorSesion(sel.session_id), .45) || 'rgba(255,255,255,.08)') : 'rgba(255,255,255,.08)'), borderRadius: m.dir === 'out' ? '12px 12px 2px 12px' : '12px 12px 12px 2px', padding: '8px 12px', position: 'relative' }}>
                     {m.media_url && (
                       m.media_type === 'image' || m.media_type === 'sticker'
-                        ? <a href={m.media_url} target="_blank" rel="noreferrer"><img src={m.media_url} alt="" loading="lazy" style={{ maxWidth: 260, maxHeight: 260, borderRadius: 8, display: 'block', marginBottom: m.body ? 6 : 0 }} /></a>
+                        ? <a href={m.media_url} target="_blank" rel="noreferrer"><img src={m.media_url} alt="" loading="lazy" onLoad={alCargarFoto} style={{ maxWidth: 260, maxHeight: 260, borderRadius: 8, display: 'block', marginBottom: m.body ? 6 : 0 }} /></a>
                         : m.media_type === 'video'
                           ? <video src={m.media_url} controls preload="none" style={{ maxWidth: 280, borderRadius: 8, display: 'block', marginBottom: m.body ? 6 : 0 }} />
                           : m.media_type === 'audio'
@@ -1755,7 +1783,7 @@ export default function Whatsapp() {
                               </>
                             : <a href={m.media_url} target="_blank" rel="noreferrer" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#7ec8e3', marginBottom: m.body ? 6 : 0, textTransform: 'none' }}>📄 {m.media_name || 'DOCUMENTO'}</a>
                     )}
-                    {m.body && <div style={{ whiteSpace: 'pre-wrap', textTransform: 'none', fontSize: 13, lineHeight: 1.45 }}>{m.body}</div>}
+                    {m.body && <div className="chat-texto" style={{ whiteSpace: 'pre-wrap', textTransform: 'none', fontSize: 13, lineHeight: 1.45 }}>{m.body}</div>}
                     {m.fallo && m.err && <div style={{ fontSize: 11, color: '#e07b7b', textTransform: 'none', marginTop: 4 }}>⚠️ {m.err}</div>}
                     <div className="muted u-fs-10 u-mt-4 u-ta-r u-d-f u-g-6 u-jc-fe u-ai-c">
                       {puedeEscribir && !m.info && (m.body || m.media_url) && (
@@ -1774,7 +1802,6 @@ export default function Whatsapp() {
                     </div>
                   </div>
                 ))}
-                <div ref={endRef} />
               </div>
               {reenvio && (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '6px 8px', border: '1px solid rgba(126,200,227,.5)', borderRadius: 8, margin: '6px 0', fontSize: 12 }}>
@@ -1805,14 +1832,16 @@ export default function Whatsapp() {
               {sel.flow_state === 'ia' && sel.modo !== 'humano' && (
                 <p style={{ fontSize: 12, margin: '6px 0', padding: '6px 10px', borderRadius: 8, border: '1px solid #8ab4f8', color: '#8ab4f8', textTransform: 'none' }}>
                   🤖 <b>Este cliente lo atiende el agente de ventas</b>
-                  {iaExperimento
+                  <span className="chat-corto">{iaExperimento ? ': no le escribas; si hace falta, avisa.' : '. Si escribes aquí, se calla y queda contigo.'}</span>
+                  <span className="chat-largo">{iaExperimento
                     ? <> (experimento de gerencia). No le escribas ni lo llames: si hace falta una persona, el agente avisa.{role === 'superuser' && ' Si escribes aquí, el agente se calla y el lead queda marcado como tocado.'}</>
-                    : '. Cuando el cliente está listo, el agente te pasa el aviso. Si escribes aquí, el agente se calla en este chat y el cliente queda contigo.'}
+                    : '. Cuando el cliente está listo, el agente te pasa el aviso. Si escribes aquí, el agente se calla en este chat y el cliente queda contigo.'}</span>
                 </p>
               )}
               {sel.cob && sel.modo !== 'humano' && (
                 <p style={{ fontSize: 12, margin: '6px 0', padding: '6px 10px', borderRadius: 8, border: '1px solid #e0b34c', color: '#e0b34c', textTransform: 'none' }}>
-                  💵 <b>Este cliente lo atiende el agente de cobranza</b> (si está prendido para él y su proyecto en Cobranza IA → Clientes y avisos). Si escribes aquí, el agente se calla en este chat y el cliente queda con la secretaria.
+                  💵 <b>Este cliente lo atiende el agente de cobranza</b><span className="chat-largo"> (si está prendido para él y su proyecto en Cobranza IA → Clientes y avisos). Si escribes aquí, el agente se calla en este chat y el cliente queda con la secretaria.</span>
+                  <span className="chat-corto">. Si escribes aquí, se calla y queda con la secretaria.</span>
                 </p>
               )}
               {sel.cob

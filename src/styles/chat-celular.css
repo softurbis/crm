@@ -1,0 +1,62 @@
+/* CHATS EN EL CELULAR (28 dic 2026): Bandeja de WhatsApp y Cobranza IA → Conversaciones.
+   Va con lib/useChatCelular.js (misma medida). En la PC todo sigue en dos columnas. */
+.chat-cab, .chat-corto { display: none; }
+.chat-msgs { min-height: 0; overscroll-behavior: contain; }
+.chat-msgs .wa-burbuja { overflow-wrap: anywhere; }
+.chat-msgs .wa-burbuja :is(img, video, audio) { max-width: 100% !important; }
+
+@media screen and (max-width: 860px), screen and (max-height: 500px) {
+  body:has(.chat-cel.abierto) { overflow: hidden; }
+  .chat-largo { display: none !important; }
+  .chat-corto { display: inline; }
+
+  /* ---- la lista: toda la pantalla, sin un segundo desplazamiento adentro ---- */
+  .content .chat-cols { display: block !important; }
+  .content .chat-lista { display: flex; flex-direction: column; max-width: none !important; max-height: none !important; overflow: visible !important; }
+  .content .chat-lista > * { flex: none; }
+  .content .chat-lista > .chat-busca { order: -1; }
+  /* los filtros en una línea que se desliza con el dedo (ocupaban media pantalla) */
+  .content .chat-fila { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-left: -10px; margin-right: -10px; padding: 0 10px; }
+  .content .chat-fila::-webkit-scrollbar { display: none; }
+  .content .chat-fila > * { flex: none; white-space: nowrap; }
+
+  /* ---- el chat: pantalla completa ---- */
+  .content .chat-cel:not(.abierto) { display: none !important; }
+  .content .glass.chat-cel.abierto {
+    position: fixed; left: 0; right: 0; top: var(--chat-arriba, 0px); height: var(--chat-alto, 100dvh); z-index: 40;
+    max-height: none !important; margin: 0; border: 0; border-radius: 0; box-shadow: none !important; background: var(--panel);
+    padding: 0 .7rem calc(.5rem + env(safe-area-inset-bottom)) !important;
+  }
+  .chat-cab {
+    display: flex; align-items: center; gap: .6rem; flex: none; min-height: 58px; margin: 0 -.7rem; padding: .3rem .7rem;
+    border-bottom: 1px solid rgba(127,148,118,.25);
+  }
+  .shell .chat-volver, .shell .chat-datos { flex: none; min-height: 44px; border-radius: 10px; background: none; border: 1px solid transparent; color: var(--text); cursor: pointer; }
+  .shell .chat-volver { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+  .shell .chat-datos { padding: 0 .7rem; font-size: .85rem; border-color: rgba(127,148,118,.35); }
+  .shell .chat-datos[aria-expanded="true"] { background: var(--panel-2); }
+  .chat-cab-txt { flex: 1; min-width: 0; display: grid; }
+  .chat-cab-txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-cab-txt b { font-size: 1rem; }
+  .content .chat-cab-txt small { font-size: 12.5px; color: var(--muted); text-transform: none; }
+
+  /* los datos del chat (proyecto, etiquetas, quién atiende) se abren con "Datos" */
+  .content .chat-info { flex: none; }
+  .content .chat-info:not(.ver) { display: none !important; }
+  .content .chat-info.ver { max-height: 55%; overflow-y: auto; margin-bottom: 0; padding: .7rem 0; }
+  .chat-info .wa-avatar, .chat-info .chat-nombre { display: none; }
+  .chat-info > * { flex: 1 1 100%; min-width: 0; }
+  .chat-info .wa-badge { white-space: normal; }
+  .content .chat-info .wa-sel { flex: 1 1 100%; width: 100%; }
+  .content .chat-info .wa-btn { flex: 1 1 100%; justify-content: center; }
+
+  /* ---- los mensajes ---- */
+  .content .chat-msgs { flex: 1 1 0; min-height: 0 !important; padding: .7rem 0 !important; }
+  .content .chat-msgs .wa-burbuja { max-width: 88% !important; }
+  .content .chat-msgs .chat-texto { font-size: 15.5px !important; line-height: 1.45; }
+  .content .chat-msgs .btn-ghost { min-height: 32px; padding: 0 .6rem !important; }
+
+  /* ---- escribir ---- */
+  .chat-cel .wa-reply { margin-top: 4px; padding-top: 8px; }
+  .chat-cerrada :is(.wa-reply, .chat-fila) { display: none !important; }   /* con la ventana cerrada no se puede escribir: ese alto es para leer */
+}

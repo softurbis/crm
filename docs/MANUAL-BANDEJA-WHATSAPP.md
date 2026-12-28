@@ -142,6 +142,16 @@ Ahora entran a la misma lista, con el distintivo **💵 COBRANZA**:
 
 ---
 
+## En el celular (28 dic 2026)
+
+- La **lista** ocupa toda la pantalla: arriba el buscador y debajo los filtros, que se deslizan con el dedo hacia el costado.
+- Al tocar un chat, el chat ocupa **toda la pantalla**. Se vuelve a la lista con la flecha **←** o con el "atrás" del teléfono.
+- Debajo del nombre se ve cuánto queda de la ventana de 24 h y quién atiende. El proyecto, las etiquetas, la asignación,
+  tomar o devolver el chat y el enlace a WhatsApp se abren con el botón **Datos**.
+- Con la ventana de 24 h cerrada no aparece la caja de escribir: ese espacio queda para leer.
+
+---
+
 ## Preguntas frecuentes
 
 **¿Por qué veo chats de "BRISAS" u otro número apagado?** Son historial. Con el filtro de números

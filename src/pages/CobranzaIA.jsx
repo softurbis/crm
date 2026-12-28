@@ -5,6 +5,7 @@ import { upload } from '../lib/archivos'
 import { useMsg, savedFx } from '../lib/saveFx'
 import { avisar, confirmar, pedir } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
+import { useChatCelular } from '../lib/useChatCelular'
 import Paginador, { usePaginacion } from '../components/Paginador'
 import VisorDoc from '../components/VisorDoc'
 import { useSearchParams, Link } from 'react-router-dom'
@@ -741,13 +742,13 @@ function Burbujas({ msgs }) {
   const fin = useRef(null)
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [msgs.length])
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '6px 2px', minHeight: 260 }}>
+    <div className="chat-msgs" style={{ flex: 1, overflowY: 'auto', padding: '6px 2px', minHeight: 260 }}>
       {msgs.map(m => {
         const sale = m.direccion === 'out'
         const fondo = !sale ? 'rgba(255,255,255,.07)' : m.autor === 'agente' ? 'rgba(88,196,130,.18)' : m.autor === 'plantilla' ? 'rgba(224,179,76,.16)' : 'rgba(123,167,247,.18)'
         return (
           <div key={m.id} style={{ display: 'flex', justifyContent: sale ? 'flex-end' : 'flex-start', margin: '4px 0' }}>
-            <div style={{ maxWidth: '78%', padding: '6px 10px', borderRadius: 10, background: fondo, whiteSpace: 'pre-wrap', textTransform: 'none', fontSize: 13 }}>
+            <div className="wa-burbuja chat-texto" style={{ maxWidth: '78%', padding: '6px 10px', borderRadius: 10, background: fondo, whiteSpace: 'pre-wrap', textTransform: 'none', fontSize: 13 }}>
               {AUTOR[m.autor] && <div className="muted u-fs-10">{AUTOR[m.autor]}</div>}
               {m.media_url && (m.media_type === 'image'
                 ? <a href={m.media_url} target="_blank" rel="noreferrer"><img src={m.media_url} alt="adjunto" style={{ maxWidth: 220, borderRadius: 6, display: 'block', marginBottom: 4 }} /></a>
@@ -880,6 +881,7 @@ function Conversaciones({ puede, profile, setMsg }) {
   const [sel, setSel] = useState(null)
   const [msgs, setMsgs] = useState([])
   const [txt, setTxt] = useState('')
+  const volver = useChatCelular(!!sel, () => setSel(null))      // celular: el chat a pantalla completa
   const [filtro, setFiltro] = useState('todos')
   const [proy, setProy] = useState('todos')          // sql/165: filtro por proyecto del lote
   const [proyDe, setProyDe] = useState({})           // chat_id → { id, name, color }
@@ -906,6 +908,7 @@ function Conversaciones({ puede, profile, setMsg }) {
   }
   useEffect(() => { cargarChats(); const t = setInterval(() => { if (!document.hidden) cargarChats() }, 10000); return () => clearInterval(t) }, [])
   useEffect(() => {
+    setMsgs([])                                       // no mostrar los mensajes del chat anterior
     if (!sel) return
     cargarMsgs(sel)
     if (puede) supabase.from('cobranza_chats').update({ no_leidos: 0 }).eq('id', sel).then(() => {}, () => {})
@@ -942,8 +945,8 @@ function Conversaciones({ puede, profile, setMsg }) {
   const sinVincular = chats.filter(c => sinNumero(c) && !c.telefono_vinculado && !c.es_lead).length
   const paraSecretaria = chats.filter(c => c.modo === 'humano').length
   return (
-    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'stretch' }}>
-      <div className="glass" style={{ flex: '1 1 260px', maxWidth: 380, maxHeight: '72vh', overflowY: 'auto', padding: 8 }}>
+    <div className="chat-cols" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'stretch' }}>
+      <div className="glass chat-lista" style={{ flex: '1 1 260px', maxWidth: 380, maxHeight: '72vh', overflowY: 'auto', padding: 8 }}>
         <select data-ayuda="Filtra las conversaciones: todas, las que atiende la secretaria, las que atiende el agente o las de nombre de usuario que falta vincular a un cliente." className="u-w-100 u-mb-6" value={filtro} onChange={e => setFiltro(e.target.value)}>
           <option value="todos">Todas ({chats.length})</option>
           <option value="humano">👩 Para la secretaria ({paraSecretaria})</option>
@@ -951,7 +954,7 @@ function Conversaciones({ puede, profile, setMsg }) {
           {sinVincular > 0 && <option value="sin_numero">👤 Sin número, por vincular ({sinVincular})</option>}
         </select>
         {proyectos.length > 0 && (
-          <div className="u-d-f u-g-4 u-fwr u-mb-6">
+          <div className="u-d-f u-g-4 u-fwr u-mb-6 chat-fila">
             <button className="btn-ghost" onClick={() => setProy('todos')} style={{ fontSize: 10, padding: '3px 8px', borderColor: proy === 'todos' ? 'rgba(140,155,122,.9)' : 'rgba(255,255,255,.15)' }}>TODOS</button>
             {proyectos.map(p => (
               <button key={p.id} className="btn-ghost" onClick={() => setProy(proy === p.id ? 'todos' : p.id)} title={p.name}
@@ -972,12 +975,16 @@ function Conversaciones({ puede, profile, setMsg }) {
         {!visibles.length && <p className="muted small">Todavía no hay conversaciones.</p>}
       </div>
 
-      <div className="glass" style={{ flex: '3 1 380px', display: 'flex', flexDirection: 'column', maxHeight: '72vh', padding: 10 }}>
+      <div className={'glass chat-cel' + (chat ? ' abierto' : '')} style={{ flex: '3 1 380px', display: 'flex', flexDirection: 'column', maxHeight: '72vh', padding: 10 }}>
         {!chat ? <p className="muted">Elige una conversación.</p> : (
           <>
+            <div className="chat-cab">
+              <button type="button" className="chat-volver" aria-label="Volver a la lista de chats" onClick={volver}>←</button>
+              <div className="chat-cab-txt"><b>{titulo(chat)}</b><small>{telVisible(chat)}</small></div>
+            </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid rgba(255,255,255,.08)', paddingBottom: 6 }}>
               <div className="u-f1">
-                <b>{titulo(chat)}</b> <span className="muted small">{telVisible(chat)}</span> <BadgeProy p={proyDe[chat.id]} grande />
+                <b className="chat-largo">{titulo(chat)}</b> <span className="muted small chat-largo">{telVisible(chat)}</span> <BadgeProy p={proyDe[chat.id]} grande />
                 <div className="small">{chat.modo === 'humano' ? '👩 La atiende la secretaria' + (chat.motivo_humano ? ' — ' + chat.motivo_humano : '') : '🤖 La atiende el agente'}</div>
               </div>
               {puede && (chat.modo === 'humano'
