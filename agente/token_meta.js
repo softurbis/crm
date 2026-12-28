@@ -56,11 +56,21 @@ async function pedir(ruta, params, tok) {
   return j
 }
 
-// { appId, vence: Date | null (no vence), dias }
+// La app de C-Soft que emitió el token (el id es público; el secreto vive en el .env).
+// Meta solo deja revisar y renovar el token identificándose como la app.
+const APP_ID = process.env.WA_APP_ID || '1610624240443608'
+const secreto = () => {
+  const s = String(process.env.WA_APP_SECRET || '').trim()
+  if (!s) throw new Error('falta WA_APP_SECRET en el .env: no se puede revisar ni renovar el token')
+  return s
+}
+
+// { vence: Date | null (no vence), dias }
 async function revisar(tok = token()) {
-  const { data = {} } = await pedir('debug_token', { input_token: tok }, tok)
+  const { data = {} } = await pedir('debug_token', { input_token: tok }, APP_ID + '|' + secreto())
+  if (data.is_valid === false) throw new Error('Meta dice que el token ya no es válido: ' + String(data.error?.message || '').slice(0, 160))
   const seg = Number(data.expires_at || 0)
-  return { appId: data.app_id, vence: seg ? new Date(seg * 1000) : null, dias: seg ? Math.floor((seg * 1000 - Date.now()) / 86400e3) : Infinity }
+  return { vence: seg ? new Date(seg * 1000) : null, dias: seg ? Math.floor((seg * 1000 - Date.now()) / 86400e3) : Infinity }
 }
 
 // cambia SOLO la línea WA_TOKEN; se escribe a un lado y se renombra (nunca un .env a medias)
@@ -83,10 +93,8 @@ async function renovarSiHaceFalta({ forzar = false } = {}) {
   const actual = token()
   const info = await revisar(actual)
   if (!forzar && info.dias >= RENOVAR_DIAS) return { renovado: false, dias: info.dias, vence: info.vence }
-  const secreto = String(process.env.WA_APP_SECRET || '').trim()
-  if (!secreto || !info.appId) throw new Error('falta WA_APP_SECRET o el id de la app: no se puede renovar')
   const r = await pedir('oauth/access_token', {
-    grant_type: 'fb_exchange_token', client_id: info.appId, client_secret: secreto,
+    grant_type: 'fb_exchange_token', client_id: APP_ID, client_secret: secreto(),
     set_token_expires_in_60_days: 'true', fb_exchange_token: actual,
   })
   const nuevo = String(r.access_token || '').trim()
