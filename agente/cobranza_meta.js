@@ -6,6 +6,7 @@
 //   node cobranza_meta.js waba                encuentra el id de la cuenta de WhatsApp
 //   node cobranza_meta.js crear_plantillas    crea en Meta las 5 plantillas de cobranza
 //   node cobranza_meta.js crear_plantilla_firma  crea el aviso de firma de gastos a la socia (19 dic)
+//   node cobranza_meta.js crear_plantillas_seguimiento <url foto 1> <url foto 3>  seguimiento a leads (MARKETING, 28 dic)
 //   node cobranza_meta.js plantillas [WABA]   plantillas y si Meta ya las aprobo
 //   node cobranza_meta.js suscribir [WABA]    conecta la app a la cuenta (webhook)
 //   node cobranza_meta.js sincronizar         coexistencia: suscribe y pide contactos + historial (24 h)
@@ -204,6 +205,33 @@ async function crearComprobante() {
 }
 
 // 19 dic 2026: la plantilla del aviso de firma de gastos a la socia (avisos_firma.js)
+// Las tres de seguimiento a leads. Llevan foto de ejemplo: se pasan los enlaces de las
+// fotos del proyecto en el orden de las plantillas que la usan. No le escribe a nadie.
+async function crearPlantillasSeguimiento() {
+  if (!hayToken()) return
+  const SEG = require('./seguimiento_ventas')
+  const fotos = process.argv.slice(3)
+  const conFoto = SEG.PLANTILLAS_SEGUIMIENTO.filter(p => p.media)
+  if (fotos.length !== conFoto.length || fotos.some(f => !/^https:/.test(f))) { mal('Faltan los enlaces de las ' + conFoto.length + ' fotos'); return }
+  const id = process.env.WA_WABA_ID || (await WA.buscarWaba()).id
+  if (!id) { mal('No encontré la cuenta de WhatsApp'); return }
+  const ya = (await WA.listarPlantillas(id)).data || []
+  for (const p of SEG.PLANTILLAS_SEGUIMIENTO) {
+    const existe = ya.find(x => x.name === p.nombre && x.language === IDIOMA)
+    if (existe) { nota(icono(existe.status) + ' ' + p.nombre + ' ya existe (' + existe.status + '): no se toca'); continue }
+    try {
+      let handle = null
+      if (p.media) {
+        const r = await fetch(fotos[conFoto.indexOf(p)])
+        if (!r.ok) throw new Error('no pude bajar la foto (' + r.status + ')')
+        handle = await WA.subirEjemploPlantilla(Buffer.from(await r.arrayBuffer()), 'image/jpeg', p.nombre + '.jpg')
+      }
+      const r = await WA.crearPlantilla(id, SEG.paraMeta(p, IDIOMA, handle))
+      ok(p.nombre + ' creada · ' + (r.status || 'PENDING') + (r.category ? ' · ' + r.category : ''))
+    } catch (e) { mal(p.nombre + ': ' + e.message.slice(0, 220)) }
+  }
+}
+
 async function crearPlantillaFirma() {
   if (!hayToken()) return
   const id = await cuenta()
@@ -270,7 +298,7 @@ async function listo() {
   nota('Copia todo esto y pegaselo a Claude.')
 }
 
-const cmds = { listo, verificar, waba, suscribir, sincronizar, plantillas, crear_plantillas: () => crearPlantillas(false), crear_plantillas_titulo: () => crearPlantillas(true), crear_comprobante: crearComprobante, crear_plantilla_firma: crearPlantillaFirma, textos, ia: probarIA }
+const cmds = { listo, verificar, waba, suscribir, sincronizar, plantillas, crear_plantillas: () => crearPlantillas(false), crear_plantillas_titulo: () => crearPlantillas(true), crear_comprobante: crearComprobante, crear_plantilla_firma: crearPlantillaFirma, crear_plantillas_seguimiento: crearPlantillasSeguimiento, textos, ia: probarIA }
 if (!cmds[cmd]) {
   console.log('Uso: node cobranza_meta.js listo | verificar | waba | crear_plantillas [marca] | crear_plantillas_titulo [marca] | crear_plantilla_firma | plantillas [WABA] | suscribir [WABA] | sincronizar | textos [titulo] | ia')
   process.exit(1)

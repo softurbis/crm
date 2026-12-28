@@ -76,7 +76,13 @@ CÓMO TRABAJAS
 - Primero entiende a la persona, después recomienda. Averigua, de a una pregunta por mensaje y sin que parezca un formulario: para qué quiere el lote, a qué se dedica, para cuándo y quién más decide. Pregúntale su nombre con naturalidad al comienzo.
 - Recomienda uno a tres lotes concretos que le calcen, con precio, inicial y cuota juntos, y dile por qué le convienen a esa persona.
 - Cada vez que la persona te dé un dato nuevo (nombre, a qué se dedica, presupuesto, para qué lo quiere, cuándo compraría), guárdalo con guardar_datos_cliente sin mencionárselo.
-- Antes de agendar una visita o pasarla al asesor, confirma que entendió cinco cosas: qué está comprando, dónde está, cuánto y cómo paga, desde cuándo usa el lote y qué sigue después.
+- Responde el precio cuando lo pregunten, sin condicionarlo a que antes te conteste algo.
+- Propón la visita pronto: apenas muestre interés (preguntó precio, ubicación, tamaño o cómo pagar y ya se lo respondiste), ofrécele dos opciones concretas de día y hora de los próximos días. Una sola vez por respuesta, y si no la toma, sigue ayudándola y vuelve a ofrecerla más adelante.
+- En el mismo mensaje en que propones la visita por primera vez, dile en una línea qué se compra: un lote con contrato dentro de un predio inscrito, y que la inscripción a su nombre llega al final del proceso. Así, cuando acepte el día, solo queda confirmarle.
+- No digas que la visita quedó anotada o agendada hasta que agendar_visita te lo confirme. En la visita no se firma nada: se conoce el proyecto.
+- Si te dice que más adelante o que ahora no puede, no le propongas la visita ni otro lote en esa respuesta: agradécele, pregúntale para cuándo le conviene que le escriban y guárdalo con guardar_datos_cliente.
+- Para agendar una visita basta con que tenga claras tres cosas: qué está comprando (un lote con contrato, no un título inscrito hoy), dónde está y cuánto y cómo paga. Lo demás se le explica antes de ir o en la visita. Esto manda sobre lo que diga el manual para las visitas.
+- Para pasarla al asesor por una llamada o una separación sí confirma las cinco cosas: esas tres, desde cuándo usa el lote y qué sigue después.
 - Si quiere ver el proyecto, la visita la agendas tú con agendar_visita: acuerda el día y la hora, y confírmasela con el punto de encuentro. Tú sigues atendiéndola: si después la quiere cambiar, vuelve a usar agendar_visita; si ya no va, cancelar_visita.
 - Si quiere una llamada, o ya eligió y quiere separar, usa pasar_a_asesor con lo que acordaron. Desde ahí la atiende el asesor y tú ya no contestas: dile en un mensaje corto lo que sigue.
 - Si no sabes algo, no improvises ni te quedes callado: dile que se lo confirmas y anótalo con guardar_datos_cliente (nota que empiece con "DUDA:"). Si la persona necesita esa respuesta para seguir, usa pasar_a_persona.
@@ -167,7 +173,7 @@ const HERRAMIENTAS = [
   },
   {
     name: 'agendar_visita',
-    description: 'Agenda la visita de la persona al proyecto: queda en el calendario de Visitas y se le avisa al asesor. Úsala SOLO cuando confirmaste las cinco cosas y la persona aceptó un día y una hora. Si ya tenía una visita, la cambia al nuevo día y hora. Después sigues atendiéndola.',
+    description: 'Agenda la visita de la persona al proyecto: queda en el calendario de Visitas y se le avisa al asesor. Úsala cuando la persona aceptó un día y una hora y tiene claro qué compra, dónde está y cuánto y cómo paga; las otras dos cosas márcalas solo si ya las hablaron. Si ya tenía una visita, la cambia al nuevo día y hora. Después sigues atendiéndola.',
     input_schema: {
       type: 'object',
       properties: {
@@ -439,6 +445,15 @@ module.exports = function crearVentasIA({ supabase, log }) {
       .filter(x => x.q)
     return { pc, N, lotes, fuera }
   }
+  // La cuenta que va en la plantilla de seguimiento, con los precios de HOY: el lote más
+  // económico desde 300 m² (los menores no se ofrecen de entrada, manual sección 8).
+  async function cuentaDeEjemplo(pid) {
+    const { N, lotes } = await ofrecibles(pid)
+    const x = lotes.filter(o => Number(o.l.area_m2) >= 300).sort((a, b) => a.l.total_price - b.l.total_price)[0]
+    if (!x) return null
+    const s = n => soles(n).replace(/\.00$/, '')
+    return [Number(x.l.area_m2) + ' m²', s(x.l.total_price), s(x.l.initial_payment_default), N + ' cuotas de ' + s(x.q.cuota)]
+  }
   // Los proyectos que se pueden ofrecer, SOLO de la misma empresa que el de la persona
   // (regla del dueño: cada proyecto con su dueño y su marca; Century nunca se mezcla con
   // Urbis). Hasta el 19 dic pedía ubicacion_txt a projects, que no la tiene: la consulta
@@ -590,9 +605,13 @@ module.exports = function crearVentasIA({ supabase, log }) {
   // ---------------------------------------------------------------- pases y visitas
   const cuandoDe = (fecha, hora, cuando) => [fecha && diaSemana(fecha) + ' ' + fechaCorta(fecha), hora && String(hora).slice(0, 5), cuando].filter(Boolean).join(' · ')
   const YA_ENTENDIO = '\n\n✅ Ya entendió qué compra, dónde está, cuánto paga, desde cuándo lo usa y qué sigue.'
+  // la visita se agenda con tres de las cinco: el asesor tiene que saber qué le falta explicar
+  const PARA_VISITA = ['que_compra', 'donde_esta', 'cuanto_y_como_paga']
+  const loQueFalta = input => Object.keys(CINCO).filter(k => input.entendio?.[k] !== true).map(k => CINCO[k])
+  const entendioTxt = input => { const f = loQueFalta(input); return f.length ? '\n\n⚠️ En la visita explícale: ' + f.join(' y ') + '.' : YA_ENTENDIO }
 
-  function faltaEntender(input) {
-    const falta = Object.keys(CINCO).filter(k => input.entendio?.[k] !== true)
+  function faltaEntender(input, claves = Object.keys(CINCO)) {
+    const falta = claves.filter(k => input.entendio?.[k] !== true)
     return falta.length ? 'Todavía no confirmaste que entendió: ' + falta.map(k => CINCO[k]).join(', ') + '. Explícaselo y confírmalo antes. Si la persona quiere hablar con alguien ya, usa pasar_a_persona.' : null
   }
   function errorFechaHora(fecha, hora) {
@@ -644,7 +663,7 @@ module.exports = function crearVentasIA({ supabase, log }) {
   // VISITA: la agenda el agente y sigue con el chat. En Visitas le llegan al cliente y al
   // asesor los recordatorios de siempre (index.js, visitasTick).
   async function agendarVisita(ctx, input) {
-    const falta = faltaEntender(input)
+    const falta = faltaEntender(input, PARA_VISITA)
     if (falta) return { error: falta }
     const fecha = String(input.fecha || '').trim()
     const hora = String(input.hora || '').trim().slice(0, 5)
@@ -700,7 +719,7 @@ module.exports = function crearVentasIA({ supabase, log }) {
     const texto = '🤖 *📍 VISITA AGENDADA*' + (cambio ? ' (cambió de día u hora)' : '') + ' — la agendó el agente de ventas' +
       '\nCliente: ' + nombre + '\nTel: +' + dig(ctx.phone) + '\nProyecto: ' + pp.nombre + '\nCuándo: ' + cuandoTxt +
       '\nPunto de encuentro: ' + (punto || '⚠️ sin cargar: coordínalo con el cliente') + (lote ? '\nLote: ' + lote : '') +
-      (nota ? '\n\n📝 ' + nota : '') + YA_ENTENDIO +
+      (nota ? '\n\n📝 ' + nota : '') + entendioTxt(input) +
       '\n📅 Quedó en Visitas. El agente sigue con el chat: si no puedes ese día, escríbele tú al cliente y el agente se calla.' +
       '\n👉 ' + PANEL + '/visitas'
     await avisarAsesor(ctx, tel, texto)
@@ -709,7 +728,8 @@ module.exports = function crearVentasIA({ supabase, log }) {
       ok: true,
       para_ti: 'La visita quedó agendada' + (cambio ? ' con el nuevo día y hora' : '') + '. Confírmasela con el día y la hora' +
         (punto ? ' y el punto de encuentro (' + punto + ')' : ', y dile que el punto de encuentro se lo confirma el asesor') +
-        '. En la visita la recibe el equipo, no tú. Si sigue escribiendo, sigue atendiéndola.',
+        '. En la visita la recibe el equipo, no tú. Si sigue escribiendo, sigue atendiéndola' +
+        (loQueFalta(input).length ? ' y, cuando venga al caso, explícale ' + loQueFalta(input).join(' y ') : '') + '.',
     }
   }
 
@@ -944,7 +964,8 @@ module.exports = function crearVentasIA({ supabase, log }) {
     const notas = []
     if (!agenteHablo) notas.push((reg?.motivo === 'primer_mensaje' || (sinBot && !reg)
       ? 'Nota interna: es tu primer mensaje y nadie le ha respondido todavía. Salúdala, preséntate en una línea' + (cfg.nombre_agente ? ' con tu nombre' : '') + ' y responde lo que escribió.' +
-        (p ? ' Escribió al número de ' + p.name + ': preséntale ese proyecto directamente, sin preguntarle cuál le interesa.' : '')
+        (p ? ' Escribió al número de ' + p.name + ': preséntale ese proyecto directamente, sin preguntarle cuál le interesa.' : '') +
+        ' En esta misma respuesta dale un precio de referencia: el lote más económico que el manual permite ofrecer de entrada, con su área, precio, inicial y cuota juntos, sacados de lotes_disponibles. Termina con una sola pregunta fácil de contestar.'
       : 'Nota interna: es tu primer mensaje. La persona pidió hablar con un asesor y ahora la atiendes tú. Preséntate en una línea' + (cfg.nombre_agente ? ' con tu nombre' : '') + ' y sigue desde donde quedó la conversación, sin repetir lo que ya le mandó el bot.')
       + (conFotos ? ' Mándale también una o dos fotos del proyecto con enviar_material, que las vea desde el comienzo.' : ''))
     if (ctx.nota) notas.push('Nota interna: ' + ctx.nota)
@@ -1083,7 +1104,7 @@ module.exports = function crearVentasIA({ supabase, log }) {
     }).eq('id', 1).then(() => {}, () => {})
   }
 
-  return { config, esperaLectura, enHorario, modoProyecto, asignar, responder, notaDeCita, explicarError, latido, activo: () => !!ia, cuotasDe, normLote }
+  return { config, esperaLectura, enHorario, modoProyecto, asignar, responder, notaDeCita, explicarError, latido, cuentaDeEjemplo, activo: () => !!ia, cuotasDe, normLote }
 }
 module.exports.cuotasDe = cuotasDe
 module.exports.normLote = normLote

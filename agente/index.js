@@ -30,6 +30,7 @@ let ADMIN = (process.env.ADMIN_PHONE || '').replace(/\D/g, '')
 // registro de vínculos teléfono -> chat de Telegram (canal interno de seguimiento)
 const TGREG = TG.activo() ? TG.crearRegistro(supabase, (...a) => log(...a)) : null
 // agente de ventas IA: el experimento contra el supervisor (ventas_ia.js, sql/91)
+const SEG = require('./seguimiento_ventas')
 const VIA = require('./ventas_ia')({ supabase, log: (...a) => log(...a) })
 // lee con IA los comprobantes de pago que sube la socia y los valida (sql/103)
 const LECTOR = require('./lector_comprobantes')({ supabase, log: (...a) => log(...a) })
@@ -1295,20 +1296,21 @@ async function enviar(phone, texto, meta = {}) {
 // mandar texto libre a quien no le escribió en las últimas 24 h (la socia nunca le
 // escribe): para que le llegue, va la plantilla aprobada por Meta. Queda en
 // scheduled_messages con el id de Meta, así el webhook marca si llegó, la leyó o falló.
-async function plantillaInterna(tel, nombre, params, { tipo = 'aviso_admin', registro = '' } = {}) {
+async function plantillaInterna(tel, nombre, params, { tipo = 'aviso_admin', registro = '', imagen = null, lead_id = null } = {}) {
   const to = String(tel || '').replace(/\D/g, '')
   if (!WAAPI || to.length < 11) return { ok: false, error: 'sin API de WhatsApp o sin celular' }
   if (process.env.SIMULACRO === '1') { log('[SIM] ' + to + ' | plantilla ' + nombre + ' | ' + params.join(' · ')); return { ok: true } }
   let wamid = null, error = null
   try {
-    const r = await WAAPI.enviarPlantilla(to, nombre, params, process.env.WA_PLANTILLA_IDIOMA || 'es')
+    const idioma = process.env.WA_PLANTILLA_IDIOMA || 'es'
+    const r = imagen ? await WAAPI.enviarPlantillaFoto(to, nombre, params, imagen, idioma) : await WAAPI.enviarPlantilla(to, nombre, params, idioma)
     wamid = r?.messages?.[0]?.id || null
   } catch (e) { error = String(e.message || e).slice(0, 300) }
   const ahora = new Date().toISOString()
   await supabase.from('scheduled_messages').insert({
     recipient_phone: to, body: registro || ('[plantilla ' + nombre + '] ' + params.join(' · ')), tipo,
     scheduled_for: ahora, status: error ? 'fallido' : 'enviado', sent_at: error ? null : ahora,
-    last_error: error, ...(wamid ? { wa_msg_id: wamid } : {}),
+    last_error: error, ...(wamid ? { wa_msg_id: wamid } : {}), ...(lead_id ? { lead_id } : {}),
   }).then(() => {}, () => {})
   return { ok: !error, error }
 }
@@ -3148,7 +3150,9 @@ async function turnoVentas(phone, esPruebaProgramada, nota) {
         // que termine la prueba que esté corriendo
         if (!esPrueba) for (let i = 0; TEST_ACTIVE && i < 120; i++) await espera(500)
         const { data: proy } = await supabase.from('projects').select('*').eq('id', lead.project_id).maybeSingle()
-        await enviarMediaLib(ses, jid, (parseFlowRaw(proy) || {}).media_lib || [], ids, lead, proy)
+        // sin el "Un gusto {nombre}" del bot viejo: el agente ya saludó y ese nombre es el apodo de WhatsApp
+        const lib = ((parseFlowRaw(proy) || {}).media_lib || []).map(it => ({ ...it, desc: SEG.sinSaludo(it.desc) }))
+        await enviarMediaLib(ses, jid, lib, ids, lead, proy)
       },
       avisar: async texto => { if (cfg?.aviso_phone) await enviar(cfg.aviso_phone, texto, { tipo: 'aviso_admin', prueba }) },
       // al asesor del proyecto (pases del agente, sql/94): solo por Telegram; false = no le llegó
@@ -3644,7 +3648,7 @@ async function manejarEntrante(ses, jid, jidPN, texto, pushName, media, waId, ji
       // ¿respuesta a un seguimiento automatico de campaña? (el chat esta en
       // manos de una persona, pero igual hay que cortar la secuencia y avisar)
       const { data: lc } = await supabase.from('leads').select('id, campaign_id, followup_step, replied_followup_at').eq('id', conv.lead_id).maybeSingle()
-      if (lc) await respondioSeguimiento(ses, phone, lc, corto)
+      if (lc) await respondioSeguimiento(ses, phone, lc, corto, 'persona')
     }
     log('MODO HUMANO: sin respuesta automatica a', phone)
     return
@@ -3686,6 +3690,8 @@ async function manejarEntrante(ses, jid, jidPN, texto, pushName, media, waId, ji
   // espera a que termine de escribir; el agente contesta todo junto.
   if (lead && estado === 'ia') {
     await supabase.from('lead_activities').insert({ lead_id: lead.id, note: ('WHATSAPP: ' + corto).toUpperCase().slice(0, 500) }).then(() => {}, () => {})
+    // "No, gracias" a un seguimiento: se le agradece y no se le escribe más. Otra respuesta corta la secuencia y sigue el agente.
+    if (await respondioSeguimiento(ses, phone, lead, corto, 'agente') === 'rechazo') return
     programarVentas(phone, !!TEST_ACTIVE)
     return
   }
@@ -4827,6 +4833,20 @@ async function campanaPorMensaje(projectId, texto) {
   } catch { return null }
 }
 
+// La cuenta puede iniciar 250 conversaciones al día y cobranza usa las mismas: el
+// seguimiento nunca toma más de 60.
+const TOPE_SEGUIMIENTO = 60
+const _segFallo = new Map(), _sinPlantilla = new Set()
+async function topeSeguimiento() {
+  const { count, error } = await supabase.from('leads').select('id', { count: 'exact', head: true }).gte('followup_at', new Date(Date.now() - 86400000).toISOString())
+  return !!error || (count || 0) >= TOPE_SEGUIMIENTO
+}
+function avisarSinPlantilla(c, paso) {
+  const k = c.id + ':' + paso
+  if (_sinPlantilla.has(k)) return
+  _sinPlantilla.add(k); log('CAMPAÑA', c.name, ': el mensaje', paso, 'no tiene plantilla y ya pasaron 24 h; no se envía')
+}
+
 async function seguirCampanas() {
   if (!(await flag('bot_activo')) || !(await flag('ia_activa'))) return
   const { data: camps, error } = await supabase.from('campaigns').select('*').eq('status', 'activa')
@@ -4838,28 +4858,37 @@ async function seguirCampanas() {
     if (!seq.length) continue
     if (hhmm < (c.attend_from || '08:00') || hhmm >= (c.attend_to || '20:00')) continue   // fuera de horario
     const { data: leads } = await supabase.from('leads')
-      .select('id, phone, full_name, status, created_at, followup_step, followup_at, replied_followup_at, project_id')
-      .eq('campaign_id', c.id).eq('status', 'nuevo').is('replied_followup_at', null).lt('followup_step', seq.length).limit(50)
+      .select('id, phone, full_name, status, created_at, followup_step, followup_at, replied_followup_at, project_id, optin_whatsapp')
+      .eq('campaign_id', c.id).eq('status', 'nuevo').is('replied_followup_at', null).lt('followup_step', seq.length).order('created_at', { ascending: false }).limit(200)
     if (!leads?.length) continue
     const { data: proy } = await supabase.from('projects').select('*').eq('id', c.project_id).maybeSingle()
     for (const l of leads) {
       try {
         const paso = seq[l.followup_step]
-        const desdeMs = new Date(l.followup_at || l.created_at).getTime()
-        const diasDesde = (Date.now() - new Date(l.created_at).getTime()) / 86400000
-        // el paso toca cuando el lead lleva >= 'dia' dias creado Y han pasado al
-        // menos 20 h desde el seguimiento anterior (nunca dos en el mismo dia)
-        if (diasDesde < Number(paso.dia)) continue
-        if (l.followup_step > 0 && Date.now() - desdeMs < 20 * 3600 * 1000) continue
-        // ¿lo esta atendiendo una persona? entonces el bot no se mete
-        const { data: conv } = await supabase.from('whatsapp_conversations').select('modo, wa_jid').ilike('phone', '%' + String(l.phone).slice(-9) + '%').limit(1)
-        if (conv?.[0]?.modo === 'humano') continue
+        if (Date.now() - (_segFallo.get(l.id) || 0) < 6 * 3600 * 1000) continue   // Meta lo rechazó: no insistir cada 10 min
+        if (SEG.tocaPaso({ lead: l, paso }).por) continue          // barato primero: sin mirar el chat
+        const { data: conv } = await supabase.from('whatsapp_conversations').select('id, modo, wa_jid').ilike('phone', '%' + String(l.phone).slice(-9) + '%').order('last_message_at', { ascending: false }).limit(1)
+        const { data: ult } = conv?.[0] ? await supabase.from('whatsapp_messages').select('created_at').eq('conversation_id', conv[0].id).eq('direction', 'in').order('created_at', { ascending: false }).limit(1) : { data: [] }
+        // ¿lo atiende una persona, es domingo, conversó hace poco? (reglas en seguimiento_ventas.js)
+        const t = SEG.tocaPaso({ lead: l, paso, ultimoEntrante: ult?.[0]?.created_at, modo: conv?.[0]?.modo })
+        if (!t.toca) continue
+        if (await topeSeguimiento()) { log('CAMPAÑA: tope de seguimientos del día'); return }
         const ses = [...SESSIONS.values()].find(x => x.sock && x.row?.project_id === c.project_id) || sesCorporativa()
         if (!ses?.sock) continue
-        const texto = rellenar(String(paso.texto).replace(/\{proyecto\}/gi, proy?.name || ''), l, proy)
         const jid = conv?.[0]?.wa_jid || jidDe(l.phone)
-        const ok = await enviar(jid, texto, { tipo: 'lead_flujo', lead_id: l.id, ses })
-        if (!ok) continue
+        let texto = rellenar(String(paso.texto).replace(/\{proyecto\}/gi, proy?.name || ''), l, proy), ok
+        if (MODO_API && !t.ventana) {
+          // pasadas 24 h Meta solo deja pasar una plantilla aprobada; sin ella, no se intenta
+          const p = SEG.plantilla(paso.plantilla)
+          if (!p) { avisarSinPlantilla(c, l.followup_step + 1); continue }
+          const params = p.variables.length ? await VIA.cuentaDeEjemplo(c.project_id) : []
+          if (!params) { log('CAMPAÑA', c.name, ': no hay lote para la cuenta del seguimiento'); continue }
+          const foto = p.media ? ((parseFlowRaw(proy) || {}).media_lib || []).find(m => String(m.id) === p.media)?.url : null
+          if (p.media && !foto) { log('CAMPAÑA', c.name, ': falta la foto de', p.nombre); continue }
+          texto = SEG.comoTexto(p, params)
+          ok = (await plantillaInterna(l.phone, p.nombre, params, { tipo: 'lead_flujo', registro: texto, imagen: foto, lead_id: l.id })).ok
+        } else ok = await enviar(jid, texto, { tipo: 'lead_flujo', lead_id: l.id, ses })
+        if (!ok) { _segFallo.set(l.id, Date.now()); continue }
         await supabase.from('leads').update({ followup_step: l.followup_step + 1, followup_at: new Date().toISOString() }).eq('id', l.id)
         await supabase.from('lead_activities').insert({ lead_id: l.id, note: ('SEGUIMIENTO AUTOMÁTICO ' + (l.followup_step + 1) + ' (' + c.name + ', día ' + paso.dia + '): ' + texto).slice(0, 500) }).then(() => {}, () => {})
         log('CAMPAÑA', c.name, '→ seguimiento', l.followup_step + 1, 'a', l.phone)
@@ -4993,9 +5022,23 @@ setInterval(() => { FACT.diferidos().catch(e => log('facturador (diferidos):', S
 
 // El lead contesto DESPUES de un seguimiento automatico: se corta la secuencia,
 // se marca la respuesta, se avisa al asesor y sube al tablero como urgente.
-async function respondioSeguimiento(ses, phone, lead, corto) {
+// atiende: 'agente' (el agente de ventas sigue el chat: no se llama al asesor), 'persona'
+// (chat tomado por alguien del equipo: aquí no se escribe nada) o vacío (bot terminado).
+async function respondioSeguimiento(ses, phone, lead, corto, atiende = '') {
   try {
     if (!lead || !lead.campaign_id || !(lead.followup_step > 0) || lead.replied_followup_at) return false
+    const ahora = new Date().toISOString()
+    if (SEG.esRechazo(corto)) {
+      await supabase.from('leads').update({ replied_followup_at: ahora, status: 'perdido', temperature: 'frio', lost_reason: 'NO LE INTERESA (RESPONDIÓ AL SEGUIMIENTO)', optin_whatsapp: false }).eq('id', lead.id)
+      if (atiende !== 'persona') await enviar(jidDe(phone), 'Gracias por avisarnos. No le volveremos a escribir. Si más adelante necesita algo, por aquí lo atendemos.', { tipo: 'lead_flujo', lead_id: lead.id, ses })
+      log('CAMPAÑA: lead', phone, 'pidió no seguir')
+      return 'rechazo'
+    }
+    if (atiende === 'agente') {
+      await supabase.from('leads').update({ replied_followup_at: ahora, status: 'contactado', temperature: 'tibio' }).eq('id', lead.id)
+      log('CAMPAÑA: lead', phone, 'respondió al seguimiento; sigue el agente')
+      return true
+    }
     await supabase.from('leads').update({ replied_followup_at: new Date().toISOString(), status: 'negociacion', temperature: 'caliente' }).eq('id', lead.id)
     const { data: l2 } = await supabase.from('leads').select('full_name, project:projects(name, lead_notify_phone)').eq('id', lead.id).maybeSingle()
     const msj = '🔁 *RESPONDIÓ AL SEGUIMIENTO*\nProyecto: ' + (l2?.project?.name || '-') + '\nNombre: ' + (l2?.full_name || '-') + '\nTel: ' + phone + '\nDijo: "' + String(corto || '').slice(0, 120) + '"\n\n→ Está en el KANBAN, escríbele ahora.'

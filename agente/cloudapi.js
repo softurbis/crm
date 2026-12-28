@@ -73,6 +73,21 @@ async function enviarPlantilla(to, nombre, params = [], idioma = 'es', desde = n
   })
 }
 
+// 28 dic 2026: plantilla con una FOTO de encabezado (seguimiento a leads). imagen = enlace público.
+async function enviarPlantillaFoto(to, nombre, params = [], imagen, idioma = 'es', desde = null) {
+  return api(`${idDe(desde)}/messages`, {
+    messaging_product: 'whatsapp', to: String(to).replace(/\D/g, ''),
+    type: 'template',
+    template: {
+      name: nombre, language: { code: idioma },
+      components: [
+        { type: 'header', parameters: [{ type: 'image', image: { link: imagen } }] },
+        ...(params.length ? [{ type: 'body', parameters: params.map(t => ({ type: 'text', text: String(t) })) }] : []),
+      ],
+    },
+  })
+}
+
 // 29 oct 2026: plantilla con un DOCUMENTO de encabezado (la boleta/factura al
 // cliente). Sale aunque el cliente no haya escrito en 24 h. mediaId = subirMedia().
 async function enviarPlantillaDoc(to, nombre, params = [], mediaId, filename = 'COMPROBANTE.pdf', idioma = 'es', desde = null) {
@@ -265,7 +280,7 @@ async function bajarMedia(mediaId) {
 }
 
 module.exports = {
-  enviarPlantilla, enviarPlantillaDoc, subirEjemploPlantilla, consumo, enviarTexto, enviarMedia, subirMedia, enviarMediaId, marcarLeido, servidorWebhook, bajarMedia, firmaValida, esNumeroPropio,
+  enviarPlantilla, enviarPlantillaFoto, enviarPlantillaDoc, subirEjemploPlantilla, consumo, enviarTexto, enviarMedia, subirMedia, enviarMediaId, marcarLeido, servidorWebhook, bajarMedia, firmaValida, esNumeroPropio,
   infoNumero, suscribirApp, appsSuscritas, listarPlantillas, crearPlantilla,
   infoCuenta, numerosDe, buscarWaba, sincronizarApp,
 }

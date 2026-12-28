@@ -33,6 +33,14 @@ const SECUENCIA_BASE = [
   { dia: 8, texto: 'Te dejo este número por si más adelante te animas, {nombre}. Si quieres, dime en qué mes te escribo. ¡Gracias por tu tiempo! 🌳' },
 ]
 
+// Plantillas de seguimiento aprobadas por Meta (agente/seguimiento_ventas.js): pasadas 24 h
+// sin que la persona escriba, WhatsApp no deja mandar el texto libre, solo una de estas.
+const PLANTILLAS = [
+  ['urbis_praderas_seguimiento_1', 'Praderas 1 · foto y ubicación'],
+  ['urbis_praderas_seguimiento_2', 'Praderas 2 · la cuenta de un lote'],
+  ['urbis_praderas_seguimiento_3', 'Praderas 3 · cómo llegar y visita'],
+]
+
 const ESTADOS = {
   borrador: { t: 'BORRADOR', cls: 'muted' },
   activa:   { t: 'ACTIVA',   cls: 'ok' },
@@ -106,7 +114,7 @@ export default function Campanas() {
     if (!waText.toLowerCase().includes(kw.toLowerCase())) {
       setMsg({ ok: false, t: 'EL TEXTO DEL ANUNCIO TIENE QUE CONTENER LA FRASE CLAVE "' + kw + '" — es lo que el bot reconoce.' }); return
     }
-    const seq = (c.sequence || []).filter(s => String(s.texto || '').trim()).map(s => ({ dia: Math.max(1, Number(s.dia) || 1), texto: String(s.texto).trim() }))
+    const seq = (c.sequence || []).filter(s => String(s.texto || '').trim()).map(s => ({ dia: Math.max(1, Number(s.dia) || 1), texto: String(s.texto).trim(), ...(s.plantilla ? { plantilla: s.plantilla } : {}) }))
       .sort((a, b) => a.dia - b.dia)
     setBusy(true)
     const fila = {
@@ -196,7 +204,11 @@ export default function Campanas() {
           {edit.sequence.map((s, i) => (
             <div key={i} style={{ display: 'grid', gridTemplateColumns: '90px 1fr auto', gap: 8, alignItems: 'start', marginBottom: 6 }}>
               <label>Día<input data-ayuda="A cuántos días de que entró el lead se manda este mensaje, si sigue en “nuevo” sin respuesta. Al guardar, los mensajes se ordenan solos por día." type="number" min="1" max="60" value={s.dia} onChange={e => setSeq(i, 'dia', e.target.value)} /></label>
-              <label>Mensaje<textarea data-ayuda="Texto que el bot manda ese día: una sola pregunta, sin presión. {nombre} y {proyecto} se reemplazan solos. Si lo dejas vacío, ese mensaje no se guarda." className="u-tt-n" rows="2" value={s.texto} onChange={e => setSeq(i, 'texto', e.target.value)} /></label>
+              <label>Mensaje<textarea data-ayuda="Texto que el bot manda ese día: una sola pregunta, sin presión. {nombre} y {proyecto} se reemplazan solos. Si lo dejas vacío, ese mensaje no se guarda." className="u-tt-n" rows="2" value={s.texto} onChange={e => setSeq(i, 'texto', e.target.value)} />
+                <select data-ayuda="Pasadas 24 horas sin que la persona escriba, WhatsApp solo deja mandar una plantilla aprobada por Meta. Si no eliges ninguna, ese mensaje no sale después de las 24 horas." value={s.plantilla || ''} onChange={e => setSeq(i, 'plantilla', e.target.value)}>
+                  <option value="">Sin plantilla (después de 24 h no se envía)</option>
+                  {PLANTILLAS.map(([v, t]) => <option key={v} value={v}>Después de 24 h: {t}</option>)}
+                </select></label>
               <button type="button" className="link-btn" title="Quitar" style={{ marginTop: 22 }} onClick={() => setEdit(x => ({ ...x, sequence: x.sequence.filter((_, j) => j !== i) }))}>✕</button>
             </div>
           ))}
