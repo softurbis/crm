@@ -5,7 +5,7 @@ import { upload } from '../lib/archivos'
 import { pedir } from '../lib/dialogos'
 import { useEsCelular } from '../lib/useEsCelular'
 import { useAuth } from '../context/AuthContext'
-import { filtrarGastos, FILTRO_VACIO, MOTIVOS } from '../lib/buscarGastos'
+import { filtrarGastos, nombreTipo, FILTRO_VACIO, MOTIVOS } from '../lib/buscarGastos'
 import { descargarExcelGastos, pagadoEl } from '../lib/excelGastos'
 import VisorDoc from '../components/VisorDoc'
 import RegistrarPago from '../components/RegistrarPago'
@@ -178,6 +178,7 @@ export default function GastosFacturacion() {
     const filtro = [
       proy !== 'todos' && proyDe[proy]?.name,
       fest !== 'todos' && sinIcono(ESTADOS.find(e => e[0] === fest)?.[1]),
+      f.tipos.map(k => sinIcono(nombreTipo(k))).join(' + '),
       f.q.trim() && 'búsqueda "' + f.q.trim() + '"',
       f.motivo && sinIcono(MOTIVOS.find(m => m.k === f.motivo)?.t || 'otros'),
       (f.desde || f.hasta) && 'del ' + (f.desde ? fechaPe(f.desde) : 'inicio') + ' al ' + (f.hasta ? fechaPe(f.hasta) : 'hoy'),

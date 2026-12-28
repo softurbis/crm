@@ -27,6 +27,31 @@ export const MOTIVOS = [
 ]
 const OTROS = { k: 'otros', t: '📦 Otros' }
 
+// LOS TIPOS de gasto como botones (28 dic 2026, pedido del dueño): se marcan uno o varios.
+// Un tipo que no esté en esta lista (dato antiguo) igual sale, con su nombre tal cual.
+const TIPOS_BOTON = [
+  ['PAGO DE COMISION', '🤝 Comisiones'],
+  ['COMERCIALIZACION', '🛍️ Comercialización'],
+  ['GASTOS DE DESARROLLO', '🚜 Desarrollo'],
+  ['GASTOS ADMINISTRATIVOS', '🏢 Administrativos'],
+  ['ADELANTO DE DINERO', '💵 Adelantos'],
+  ['OTROS', '📦 Otros'],
+]
+const tipoDe = g => g.type || 'OTROS'
+export const nombreTipo = k => TIPOS_BOTON.find(([t]) => t === k)?.[1] || k
+
+// cuántos gastos y cuánta plata hay de cada tipo (los marcados salen aunque queden en cero)
+export function tiposDe(lista, marcados = []) {
+  const n = {}
+  for (const g of lista) { const x = (n[tipoDe(g)] ||= { n: 0, total: 0 }); x.n++; x.total += Number(g.amount || 0) }
+  const conocidos = TIPOS_BOTON.map(([k]) => k)
+  return [...conocidos, ...Object.keys(n).filter(k => !conocidos.includes(k))]
+    .filter(k => n[k] || marcados.includes(k))
+    .map(k => ({ k, t: nombreTipo(k), n: n[k]?.n || 0, total: n[k]?.total || 0 }))
+}
+
+export const deTipos = (lista, tipos) => tipos.length ? lista.filter(g => tipos.includes(tipoDe(g))) : lista
+
 // lo que se busca de cada gasto, armado una sola vez por gasto
 const cache = new WeakMap()
 function indice(g) {
@@ -78,12 +103,12 @@ function coincide(x, w) {
   return x.texto.includes(w)
 }
 
-export const FILTRO_VACIO = { q: '', motivo: '', desde: '', hasta: '' }
-export const hayFiltro = f => !!(f.q.trim() || f.motivo || f.desde || f.hasta)
+export const FILTRO_VACIO = { q: '', tipos: [], motivo: '', desde: '', hasta: '' }
+export const hayFiltro = f => !!(f.q.trim() || f.tipos.length || f.motivo || f.desde || f.hasta)
 
 export function filtrarGastos(lista, f) {
   const ws = palabras(f.q)
-  return lista.filter(g => {
+  return deTipos(lista, f.tipos).filter(g => {
     const fe = fechaGasto(g)
     if (f.desde && (!fe || fe < f.desde)) return false
     if (f.hasta && (!fe || fe > f.hasta)) return false

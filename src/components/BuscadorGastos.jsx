@@ -1,15 +1,19 @@
 import { useMemo } from 'react'
-import { motivosDe, rangoDe, hayFiltro, FILTRO_VACIO } from '../lib/buscarGastos'
+import { motivosDe, tiposDe, deTipos, filtrarGastos, rangoDe, hayFiltro, FILTRO_VACIO } from '../lib/buscarGastos'
+import { soles } from '../lib/plano'
 
 // EL PANEL DE BÚSQUEDA DE GASTOS (13 oct 2026): el mismo en Gastos y en la pantalla de
-// facturación. `base` = los gastos sobre los que se busca (para contar los motivos);
-// `f` / `setF` = { q, motivo, desde, hasta } (lib/buscarGastos).
+// facturación. `base` = los gastos sobre los que se busca (para contar tipos y motivos);
+// `f` / `setF` = { q, tipos, motivo, desde, hasta } (lib/buscarGastos).
 const ATAJOS_FECHA = [['mes', 'Este mes'], ['mes_ant', 'Mes pasado'], ['anio', 'Este año'], ['', 'Todas las fechas']]
 
 export default function BuscadorGastos({ base, f, setF }) {
-  const motivos = useMemo(() => motivosDe(base), [base])
+  // el monto de cada tipo sigue a la búsqueda y las fechas (con “Este mes”: lo del mes por tipo)
+  const tipos = useMemo(() => tiposDe(filtrarGastos(base, { ...f, tipos: [] }), f.tipos), [base, f])
+  const motivos = useMemo(() => motivosDe(deTipos(base, f.tipos)), [base, f.tipos])
   const atajo = ATAJOS_FECHA.find(([k]) => { const r = rangoDe(k); return r.desde === f.desde && r.hasta === f.hasta })?.[0]
   const poner = cambios => setF(x => ({ ...x, ...cambios }))
+  const marcar = k => setF(x => ({ ...x, motivo: '', tipos: x.tipos.includes(k) ? x.tipos.filter(t => t !== k) : [...x.tipos, k] }))
   return (
     <div className="glass bg-panel">
       <div className="bg-fila">
@@ -18,6 +22,16 @@ export default function BuscadorGastos({ base, f, setF }) {
           placeholder="Buscar: motivo, quién recibe, SOL, lote (G4), monto… (varias palabras)" />
         {hayFiltro(f) && <button type="button" className="fx-clear" onClick={() => setF(FILTRO_VACIO)} title="Quitar la búsqueda y los filtros">✕ Limpiar</button>}
       </div>
+      {(tipos.length > 1 || f.tipos.length > 0) && (
+        <div className="bg-chips" data-ayuda="Filtra por tipo de gasto. Puedes marcar varios a la vez; otro clic lo quita. El monto de cada botón respeta la búsqueda y las fechas.">
+          <span className="muted small bg-lbl">Tipo</span>
+          <button type="button" className={'chip' + (f.tipos.length ? '' : ' on')} aria-pressed={!f.tipos.length} onClick={() => poner({ tipos: [] })}>Todos</button>
+          {tipos.map(t => (
+            <button type="button" key={t.k} className={'chip' + (f.tipos.includes(t.k) ? ' on' : '')} aria-pressed={f.tipos.includes(t.k)}
+              onClick={() => marcar(t.k)}>{t.t} <span className="bg-n">{t.n}</span> · {soles(t.total)}</button>
+          ))}
+        </div>
+      )}
       {motivos.length > 1 && (
         <div className="bg-chips">
           <span className="muted small bg-lbl">Motivo</span>

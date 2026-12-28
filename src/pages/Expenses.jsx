@@ -7,7 +7,7 @@ import { avisar, confirmar as preguntar, pedir } from '../lib/dialogos'
 import { fechaLetras } from '../lib/letras'
 import { DEFAULT_GASTO_TEMPLATE, estadoGasto, numeroGasto, constanciaGasto, HojaConstancia, firmasEnPapelFaltan, hojaListaParaSubir } from '../components/ConstanciaGasto'
 import { SubirHojaFirmada, CambiarFirma } from '../components/FirmaPapelGasto'
-import { filtrarGastos, FILTRO_VACIO } from '../lib/buscarGastos'
+import { filtrarGastos, nombreTipo, FILTRO_VACIO } from '../lib/buscarGastos'
 import BuscadorGastos from '../components/BuscadorGastos'
 import FichaGasto from '../components/FichaGasto'
 import Paginador, { usePaginacion } from '../components/Paginador'
@@ -118,7 +118,6 @@ export default function Expenses() {
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
   const [fb, setFb] = useState(FILTRO_VACIO)           // la búsqueda: palabras, motivo y fechas (components/BuscadorGastos)
-  const [ftipo, setFtipo] = useState('todos')
   const [fest, setFest] = useState('todos')
   const [f, setF] = useState({})
   const [paso, setPaso] = useState(1)                   // la solicitud se llena por pasos (1 a 4)
@@ -222,12 +221,11 @@ export default function Expenses() {
     supabase.rpc('verificar_gasto', { eid: prt.id }).then(({ data }) => setVerif(data || null), () => {})
   }, [prt])
 
-  // primero el tipo y el estado; después la búsqueda (palabras, motivo, fechas: lib/buscarGastos).
-  // Los motivos del panel se cuentan sobre lo que dejan el tipo y el estado.
+  // primero el estado; después la búsqueda (palabras, tipos, motivo, fechas: lib/buscarGastos).
+  // Los tipos y motivos del panel se cuentan sobre lo que deja el estado.
   const porEstado = useMemo(() => {
     return list.filter(g => {
       if (fGrupo && g.voucher_grupo !== fGrupo) return false
-      if (ftipo !== 'todos' && g.type !== ftipo) return false
       if (fest === 'solicitado' && g.status !== 'solicitado') return false
       if (fest === 'confirmado' && g.status !== 'confirmado') return false
       if (fest === 'por_aprobar' && estadoGasto(g) !== 'solicitado') return false
@@ -241,7 +239,7 @@ export default function Expenses() {
       if (fest === 'falta_reponer' && !faltaReponer(g)) return false
       return true
     })
-  }, [list, ftipo, fest, fGrupo, facturas])   // eslint-disable-line
+  }, [list, fest, fGrupo, facturas])   // eslint-disable-line
   const filtrada = useMemo(() => filtrarGastos(porEstado, fb), [porEstado, fb])
   const pag = usePaginacion(filtrada, 100)
   const [dibujar, setDibujar] = useState(false)     // el recuadro de la firma, plegado: tapaba media pantalla
@@ -1207,7 +1205,7 @@ export default function Expenses() {
         {esJefe && filtrada.length > 0 && <button className="btn-ghost" onClick={async () => {
           try {
             const { descargarExcelGastos } = await import('../lib/excelGastos')
-            const r = await descargarExcelGastos(filtrada, { proyDe: proyecto ? { [proyecto.id]: proyecto } : {}, usuario: profile?.full_name || '', filtro: [proyecto?.name, fb.q?.trim() && 'búsqueda "' + fb.q.trim() + '"'].filter(Boolean).join(' · ') })
+            const r = await descargarExcelGastos(filtrada, { proyDe: proyecto ? { [proyecto.id]: proyecto } : {}, usuario: profile?.full_name || '', filtro: [proyecto?.name, fb.tipos.map(nombreTipo).join(' + '), fb.q?.trim() && 'búsqueda "' + fb.q.trim() + '"'].filter(Boolean).join(' · ') })
             setMsg({ ok: true, t: 'EXCEL DESCARGADO: ' + r.gastos + ' gasto(s)' })
           } catch (e) { setMsg({ ok: false, t: 'No se pudo armar el Excel: ' + (e.message || e) }) }
         }}>📥 Excel</button>}
@@ -1238,11 +1236,6 @@ export default function Expenses() {
       )}
 
       <div className="toolbar">
-        <select value={ftipo} onChange={e => setFtipo(e.target.value)}
-          data-ayuda="Filtra la lista por tipo de gasto: comisión, desarrollo, administrativos, adelanto de dinero u otros. Con “todos los tipos” no filtra.">
-          <option value="todos">TODOS LOS TIPOS</option>
-          {TIPOS.map(t => <option key={t}>{t}</option>)}
-        </select>
         <select value={fest} onChange={e => setFest(e.target.value)}
           data-ayuda="Filtra por en qué va cada gasto: por firmar, por aprobar, sin pagar, hoja en papel por subir, rechazados, confirmados sin RH, marcados “no aplica” o por reponer.">
           <option value="todos">TODOS LOS ESTADOS</option>

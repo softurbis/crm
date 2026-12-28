@@ -1038,6 +1038,8 @@ select { cursor: pointer; }
 .bg-chips .chip { padding: .3rem .7rem; font-size: .78rem; text-transform: none; }
 .bg-lbl { min-width: 52px; text-transform: uppercase; letter-spacing: .04em; font-size: .68rem; }
 .bg-n { opacity: .7; font-weight: 700; margin-left: .2rem; }
+/* marcado sigue viéndose marcado con el mouse encima (o tras tocarlo en el celular) */
+.bg-chips .chip.on:hover { background: linear-gradient(135deg, var(--accent-strong), var(--accent)); color: #0d150f; }
 .bg-fecha { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; flex-direction: row; margin: 0; }
 .bg-fecha input { padding: .25rem .4rem; font-size: .8rem; }
 @media (max-width: 720px) { .bg-lbl { min-width: 100%; } }
