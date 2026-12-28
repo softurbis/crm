@@ -374,8 +374,7 @@ async function avisarTelefono(phone, texto) {
     if (!TG.activo() || p9.length < 9) return false
     const { data: tl } = await supabase.from('telegram_links').select('chat_id').ilike('phone', '%' + p9).limit(1)
     if (!(tl && tl[0] && tl[0].chat_id)) return false
-    await TG.tgEnviar(tl[0].chat_id, texto)
-    return true
+    return !!(await TG.tgEnviar(tl[0].chat_id, texto))
   } catch (e) { log('aviso por telegram:', String(e.message || e)); return false }
 }
 
@@ -1727,6 +1726,9 @@ cadaTanto(latido, 60000, 'latido')
 cadaTanto(proyectarAvisos, 30 * 60000, 'proyeccion')        // Avisos por cliente (sql/159)
 cadaTanto(proyeccionPedida, 20000, 'proyeccion pedida')
 cadaTanto(reencolarBoletasFallidas, 10 * 60000, 'boletas fallidas')      // 29 oct: se reenvían al aprobarse la plantilla
+// 28 dic 2026: renueva el token de Meta y avisa por Telegram si los envíos se cortan
+const VIGIA = require('./vigia_meta').crear({ supabase, log, avisarTelefono })
+if (WA_LISTO) { cadaTanto(VIGIA.revisar, 5 * 60000, 'vigía Meta'); setTimeout(() => VIGIA.revisar().catch(e => log('vigía Meta:', String(e.message || e))), 20000) }
 setTimeout(() => proyectarAvisos('al arrancar').catch(() => {}), 15000)
 latido()
 config().then(c => log('AGENTE DE COBRANZA corriendo · webhook :' + PUERTO

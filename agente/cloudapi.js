@@ -24,7 +24,8 @@ const crypto = require('crypto')
 
 const VER = process.env.WA_API_VERSION || 'v23.0'
 const PHONE_ID = process.env.WA_PHONE_NUMBER_ID
-const TOKEN = process.env.WA_TOKEN
+// 28 dic 2026: se pide en cada llamada (vence a los 60 días y se renueva solo): token_meta.js
+const { token } = require('./token_meta')
 const VERIFY = process.env.WA_VERIFY_TOKEN || 'urbis-verifica'
 const APP_SECRET = String(process.env.WA_APP_SECRET || '').trim()
 const WABA_ID_ENV = process.env.WA_WABA_ID
@@ -45,7 +46,7 @@ const BASE = `https://graph.facebook.com/${VER}`
 async function api(ruta, body, metodo = 'POST') {
   const r = await fetch(`${BASE}/${ruta}`, {
     method: metodo,
-    headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   })
   const j = await r.json().catch(() => ({}))
@@ -93,7 +94,7 @@ async function enviarPlantillaDoc(to, nombre, params = [], mediaId, filename = '
 async function subirEjemploPlantilla(buffer, mime = 'application/pdf', nombre = 'ejemplo.pdf') {
   const app = await api('app', null, 'GET')
   const s = await api(`${app.id}/uploads?file_name=${encodeURIComponent(nombre)}&file_length=${buffer.length}&file_type=${encodeURIComponent(mime)}`, {})
-  const r = await fetch(`${BASE}/${s.id}`, { method: 'POST', headers: { Authorization: 'OAuth ' + TOKEN, file_offset: '0' }, body: buffer })
+  const r = await fetch(`${BASE}/${s.id}`, { method: 'POST', headers: { Authorization: 'OAuth ' + token(), file_offset: '0' }, body: buffer })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.h) throw new Error(`CloudAPI subida de ejemplo ${r.status}: ${JSON.stringify(j.error || j).slice(0, 300)}`)
   return j.h
@@ -135,7 +136,7 @@ async function subirMedia(buffer, mime, nombre = 'archivo', desde = null) {
   fd.append('messaging_product', 'whatsapp')
   fd.append('type', mime || 'application/octet-stream')
   fd.append('file', new Blob([buffer], { type: mime || 'application/octet-stream' }), nombre)
-  const r = await fetch(`${BASE}/${idDe(desde)}/media`, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN }, body: fd })
+  const r = await fetch(`${BASE}/${idDe(desde)}/media`, { method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: fd })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.id) throw new Error(`CloudAPI media ${r.status}: ${JSON.stringify(j.error || j).slice(0, 300)}`)
   return j.id
@@ -187,7 +188,7 @@ async function buscarWaba() {
     intentos.push('el numero no informa su cuenta')
   } catch (e) { intentos.push('por el numero: ' + e.message.slice(0, 90)) }
   try {                                   // 2) que activos alcanza este token
-    const d = await api(`debug_token?input_token=${TOKEN}`, null, 'GET')
+    const d = await api(`debug_token?input_token=${token()}`, null, 'GET')
     const g = d.data?.granular_scopes || []
     const ids = [...new Set(g.filter(s => String(s.scope).startsWith('whatsapp_business')).flatMap(s => s.target_ids || []))]
     if (ids.length === 1) return { id: ids[0], via: 'los permisos del token', intentos }
@@ -258,7 +259,7 @@ function servidorWebhook({ puerto = 8090, alRecibir = () => {}, alEstado = () =>
 // media entrante: Meta da un media_id -> URL temporal -> binario (para subir a Storage)
 async function bajarMedia(mediaId) {
   const meta = await api(mediaId, null, 'GET')
-  const r = await fetch(meta.url, { headers: { Authorization: 'Bearer ' + TOKEN } })
+  const r = await fetch(meta.url, { headers: { Authorization: 'Bearer ' + token() } })
   if (!r.ok) throw new Error('bajar media: HTTP ' + r.status)
   return { buffer: Buffer.from(await r.arrayBuffer()), mime: meta.mime_type || 'application/octet-stream' }
 }
@@ -272,7 +273,7 @@ module.exports = {
 // --- PRUEBA EN SECO ----------------------------------------------------------
 if (require.main === module && process.argv.includes('--test')) {
   const to = process.argv[process.argv.indexOf('--to') + 1]
-  if (!PHONE_ID || !TOKEN) { console.error('Faltan WA_PHONE_NUMBER_ID / WA_TOKEN en .env'); process.exit(1) }
+  if (!PHONE_ID || !token()) { console.error('Faltan WA_PHONE_NUMBER_ID / WA_TOKEN en .env'); process.exit(1) }
   if (!to || to.replace(/\D/g, '').length < 11) { console.error('Uso: node cloudapi.js --test --to 51XXXXXXXXX'); process.exit(1) }
   enviarPlantilla(to, 'hello_world', [], 'en_US')
     .then(r => console.log('ENVIADO OK. id:', r.messages?.[0]?.id, '\nSi el mensaje llega a ese WhatsApp, la Cloud API quedo operativa.'))
