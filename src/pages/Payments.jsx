@@ -77,6 +77,11 @@ export default function Payments() {
   async function traerPagos(alPintar) {
     const paso = 1000
     let desde = 0, todo = []
+    // pagos_proyecto no trae `associated_to`: sin esto la venta conjunta (E-9+E-19+E-20
+    // en una sola cuota) salía en la lista y en la boleta solo con su primer lote
+    const conjuntas = supabase.from('lots').select('mz, lt, associated_to').eq('project_id', pidOp)
+      .like('associated_to', 'VENTA CONJUNTA%')
+      .then(({ data }) => new Map((data || []).map(l => [l.mz + '-' + l.lt, l.associated_to])))
     // 1) camino rapido: una sola consulta en Postgres con los joins ya hechos
     //    (sql/71). Si la funcion no existe todavia, cae al camino de siempre.
     let rapido = true
@@ -84,7 +89,11 @@ export default function Payments() {
       const { data, error } = await supabase.rpc('pagos_proyecto', { pid: pidOp, lim: paso, offs: desde })
       if (error) { rapido = false; break }
       const filas = Array.isArray(data) ? data : []
-      todo = todo.concat(filas)
+      const porLote = await conjuntas
+      todo = todo.concat(filas.map(p => {
+        const conj = p.lot && porLote.get(p.lot.mz + '-' + p.lot.lt)
+        return conj ? { ...p, lot: { ...p.lot, associated_to: conj } } : p
+      }))
       if (alPintar) alPintar(todo)
       if (filas.length < paso) return todo
       desde += paso
