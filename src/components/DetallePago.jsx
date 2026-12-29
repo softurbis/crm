@@ -8,6 +8,7 @@ import { useProject } from '../context/ProjectContext'
 import VisorDoc from './VisorDoc'
 import BotonImprimirVoucher from './BotonImprimirVoucher'
 import { opcionesBanco } from '../lib/bancos'
+import { textoLotes } from '../lib/lotes'
 import { reciboWspInfo, enviarReciboWsp, celularBonito, enlaceWsp } from '../lib/comprobantes'
 import { ListaValidacion, conAviso, nombreTipo } from './LecturaBoleta'
 import {
@@ -252,7 +253,7 @@ export default function DetallePago({ pago, pagos = [], accounts: cuentasPadre, 
       <div className="glass modal docs-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>
-            {view.lot ? `MZ ${view.lot.mz} LT ${view.lot.lt}` : ''} | {titulo} | <span className="accent">{soles(total)}</span>
+            {view.lot ? (estadoDe(view) === 'EXPROPIADO' ? `MZ ${view.lot.mz} LT ${view.lot.lt}` : textoLotes(view.lot)) : ''} | {titulo} | <span className="accent">{soles(total)}</span>
           </h2>
           <button className="btn-ghost" onClick={onClose}>&#10005;</button>
         </div>

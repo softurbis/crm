@@ -9,7 +9,7 @@ import { useLecturasBoleta, ChipLectura } from '../components/LecturaBoleta'
 import DetallePago, { EstadoChip, DialogoEnviarRecibo } from '../components/DetallePago'
 import BuscarLote from '../components/BuscarLote'
 import LoteLink from '../components/LoteLink'
-import { fechaPe } from '../lib/lotes'
+import { fechaPe, lotesConjuntos } from '../lib/lotes'
 import { useComprobantes, comprobanteDeGrupo, estaVivo } from '../lib/comprobantes'
 import PagosTabs from '../components/PagosTabs'
 import DocsDeposito from '../components/DocsDeposito'
@@ -243,6 +243,7 @@ export default function Payments() {
       if (!terms.length) return true
       const heno = [
         p.lot ? `${p.lot.mz}${p.lot.lt} ${p.lot.mz}-${p.lot.lt} mz ${p.lot.mz} lt ${p.lot.lt}` : '',
+        (lotesConjuntos(p.lot) || []).map(x => x + ' ' + x.replace('-', '')).join(' '),   // buscar E-19 encuentra la venta conjunta
         p.client?.full_name || '', p.operation_number || '',
         p.income_type || '', p.installment ? 'cuota ' + p.installment.installment_number : '',
       ].join(' ').toLowerCase()
@@ -406,7 +407,7 @@ export default function Payments() {
                 <Fragment key={g.key}>
                   <tr key={g.key} className={'row-' + estadoDe(r).toLowerCase()}>
                     <td>{fechaPe(r.date)}</td>
-                    <td>{g.items.every(p => p.lot && p.lot.mz === r.lot?.mz && p.lot.lt === r.lot?.lt) ? <LoteLink lot={r.lot} /> : g.lotes}</td>
+                    <td>{g.items.every(p => p.lot && p.lot.mz === r.lot?.mz && p.lot.lt === r.lot?.lt) ? <LoteLink lot={r.lot}>{estadoDe(r) !== 'EXPROPIADO' && lotesConjuntos(r.lot)?.join(' + ')}</LoteLink> : g.lotes}</td>
                     <td><button className="link-btn" title={expandible ? 'Ver cómo se distribuyó el pago' : 'Ver documentos'} onClick={() => expandible ? alternarGrupo(g.key) : abrirPago(r)}>
                       {expandible && (abierto ? '▾ ' : '▸ ')}{g.concepto}
                     </button>

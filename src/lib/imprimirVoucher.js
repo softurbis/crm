@@ -12,7 +12,7 @@ import { jsPDF } from 'jspdf'
 import { supabase } from './supabase'
 import { fotoDentroDelWord } from './archivos'
 import { soles, textoReparto } from './pagos'
-import { fechaPe } from './lotes'
+import { fechaPe, lotesConjuntos, textoLotes } from './lotes'
 
 const MAX_PAGINAS = 6
 const M = 14              // margen
@@ -36,10 +36,12 @@ function referencia(items) {
   const concepto = cuotas.length === items.length && reparto.length
     ? (reparto.length > 1 ? 'CUOTAS N° ' + unicos(reparto.map(x => x.n)).join(' + ') : 'CUOTA N° ' + reparto[0].n)
     : unicos(items.map(p => p.income_type === 'cuota' && p.installment ? 'CUOTA N° ' + p.installment.installment_number : nombreTipo(p.income_type))).join(' + ')
+  // venta conjunta: el voucher pagó por todos los lotes del grupo, no solo por el primero
+  const conjunta = lotes.length === 1 && r.sale?.status !== 'expropiado' && lotesConjuntos(r.lot) ? textoLotes(r.lot) : null
   return {
-    lote: lotes.length === 1 ? `MZ ${lotes[0][0]} · LOTE ${lotes[0][1]}`
-      : lotes.length ? lotes.map(([mz, lt]) => `MZ ${mz} LT ${lt}`).join(' + ') : 'SIN LOTE',
-    loteCorto: lotes.length ? lotes.map(([mz, lt]) => `Mz ${mz} Lt ${lt}`).join(' + ') : 'sin lote',
+    lote: conjunta || (lotes.length === 1 ? `MZ ${lotes[0][0]} · LOTE ${lotes[0][1]}`
+      : lotes.length ? lotes.map(([mz, lt]) => `MZ ${mz} LT ${lt}`).join(' + ') : 'SIN LOTE'),
+    loteCorto: conjunta || (lotes.length ? lotes.map(([mz, lt]) => `Mz ${mz} Lt ${lt}`).join(' + ') : 'sin lote'),
     cliente: unicos(items.map(p => p.client?.full_name)).join(' + ') || 'SIN CLIENTE',
     concepto,
     reparto: reparto.length > 1 ? textoReparto(reparto) : '',

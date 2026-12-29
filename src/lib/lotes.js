@@ -17,6 +17,26 @@ export const LBL = {
 // pagos reales, pero NO debe contar como lote: no suma en el total del proyecto ni
 // aparece en el mapa. Queda accesible con su propio filtro para auditarlo.
 export const esLote = l => l.status !== 'eliminado'
+// VENTA CONJUNTA: varios lotes vendidos en UNA sola venta, con una sola cuota por todos
+// ("VENTA CONJUNTA E-9+E-19+E-20 (…)" en associated_to). La venta y los pagos viven en el
+// primero, y antes la boleta y Pagos nombraban solo ese (29 dic 2026).
+// Devuelve ['E-9', 'E-19', 'E-20'], o null si el lote se vendió solo.
+export const lotesConjuntos = l => {
+  const m = String(l?.associated_to || '').match(/^VENTA CONJUNTA\s+([A-Z]+-\d+(?:\+[A-Z]+-\d+)+)/)
+  const lista = m ? m[1].split('+') : null
+  return lista?.includes(l.mz + '-' + l.lt) ? lista : null
+}
+// "MZ E LT 9" · "MZ E LT 9, 19 Y 20" · "MZ A LT 2 Y MZ B LT 5"
+export const textoLotes = l => {
+  if (!l) return ''
+  const y = x => x.length <= 1 ? String(x[0] ?? '') : x.slice(0, -1).join(', ') + ' Y ' + x[x.length - 1]
+  const porMz = new Map()
+  for (const c of lotesConjuntos(l) || [l.mz + '-' + l.lt]) {
+    const i = c.lastIndexOf('-'), mz = c.slice(0, i)
+    porMz.set(mz, [...(porMz.get(mz) || []), c.slice(i + 1)])
+  }
+  return y([...porMz].map(([mz, lts]) => 'MZ ' + mz + ' LT ' + y(lts)))
+}
 export const EN_CARTERA = ['vendido', 'entregado']   // ya son de un cliente y siguen en cobranza
 
 // fecha de hoy en Peru (UTC-5), para decidir que cuota ya vencio

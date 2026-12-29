@@ -4,6 +4,7 @@
 // lote, Pagos y la pantalla Comprobantes: leerlos, saber en qué van y pedirlos.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { textoLotes } from './lotes'
 
 export const COLS_COMPROBANTE = 'id, project_id, lot_id, sale_id, client_id, tipo, ruc, serie, numero, ambiente, fecha_emision, cliente_tipo_doc, cliente_numero, cliente_nombre, cliente_direccion, items, total, estado, codigo, mensaje, firma, pdf_url, xml_url, cdr_url, motivo_baja, intentos, proximo_intento, creado_at, emitido_at, ref_id, ref_tipo, ref_serie, ref_numero, motivo_codigo, nota_motivo, nota_id, wsp_a, wsp_at, wsp_estado, wsp_error'
 
@@ -51,6 +52,8 @@ export function rucValido(ruc) {
 // cambiar). Es la misma que arma la base si no se le manda ninguna.
 // La línea del comprobante, corta y en el orden que pidió el dueño (11 nov 2026):
 //   "CUOTA N° 12 - MZ B LT 16 DEL PROYECTO EL TRIUNFO DE NESHUYA"
+// En una venta conjunta (una sola cuota por varios lotes) los nombra a todos:
+//   "CUOTA N° 40 - MZ E LT 9, 19 Y 20 DEL PROYECTO LAS PRADERAS DE PUCALLPA"
 // Sin el "DE 60" del total de cuotas: totalCuotas ya no se usa; queda en la firma por
 // los que la llaman.
 export function descripcionPago(p, lote, proyecto, totalCuotas) {   // eslint-disable-line no-unused-vars
@@ -60,7 +63,7 @@ export function descripcionPago(p, lote, proyecto, totalCuotas) {   // eslint-di
     : p.income_type === 'separacion' ? 'SEPARACIÓN'
     : p.income_type === 'mora' ? 'MORA' : 'PAGO'
   const l = lote || p.lot
-  return (concepto + (l ? ' - MZ ' + l.mz + ' LT ' + l.lt : '') + (proyecto?.name ? ' DEL PROYECTO ' + proyecto.name : '')).toUpperCase()
+  return (concepto + (l ? ' - ' + textoLotes(l) : '') + (proyecto?.name ? ' DEL PROYECTO ' + proyecto.name : '')).toUpperCase()
 }
 
 // "Una sola línea" por todo el depósito (sql/206). Un depósito que el sistema partió
@@ -81,7 +84,7 @@ export function descripcionJunta(pagos, lote, proyecto) {
   if (lista.some(p => p.income_type === 'mora')) partes.push('MORA')
   if (!partes.length) partes.push('PAGO')
   const l = lote || lista.find(p => p.lot)?.lot
-  return (y(partes) + (l ? ' - MZ ' + l.mz + ' LT ' + l.lt : '') + (proyecto?.name ? ' DEL PROYECTO ' + proyecto.name : '')).toUpperCase()
+  return (y(partes) + (l ? ' - ' + textoLotes(l) : '') + (proyecto?.name ? ' DEL PROYECTO ' + proyecto.name : '')).toUpperCase()
 }
 
 // LA SEPARACIÓN NO LLEVA BOLETA SOLA (28 nov 2026): sale junto con la inicial. El
@@ -110,7 +113,7 @@ export async function pagosParaJuntar(items) {
   const ventas = [...new Set((base.data || []).map(x => x.sale_id).filter(Boolean))]
   if (ventas.length !== 1) return []   // separación sin venta todavía: no hay con qué juntarla
   const { data, error } = await supabase.from('daily_income')
-    .select('id, date, amount, operation_number, income_type, installment_id, voucher_url, receipt_na, sale_id, lot:lots(mz, lt), installment:installments(installment_number), comprobante:comprobantes(estado)')
+    .select('id, date, amount, operation_number, income_type, installment_id, voucher_url, receipt_na, sale_id, lot:lots(mz, lt, associated_to), installment:installments(installment_number), comprobante:comprobantes(estado)')
     .eq('sale_id', ventas[0]).eq('approved', true).is('receipt_url', null)
     .order('date').order('created_at')
   if (error) throw error
