@@ -74,7 +74,9 @@ export default function ContratoModal({ saleId, onClose }) {
   // El poder también puede venir escrito en la plantilla (El Encanto, 30 dic: sociedad
   // conyugal): líneas que empiezan con {{SI_PODER}} / {{SI_SIN_PODER}}.
   const tplPoder = (p.contract_template || '').includes('{{SI_PODER}}')
-  const conPoder = !!p.representante_nombre || tplPoder
+  // En esos proyectos el contrato NUEVO va siempre con poder (decisión del dueño, 30 dic):
+  // no se pregunta. La adenda sí pregunta, porque hay contratos viejos sin poder.
+  const conPoder = !!p.representante_nombre
   if ((gen.signed_contract_url && !nuevo) || (conPoder && !formato)) return (
     <div className="modal-bg" onClick={onClose}>
       <div className="glass modal" onClick={e => e.stopPropagation()}>
@@ -110,7 +112,7 @@ export default function ContratoModal({ saleId, onClose }) {
   const hoy = new Date()
   const c = gen.client || {}
   const l = gen.lot || {}
-  const poder = formato === 'poder'
+  const poder = formato === 'poder' || (tplPoder && !p.representante_nombre)
   const b = l.boundaries || {}
   const med = b.medidas || {}
   const col = b.colindancias || {}

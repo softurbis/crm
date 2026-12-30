@@ -6,6 +6,7 @@ import { MESES, letras, detalleCuotas, referenciaContrato, DEFAULT_TEMPLATE } fr
 import { imprimirConPie, prepararArchivo, precargar } from '../lib/contratoArchivos'
 import { avisar } from '../lib/dialogos'
 import { useAuth } from '../context/AuthContext'
+import { lotesConjuntos } from '../lib/lotes'
 
 // ============================================================================
 // LA ADENDA DE UNA VENTA                                          [30 dic 2026]
@@ -20,16 +21,22 @@ import { useAuth } from '../context/AuthContext'
 // el sistema (el lote ya tiene los datos de hoy), se copia del papel una vez y
 // queda guardado en sales.adenda_pendiente (sql/296) junto con la alerta.
 // El PDF, el Word y la impresión salen por el mismo camino que el contrato.
+// FORMATO PROPIO (30 dic, Century / Praderas de Pucallpa): si el proyecto tiene
+// projects.adenda_cfg (sql/298), la adenda no sale de la plantilla del contrato sino
+// de esos datos: su contrato es otro (la empresa vende por su representante, el lote
+// se nombra solo por manzana, número y área, sin linderos) y una venta puede llevar
+// VARIOS lotes. Los datos de la empresa viven en la base, no en el código.
 // ============================================================================
 
 const conNegritas = t => String(t).split(/(\*\*[^*]+\*\*)/g).map((x, i) => (/^\*\*[^*]+\*\*$/.test(x) ? <b key={i}>{x.slice(2, -2)}</b> : x))
-const COLS = 'id, total_sale_price, initial_amount_paid, financed_amount, installments_count, monthly_amount, sale_date, status, signed_contract_url, contrato_generado_at, adenda_pendiente, client:clients!sales_client_id_fkey(*), co_client:clients!sales_co_client_id_fkey(*), lot:lots!inner(id, mz, lt, area_m2, boundaries, project_id, aviso)'
-const VACIO = { numero: '1', fecha: '', mz: '', lt: '', area: '', frente: '', derecha: '', izquierda: '', fondo: '', motivo: '', ubicacion: false, plan: false, plan_antes: '' }
+const COLS = 'id, total_sale_price, initial_amount_paid, financed_amount, installments_count, monthly_amount, sale_date, status, signed_contract_url, contrato_generado_at, adenda_pendiente, client:clients!sales_client_id_fkey(*), co_client:clients!sales_co_client_id_fkey(*), lot:lots!inner(id, mz, lt, area_m2, boundaries, project_id, aviso, associated_to)'
+const VACIO = { numero: '1', fecha: '', mz: '', lt: '', area: '', frente: '', derecha: '', izquierda: '', fondo: '', motivo: '', ubicacion: false, plan: false, plan_antes: '', lotes: [] }
 
 export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) {
   const [gen, setGen] = useState(null)
   const [proyecto, setProyecto] = useState(null)
   const [inst, setInst] = useState([])
+  const [grupo, setGrupo] = useState([])   // los lotes de la venta como están HOY (varios si es venta conjunta)
   const [f, setF] = useState(VACIO)
   const [error, setError] = useState(null)
   const [editDoc, setEditDoc] = useState(false)
@@ -55,6 +62,20 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
       if (!vivo) return
       const col = v.lot.boundaries?.colindancias || {}
       const g = v.adenda_pendiente?.contrato || {}
+      // venta conjunta: todos sus lotes, en el orden del grupo
+      const nombres = lotesConjuntos(v.lot) || [v.lot.mz + '-' + v.lot.lt]
+      let lotesHoy = [v.lot]
+      if (nombres.length > 1) {
+        const { data: hs } = await supabase.from('lots').select('id, mz, lt, area_m2, aviso').eq('project_id', v.lot.project_id).neq('status', 'eliminado').in('mz', [...new Set(nombres.map(n => n.slice(0, n.lastIndexOf('-'))))])
+        if (!vivo) return
+        lotesHoy = nombres.map(n => (hs || []).find(h => h.mz + '-' + h.lt === n)).filter(Boolean)
+        if (!lotesHoy.length) lotesHoy = [v.lot]
+      }
+      // cómo se llamaba cada uno en el contrato: lo guardado, o lo que dice su aviso del plano
+      const lotesAntes = lotesHoy.map((h, k) => {
+        const a = String(h.aviso || '').match(/antes Mz (\S+) Lt (\S+) \(([\d.]+) m²/)
+        return g.lotes?.[k] || { mz: a?.[1] || h.mz, lt: a?.[2] || h.lt, area: a?.[3] || String(h.area_m2 ?? '') }
+      })
       // el número que tenía el lote cuando se firmó: el último renombre del plano (sql/255)
       const antes = String([...equiv].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).pop()?.antes || '').match(/^(.+)-(\w+)$/)
       const fc = new Date((v.contrato_generado_at || v.sale_date || '').slice(0, 10) + 'T12:00:00')
@@ -68,8 +89,9 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
         izquierda: g.izquierda || col.izquierda || col.izquiera || '', fondo: g.fondo || col.fondo || '',
         motivo: v.adenda_pendiente?.motivo || '',
         ubicacion: !!v.adenda_pendiente?.ubicacion_cambia, plan: !!v.adenda_pendiente?.plan_cambia, plan_antes: g.plan || '',
+        lotes: lotesAntes,
       })
-      setGen(v); setProyecto(p.data || {}); setInst(i.data || [])
+      setGrupo(lotesHoy); setGen(v); setProyecto(p.data || {}); setInst(i.data || [])
     })()
     return () => { vivo = false }
   }, [saleId])
@@ -88,7 +110,8 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
   // primero se elige el formato; CON PODER agrega "debidamente representada por…" a la
   // línea de EL VENDEDOR y firma el apoderado.
   const tplPoder = (p.contract_template || '').includes('{{SI_PODER}}')
-  const conPoder = !!p.representante_nombre || tplPoder
+  const cfg = p.adenda_cfg && typeof p.adenda_cfg === 'object' ? p.adenda_cfg : null
+  const conPoder = !cfg && (!!p.representante_nombre || tplPoder)
   if (conPoder && !formato) return (
     <div className="modal-bg" onClick={onClose}>
       <div className="glass modal" onClick={e => e.stopPropagation()}>
@@ -159,7 +182,7 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
     const adenda = {
       ...(gen.adenda_pendiente || {}), desde: gen.adenda_pendiente?.desde || new Date().toISOString().slice(0, 10),
       numero: Number(f.numero) || 1, motivo: f.motivo.trim() || null, ubicacion_cambia: f.ubicacion, plan_cambia: f.plan,
-      contrato: { fecha: f.fecha, mz: f.mz, lt: f.lt, area: f.area, frente: f.frente, derecha: f.derecha, izquierda: f.izquierda, fondo: f.fondo, plan: f.plan_antes },
+      contrato: { fecha: f.fecha, mz: f.mz, lt: f.lt, area: f.area, frente: f.frente, derecha: f.derecha, izquierda: f.izquierda, fondo: f.fondo, plan: f.plan_antes, ...(cfg ? { lotes: f.lotes } : {}) },
     }
     const { error: e } = await supabase.from('sales').update({ adenda_pendiente: adenda }).eq('id', gen.id)
     setGuardando(false)
@@ -169,7 +192,23 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
   }
 
   const titulo = `Adenda ${p.name || ''} Mz ${l.mz} Lt ${l.lt} - ${c.full_name || ''}`
-  const encabezado = 'Adenda al Contrato de Compromiso de Compraventa - H.U.P. ' + (p.name || '').trim()
+  const encabezado = cfg?.encabezado || 'Adenda al Contrato de Compromiso de Compraventa - H.U.P. ' + (p.name || '').trim()
+  // ---- formato propio ----
+  const y = x => (x.length <= 1 ? String(x[0] ?? '') : x.slice(0, -1).join(', ') + ' y ' + x[x.length - 1])
+  const varios = grupo.length > 1
+  const nombreLotes = lista => {
+    const porMz = new Map()
+    for (const x of lista) porMz.set(String(x.mz), [...(porMz.get(String(x.mz)) || []), String(x.lt)])
+    return y([...porMz].map(([mz, lts]) => `Mz. ${mz} ${lts.length > 1 ? 'Lotes' : 'Lote'} ${y(lts)}`))
+  }
+  const areaLotes = lista => {
+    const as = lista.map(x => Number(x.area ?? x.area_m2) || 0)
+    return as.every(a => a === as[0]) ? `${as[0]} m²${lista.length > 1 ? ' cada uno' : ''}` : y(as.map(a => a + ' m²')) + ', respectivamente'
+  }
+  const cambiaArea = grupo.some((h, k) => Number(f.lotes[k]?.area) !== Number(h.area_m2))
+  const cambiaNombre = grupo.some((h, k) => String(f.lotes[k]?.mz).trim().toUpperCase() !== String(h.mz).toUpperCase() || String(f.lotes[k]?.lt).trim() !== String(h.lt))
+  const setLote = (k, campo, v) => setF(x => ({ ...x, lotes: x.lotes.map((o, i) => (i === k ? { ...o, [campo]: v } : o)) }))
+  const logoDoc = cfg ? (cfg.logo_url || p.fact_logo_url || p.logo_url) : p.logo_url
   async function descargar(tipo) {
     setEditDoc(false); setBajando(tipo); setListo(null)
     try {
@@ -213,11 +252,21 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0' }}>
             {campo('numero', 'Adenda N.°', 'Número de esta adenda para este contrato: 1 si es la primera, 2 si ya firmó otra antes.', 70)}
             {campo('fecha', 'El contrato se firmó en…', 'Cuándo se firmó el contrato, como debe leerse en la adenda. Ej.: «el mes de noviembre de 2026» o «fecha 12 de noviembre de 2026».', 230)}
+            {!cfg && <>
             {campo('mz', 'Manzana', 'La manzana que dice el contrato firmado (puede ser distinta a la de hoy si el plano cambió).', 70)}
             {campo('lt', 'Lote', 'El número de lote que dice el contrato firmado.', 70)}
             {campo('area', 'Área (m²)', 'El área en m² que dice el contrato firmado.', 90)}
+            </>}
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0' }}>
+          {cfg && grupo.map((h, k) => (
+            <div key={h.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '6px 0', alignItems: 'end' }}>
+              <span className="u-tt-n" style={{ fontSize: 12, minWidth: 150 }}>Hoy <b>Mz {h.mz} Lt {h.lt}</b> ({h.area_m2} m²). En el contrato:</span>
+              <label className="u-tt-n" style={{ display: 'grid', gap: 2, fontSize: 12 }}>Manzana<input value={f.lotes[k]?.mz || ''} onChange={e => setLote(k, 'mz', e.target.value)} style={{ width: 70 }} data-ayuda="La manzana de este lote como la dice el contrato firmado." /></label>
+              <label className="u-tt-n" style={{ display: 'grid', gap: 2, fontSize: 12 }}>Lote<input value={f.lotes[k]?.lt || ''} onChange={e => setLote(k, 'lt', e.target.value)} style={{ width: 70 }} data-ayuda="El número de este lote como lo dice el contrato firmado." /></label>
+              <label className="u-tt-n" style={{ display: 'grid', gap: 2, fontSize: 12 }}>Área (m²)<input value={f.lotes[k]?.area || ''} onChange={e => setLote(k, 'area', e.target.value)} style={{ width: 90 }} data-ayuda="El área en m² de este lote como la dice el contrato firmado." /></label>
+            </div>
+          ))}
+          <div style={{ display: cfg ? 'none' : 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0' }}>
             {campo('frente', 'Frente colinda con', 'Con qué colinda el FRENTE según el contrato firmado. Ej.: JR. ARGENTINA.', 190)}
             {campo('derecha', 'Derecha colinda con', 'Con qué colinda la DERECHA según el contrato firmado. Ej.: LA MZ N LT 1.', 190)}
             {campo('izquierda', 'Izquierda colinda con', 'Con qué colinda la IZQUIERDA según el contrato firmado.', 190)}
@@ -247,13 +296,48 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
         <div ref={hoja} className="print-area contract" contentEditable={editDoc} suppressContentEditableWarning
           style={editDoc ? { outline: '2px dashed #e0b34c', outlineOffset: 4 } : undefined}>
           <div className="contract-head" contentEditable={false}>
-            {p.logo_url
-              ? <img src={p.logo_url + (p.logo_url.includes('?') ? '&' : '?') + 'cors=1'} alt="logo" crossOrigin="anonymous"
-                  onError={e => { const i = e.currentTarget; if (i.crossOrigin) { i.removeAttribute('crossorigin'); i.src = p.logo_url } }}
+            {logoDoc
+              ? <img src={logoDoc + (logoDoc.includes('?') ? '&' : '?') + 'cors=1'} alt="logo" crossOrigin="anonymous"
+                  onError={e => { const i = e.currentTarget; if (i.crossOrigin) { i.removeAttribute('crossorigin'); i.src = logoDoc } }}
                   style={{ height: 64, width: 'auto', maxWidth: 180, objectFit: 'contain' }} />
               : <Logo size={64} />}
-            <div className="ch-name">{(p.name || 'URBIS GROUP').toUpperCase()}</div>
+            <div>
+              <div className="ch-name">{(cfg?.membrete || p.name || 'URBIS GROUP').toUpperCase()}</div>
+              {cfg?.membrete_sub && <div className="ch-sub" style={{ letterSpacing: '.04em' }}>{cfg.membrete_sub}</div>}
+            </div>
           </div>
+          {cfg ? <>
+          <h2 className="u-ta-c">ADENDA N.° {f.numero || 1} AL {cfg.contrato}</h2>
+          <p>Conste por el presente documento la Adenda al Contrato de Compromiso de Compraventa de bien inmueble que celebran de una parte {conNegritas(cfg.vendedor)}, y de la otra parte {conNegritas(`**${c.full_name}**, identificado/a con ${c.doc_type || 'DNI'} N° **${c.doc_number}**` + (gen.co_client ? `, y **${gen.co_client.full_name}**, identificado/a con ${gen.co_client.doc_type || 'DNI'} N° **${gen.co_client.doc_number}**` : ''))}, con domicilio en {domicilio}, a {gen.co_client ? 'quienes' : 'quien'} en adelante se {gen.co_client ? 'les ' : ''}denominará <b>EL COMPRADOR</b>; en los términos y condiciones siguientes:</p>
+
+          <h3>PRIMERA: ANTECEDENTES</h3>
+          <p>1.1. En {f.fecha || '____________________'} las partes suscribieron el {cfg.contrato} (en adelante, <b>EL CONTRATO</b>), por el cual <b>EL VENDEDOR</b> dio en separación de dominio a favor de <b>EL COMPRADOR</b> {varios ? 'los lotes de terreno ubicados' : 'el lote de terreno ubicado'} en la <b>{nombreLotes(f.lotes)}</b> del plano de lotización del proyecto <b>“{cfg.proyecto || p.name}”</b>, con un área de <b>{areaLotes(f.lotes)}</b>, por el precio total de {soles(gen.total_sale_price)} ({letras(Number(gen.total_sale_price))} SOLES).</p>
+          <p>1.2. {f.motivo.trim() || `El plano de lotización del proyecto fue actualizado, lo que modificó ${cambiaNombre ? 'la nomenclatura (manzana y número de lote)' : 'la descripción'}${cambiaArea ? ' y el área' : ''} ${varios ? 'de los lotes' : 'del lote'} materia de EL CONTRATO.`}</p>
+
+          <h3>SEGUNDA: OBJETO DE LA ADENDA</h3>
+          <p>Por la presente adenda las partes acuerdan precisar la identificación {varios ? 'de los lotes' : 'del lote'} materia de EL CONTRATO conforme al plano de lotización vigente, de la siguiente manera:</p>
+          <table className="ctable">
+            <thead><tr><th>Según EL CONTRATO</th><th>Según el plano de lotización vigente</th></tr></thead>
+            <tbody>{grupo.map((h, k) => (
+              <tr key={h.id}><td>Mz. {f.lotes[k]?.mz} Lote {f.lotes[k]?.lt} - {f.lotes[k]?.area} m²</td><td><b>Mz. {h.mz} Lote {h.lt} - {h.area_m2} m²</b></td></tr>
+            ))}</tbody>
+          </table>
+          <p>2.1. En consecuencia, toda mención que EL CONTRATO y su Anexo 1 hagan {varios ? 'a los lotes' : 'al lote'} de la columna izquierda se entenderá referida a {varios ? 'los lotes' : 'el lote'} <b>{nombreLotes(grupo)}</b> del plano de lotización vigente.</p>
+          {f.ubicacion
+            ? <p>2.2. <b>EL COMPRADOR</b> declara haber sido informado de la ubicación {varios ? 'de los lotes' : 'del lote'} {nombreLotes(grupo)} en el plano de lotización vigente; declara conocerla y aceptarla, y reconoce que {varios ? 'estos son los lotes' : 'este es el lote'} materia de EL CONTRATO. El precio pactado no varía.</p>
+            : <p>2.2. La presente precisión no modifica la ubicación {varios ? 'de los lotes' : 'del lote'} ni el precio pactado en EL CONTRATO; únicamente actualiza su identificación conforme al plano de lotización vigente.</p>}
+
+          {f.plan && <>
+            <h3>TERCERA: FORMA DE PAGO DEL SALDO</h3>
+            <p>3.1. Las partes acuerdan modificar la forma de pago del saldo de {soles(gen.financed_amount)} ({letras(Number(gen.financed_amount || 0))} SOLES){f.plan_antes ? `, prevista en EL CONTRATO (${f.plan_antes})` : ''}, la que queda establecida en {inst.length} cuotas: {planHoy}, conforme al cronograma del Anexo 1 de la presente adenda, que reemplaza al cronograma de EL CONTRATO.</p>
+            <p>3.2. El precio total, la cuota inicial pagada y el saldo no varían.</p>
+          </>}
+
+          <h3>{nRat}: RATIFICACIÓN</h3>
+          <p>{nr}.1. Las partes ratifican EL CONTRATO en todas sus demás cláusulas y anexos, los que se mantienen vigentes en todo lo que no haya sido modificado por la presente adenda. El precio total y los pagos efectuados a la fecha se mantienen sin variación.</p>
+          <p>{nr}.2. La presente adenda forma parte integrante de EL CONTRATO.</p>
+          <p>En señal de conformidad, las partes suscriben la presente adenda por duplicado en la ciudad de {cfg.ciudad || 'Pucallpa'}, a los ______ días del mes de ____________________ del 20____.</p>
+          </> : <>
           <h2 className="u-ta-c">ADENDA N.° {f.numero || 1} AL {nombreContrato}</h2>
           <p>Conste por el presente instrumento privado la Adenda al Contrato de Compromiso de Compraventa de Lote en Habilitación Urbana Progresiva, con Reserva de Propiedad, que celebran de una parte:</p>
           <p>{conNegritas(lineaVendedor)}</p>
@@ -289,9 +373,10 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
           <p>{nr}.1. Las partes ratifican EL CONTRATO en todas sus demás cláusulas y anexos, los que se mantienen vigentes en todo lo que no haya sido modificado por la presente adenda. El precio total del lote y los pagos efectuados a la fecha se mantienen sin variación.</p>
           <p>{nr}.2. La presente adenda forma parte integrante de EL CONTRATO.</p>
           <p>Leída la presente adenda por las partes y encontrándola conforme a su voluntad, la suscriben por duplicado en la ciudad de Pucallpa, a los ______ días del mes de ____________________ del 20____.</p>
+          </>}
           <div>
             <table className="ctable firmas"><tbody><tr>
-              <td style={aFirmar}>______________________________<br /><b>EL VENDEDOR</b><br />{firmaVendedor.nombre}<br />DNI: {firmaVendedor.dni}</td>
+              <td style={aFirmar}>______________________________<br /><b>EL VENDEDOR</b><br />{cfg?.firma?.length ? cfg.firma.map((x, k) => <span key={k}>{x}<br /></span>) : <>{firmaVendedor.nombre}<br />DNI: {firmaVendedor.dni}</>}</td>
               <td style={aFirmar}>______________________________<br /><b>EL COMPRADOR</b><br />{c.full_name}<br />{c.doc_type || 'DNI'}: {c.doc_number}</td>
             </tr>
             {gen.co_client && (<tr>
