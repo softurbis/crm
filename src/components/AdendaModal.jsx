@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext'
 
 const conNegritas = t => String(t).split(/(\*\*[^*]+\*\*)/g).map((x, i) => (/^\*\*[^*]+\*\*$/.test(x) ? <b key={i}>{x.slice(2, -2)}</b> : x))
 const COLS = 'id, total_sale_price, initial_amount_paid, financed_amount, installments_count, monthly_amount, sale_date, status, signed_contract_url, contrato_generado_at, adenda_pendiente, client:clients!sales_client_id_fkey(*), co_client:clients!sales_co_client_id_fkey(*), lot:lots!inner(id, mz, lt, area_m2, boundaries, project_id, aviso)'
-const VACIO = { numero: '1', fecha: '', mz: '', lt: '', area: '', frente: '', derecha: '', izquierda: '', fondo: '', motivo: '', ubicacion: false, plan: false, plan_antes: '', firma: 'normal' }
+const VACIO = { numero: '1', fecha: '', mz: '', lt: '', area: '', frente: '', derecha: '', izquierda: '', fondo: '', motivo: '', ubicacion: false, plan: false, plan_antes: '' }
 
 export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) {
   const [gen, setGen] = useState(null)
@@ -36,6 +36,7 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
   const [bajando, setBajando] = useState(null)
   const [listo, setListo] = useState(null)
   const [guardando, setGuardando] = useState(false)
+  const [formato, setFormato] = useState(null)   // 'normal' | 'poder': se pregunta al abrir, igual que el contrato
   const { puedeCorregir } = useAuth()
   const hoja = useRef(null)
   useEffect(() => { precargar() }, [])
@@ -83,12 +84,32 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
   )
 
   const p = proyecto || {}, c = gen.client || {}, l = gen.lot || {}
+  // Misma metodología que el contrato (ContratoModal): si el proyecto tiene apoderado,
+  // primero se elige el formato; CON PODER agrega "debidamente representada por…" a la
+  // línea de EL VENDEDOR y firma el apoderado.
+  if (p.representante_nombre && !formato) return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="glass modal" onClick={e => e.stopPropagation()}>
+        <p><b>¿Con qué formato se genera la adenda?</b></p>
+        <p className="muted small u-tt-n">Usa el mismo formato con el que se firmó el contrato.</p>
+        <div style={{ display: 'grid', gap: 8, margin: '10px 0' }}>
+          <button className="btn-ghost u-ta-l u-tt-n" onClick={() => setFormato('normal')}>
+            <b>Formato de siempre</b><br /><span className="muted small">Vende y firma {p.titular_name || 'la titular'}.</span>
+          </button>
+          <button className="btn-ghost u-ta-l u-tt-n" onClick={() => setFormato('poder')}>
+            <b>Formato CON PODER</b><br /><span className="muted small">{p.titular_name || 'La titular'}, representada por {p.representante_nombre} según su poder; firma {p.representante_nombre}.</span>
+          </button>
+        </div>
+        <button className="btn-ghost" onClick={onClose}>Cerrar</button>
+      </div>
+    </div>
+  )
   const med = l.boundaries?.medidas || {}, col = l.boundaries?.colindancias || {}
   const lado = k => (k === 'izquierda' ? [med.izquierda || med.izquiera, col.izquierda || col.izquiera] : [med[k], col[k]])
   const set = (k, v) => setF(x => ({ ...x, [k]: v }))
   const tpl = p.contract_template || DEFAULT_TEMPLATE
   const lineasTpl = tpl.split('\n').map(x => x.trim()).filter(Boolean)
-  const poder = f.firma === 'poder' && !!p.representante_nombre
+  const poder = formato === 'poder' && !!p.representante_nombre
 
   // las partes salen de la plantilla del contrato del proyecto (mismo texto que firmó el cliente)
   const domicilio = [c.address, c.district && 'distrito de ' + c.district, c.province && 'provincia de ' + c.province, c.department && 'departamento de ' + c.department].filter(Boolean).join(', ') || '____________________'
@@ -98,11 +119,20 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
     VENDEDOR_DOMICILIO: p.office_address || '____________________',
     COMPRADORES: persona(c) + (gen.co_client ? `, y ${persona(gen.co_client)}` : ''), COMPRADOR_DOMICILIO: domicilio,
     COMPRADOR_REFERENCIA: referenciaContrato(c), PARTIDA: p.partida_number || '__________',
-    REPRESENTACION: poder ? ', debidamente representado/a por ' + (p.representante_texto || p.representante_nombre) : '',
   }
+  // el texto del poder, igual que en el contrato: "representada" o "representado" según
+  // diga la línea de EL VENDEDOR de la plantilla; va donde esté {{REPRESENTACION}} o,
+  // si no está, antes de "a quien en adelante se denominará EL VENDEDOR"
+  const lineaVendTpl = lineasTpl.find(x => /EL VENDEDOR:/.test(x)) || `**EL VENDEDOR:** {{VENDEDOR}}, identificado/a con DNI N.° {{VENDEDOR_DNI}}, con domicilio en {{VENDEDOR_DOMICILIO}}{{REPRESENTACION}}, a quien en adelante se denominará **EL VENDEDOR**; y de la otra parte:`
+  const representad = /identificado\b/i.test(lineaVendTpl) ? 'representado' : 'representada'
+  const representacion = poder ? ', debidamente ' + representad + ' por ' + (p.representante_texto || p.representante_nombre) : ''
+  const FRASE_VENDEDOR = /,?\s*((?:\*\*)?a quien en adelante se denominar[aá] (?:\*\*)?EL VENDEDOR)/i
+  const conPoderPuesto = lineaVendTpl.includes('{{REPRESENTACION}}')
+    ? lineaVendTpl.split('{{REPRESENTACION}}').join(representacion)
+    : (poder ? lineaVendTpl.replace(FRASE_VENDEDOR, (m, frase) => representacion + ', ' + frase) : lineaVendTpl)
   const fill = t => t.replace(/\{\{(\w+)\}\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m))
   const nombreContrato = fill(lineasTpl[0] || 'CONTRATO PRIVADO DE COMPROMISO DE COMPRAVENTA DE LOTE')
-  const lineaVendedor = fill(lineasTpl.find(x => /EL VENDEDOR:/.test(x)) || `**EL VENDEDOR:** ${vars.VENDEDOR}, identificado/a con DNI N.° ${vars.VENDEDOR_DNI}, con domicilio en ${vars.VENDEDOR_DOMICILIO}${vars.REPRESENTACION}, a quien en adelante se denominará **EL VENDEDOR**; y de la otra parte:`)
+  const lineaVendedor = fill(conPoderPuesto)
   const lineaComprador = fill(lineasTpl.find(x => /EL COMPRADOR:/.test(x)) || `**EL COMPRADOR:** ${vars.COMPRADORES}, con domicilio en ${vars.COMPRADOR_DOMICILIO}, a quien en adelante se denominará **EL COMPRADOR**.`)
   const firmaVendedor = poder ? { nombre: p.representante_nombre, dni: p.representante_dni || '__________' } : { nombre: vars.VENDEDOR, dni: vars.VENDEDOR_DNI }
 
@@ -157,7 +187,7 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
     <div className="modal-bg" onClick={onClose}>
       <div className="glass modal print-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-head no-print">
-          <h2>Adenda - {c.full_name}</h2>
+          <h2>Adenda{poder ? ' con poder' : ''} - {c.full_name}</h2>
           <button className="btn-ghost" onClick={() => setEditDoc(!editDoc)}>{editDoc ? '✔ TERMINAR EDICIÓN' : '✎ EDITAR TEXTO'}</button>
           <button className="btn-ghost" disabled={!!bajando} onClick={() => descargar('pdf')}>{bajando === 'pdf' ? 'Armando PDF…' : '⬇ Descargar PDF'}</button>
           <button className="btn-ghost" disabled={!!bajando} onClick={() => descargar('word')}>{bajando === 'word' ? 'Armando Word…' : '⬇ Descargar Word'}</button>
@@ -196,10 +226,10 @@ export default function AdendaModal({ saleId, equiv = [], onClose, alGuardar }) 
               data-ayuda="Márcalo si las cuotas de hoy ya no son las del contrato firmado. La adenda lleva la forma de pago nueva y el cronograma de hoy como anexo." /> Cambió el cronograma de pagos</label>
             {f.plan && campo('plan_antes', 'El contrato decía', 'Las cuotas como las dice el contrato firmado. Ej.: 47 cuotas mensuales de S/ 337.00 y 1 cuota de S/ 311.00.', 330)}
             {!!p.representante_nombre && (
-              <label className="u-tt-n" style={{ fontSize: 12 }}>Firma como vendedor{' '}
-                <select value={f.firma} onChange={e => set('firma', e.target.value)} data-ayuda="Quién firma la adenda por el vendedor: la titular del proyecto o su apoderado, igual que en el contrato.">
-                  <option value="normal">{p.titular_name || 'La titular'}</option>
-                  <option value="poder">{p.representante_nombre} (con poder)</option>
+              <label className="u-tt-n" style={{ fontSize: 12 }}>Formato{' '}
+                <select value={formato} onChange={e => setFormato(e.target.value)} data-ayuda="El formato de la adenda, igual que en el contrato: el de siempre (firma la titular) o CON PODER (firma el apoderado y se nombra su poder).">
+                  <option value="normal">De siempre: firma {p.titular_name || 'la titular'}</option>
+                  <option value="poder">CON PODER: firma {p.representante_nombre}</option>
                 </select></label>
             )}
             {puedeCorregir && <button className="btn-ghost" onClick={() => guardar(false)} disabled={guardando}>{guardando ? 'Guardando…' : '💾 Guardar estos datos'}</button>}
