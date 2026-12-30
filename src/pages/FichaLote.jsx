@@ -14,6 +14,7 @@ import DetallePago, { DialogoEnviarRecibo } from '../components/DetallePago'
 import { marcaEmpresa } from '../lib/marca'
 import CobroModal from '../components/CobroModal'
 import ContratoModal from '../components/ContratoModal'
+import AdendaModal from '../components/AdendaModal'
 import ContratoDeVenta from '../components/ContratoDeVenta'
 import EditarPersonaModal from '../components/EditarPersonaModal'
 import { COLORS, LBL, hoyPeru, fechaPe, cuotaVencida } from '../lib/lotes'
@@ -208,6 +209,18 @@ export default function FichaLote() {
   const [enviarDe, setEnviarDe] = useState(null)   // depósito cuya boleta se manda al cliente
   const [cobro, setCobro] = useState(null)   // separacion | inicial | cuota | cuadre (fase 2: se cobra aqui mismo)
   const [contrato, setContrato] = useState(null)   // id de la venta cuyo contrato se genera aqui mismo (fase 3)
+  const [adenda, setAdenda] = useState(null)       // id de la venta cuya adenda se arma aqui mismo (30 dic)
+  // FALTA ADENDA (sql/296): la venta la tiene pendiente (sales.adenda_pendiente) o el aviso
+  // del lote la pide. Se quita cuando la adenda firmada ya está subida.
+  async function adendaFirmada(sale, lote) {
+    if (!await confirmar('¿La adenda de ' + (sale.client?.full_name || 'esta venta') + ' ya está FIRMADA?\n\nSe quita la alerta de FALTA ADENDA de este lote. Sube antes la adenda firmada en "Contrato" → "Documento de respaldo" con la etiqueta ADENDA.', { aceptar: 'Sí, ya está firmada' })) return
+    const { error: e1 } = await supabase.from('sales').update({ adenda_pendiente: null }).eq('id', sale.id)
+    if (e1) { await avisar('No se pudo quitar la alerta: ' + e1.message, { tono: 'error' }); return }
+    // el aviso escrito del lote, si era el de la adenda, también se va
+    if (/adenda/i.test(lote.aviso || '')) await supabase.from('lots').update({ aviso: null }).eq('id', lote.id).then(() => {}, () => {})
+    await supabase.from('activity_log').insert({ action: 'UPDATE', entity_type: 'sales', entity_id: sale.id, details: { cambio: 'adenda_firmada', lote: lote.mz + '-' + lote.lt, aviso_quitado: lote.aviso || null } }).then(() => {}, () => {})
+    reload()
+  }
   const [persona, setPersona] = useState(null)     // { c, titulo }: la persona cuyos datos se editan aquí mismo
   const editarPersona = (c, titulo) => setPersona({ c, titulo })
   const [pagoQ, setPagoQ] = useState('')
@@ -1433,6 +1446,16 @@ export default function FichaLote() {
           K-20/K-21, renumerados por el plano nuevo con el contrato firmado aún como K-8/K-9.
           Se quita borrándolo en "Editar datos". */}
       {sel.aviso && <p className="fl-aviso warn" style={{ margin: '0 0 .6rem', whiteSpace: 'pre-wrap', border: '1px solid rgba(224,178,63,.45)' }}>&#9888; {sel.aviso}</p>}
+      {/* FALTA ADENDA (30 dic, sql/296): la alerta con su botón para armarla aquí mismo */}
+      {detail.sale && (detail.sale.adenda_pendiente || /adenda/i.test(sel.aviso || '')) && (
+        <p className="fl-aviso bad" style={{ margin: '0 0 .6rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span>&#128221; <b>FALTA ADENDA</b>: el contrato firmado de este lote no dice lo mismo que el sistema.</span>
+          <button className="btn-act alt" onClick={() => setAdenda(detail.sale.id)}
+            title={'HACER ADENDA\nArma la adenda de este contrato con el formato aprobado: logo del proyecto, lo que dice el contrato firmado, el lote como está HOY y las firmas.\nLa descargas en Word o PDF para imprimir y firmar.'}>&#128221; Hacer adenda</button>
+          {puedeCorregir && <button className="btn-ghost" onClick={() => adendaFirmada(detail.sale, sel)}
+            title={'ADENDA FIRMADA\nCuando el cliente ya firmó la adenda y la subiste como documento de respaldo, quita esta alerta.'}>&#10004; Ya está firmada</button>}
+        </p>
+      )}
       {/* D1 (sql/255): apartado en bloque o aporte / parque */}
       {sel.status === 'aporte' && <p className="fl-aviso" style={{ margin: '0 0 .6rem' }}>🌳 <b>APORTE / PARQUE</b>: este lote no se vende.{sel.reservado_motivo ? ' ' + sel.reservado_motivo : ''}</p>}
       {sel.status === 'reservado' && !detail.reserva && <p className="fl-aviso warn" style={{ margin: '0 0 .6rem' }}>🏷 <b>RESERVADO</b>{detail.instLote ? <> para <b>{detail.instLote.nombre}</b> (su convenio es la lista de precios)</> : ''}{sel.reservado_motivo ? ' · ' + sel.reservado_motivo : ''}</p>}
@@ -1961,6 +1984,9 @@ export default function FichaLote() {
       {/* ---- el contrato de la venta, generado aqui mismo ---- */}
       {contrato && (
         <ContratoModal saleId={contrato} onClose={() => setContrato(null)} />
+      )}
+      {adenda && (
+        <AdendaModal saleId={adenda} equiv={detail?.equiv || []} onClose={() => setAdenda(null)} alGuardar={reload} />
       )}
 
       {persona && (
