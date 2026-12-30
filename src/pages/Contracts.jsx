@@ -158,7 +158,7 @@ export default function Contracts() {
           <p className="muted small u-tt-n">
             Tablas propias: cada fila en su linea, con las celdas separadas por <code>|</code> (ej. <code>| Banco | BBVA |</code>).
             Una fila <code>|---|---|</code> debajo de la primera la vuelve encabezado.
-            Al inicio de una linea, <code>{'{{SI_SEPARACION}}'}</code> o <code>{'{{SI_CO_COMPRADOR}}'}</code> hace que salga solo si la venta tuvo separacion o co-comprador.
+            Al inicio de una linea, <code>{'{{SI_SEPARACION}}'}</code> o <code>{'{{SI_CO_COMPRADOR}}'}</code> hace que salga solo si la venta tuvo separacion o co-comprador; <code>{'{{SI_PODER}}'}</code> o <code>{'{{SI_SIN_PODER}}'}</code>, solo en el formato con poder o en el de siempre (y hace que el contrato pregunte el formato).
           </p>
           <p className="small">VARIABLES: {VARIABLES.map(v => <code key={v} className="tok">{'{{' + v + '}}'}</code>)}</p>
           <p className="small">BLOQUES (tablas automaticas, en linea propia): {BLOQUES.map(v => <code key={v} className="tok tok2">{'{{' + v + '}}'}</code>)}</p>

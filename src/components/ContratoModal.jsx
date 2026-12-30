@@ -71,7 +71,10 @@ export default function ContratoModal({ saleId, onClose }) {
   // distinto del que el cliente firmó. Desde el 16 oct sí se puede armar un contrato
   // NUEVO que lo reemplace (Neshuya tras el plano nuevo): lo decide quien corrige, y
   // el firmado de antes queda en el historial al subir el nuevo (sql/150).
-  const conPoder = !!p.representante_nombre
+  // El poder también puede venir escrito en la plantilla (El Encanto, 30 dic: sociedad
+  // conyugal): líneas que empiezan con {{SI_PODER}} / {{SI_SIN_PODER}}.
+  const tplPoder = (p.contract_template || '').includes('{{SI_PODER}}')
+  const conPoder = !!p.representante_nombre || tplPoder
   if ((gen.signed_contract_url && !nuevo) || (conPoder && !formato)) return (
     <div className="modal-bg" onClick={onClose}>
       <div className="glass modal" onClick={e => e.stopPropagation()}>
@@ -93,7 +96,9 @@ export default function ContratoModal({ saleId, onClose }) {
                   <b>Formato de siempre</b><br /><span className="muted small">Vende y firma {p.titular_name || 'la titular'}.</span>
                 </button>
                 <button className="btn-ghost u-ta-l u-tt-n" onClick={() => setFormato('poder')}>
-                  <b>Formato CON PODER</b><br /><span className="muted small">{p.titular_name || 'La titular'}, representada por {p.representante_nombre} según su poder; firma {p.representante_nombre}.</span>
+                  <b>Formato CON PODER</b><br /><span className="muted small">{p.representante_nombre
+                    ? <>{p.titular_name || 'La titular'}, representada por {p.representante_nombre} según su poder; firma {p.representante_nombre}.</>
+                    : <>Con el texto del poder que trae el contrato del proyecto; firma {p.titular_name || 'el titular'} por derecho propio y como apoderado.</>}</span>
                 </button>
               </div>
             </>}
@@ -153,7 +158,7 @@ export default function ContratoModal({ saleId, onClose }) {
     REPRESENTANTE: p.representante_nombre || '__________', REPRESENTANTE_DNI: p.representante_dni || '__________',
   }
   // quien firma como EL VENDEDOR: la titular, o su apoderado en el formato con poder
-  const firmaVendedor = poder ? { nombre: vars.REPRESENTANTE, dni: vars.REPRESENTANTE_DNI } : { nombre: vars.VENDEDOR, dni: vars.VENDEDOR_DNI }
+  const firmaVendedor = poder && p.representante_nombre ? { nombre: vars.REPRESENTANTE, dni: vars.REPRESENTANTE_DNI } : { nombre: vars.VENDEDOR, dni: vars.VENDEDOR_DNI }
   const fill = t => t.replace(/\{\{(\w+)\}\}/g, (m, k) => vars[k] !== undefined ? String(vars[k]) : m)
 
   const TablaLote = (
@@ -256,9 +261,9 @@ export default function ContratoModal({ saleId, onClose }) {
   // EL VENDEDOR de la plantilla, "identificada" o "identificado" (modelo único, 25 nov).
   const lineaVendedor = tpl.split('\n').find(l => /EL VENDEDOR:/.test(l)) || ''
   const representad = /identificado\b/i.test(lineaVendedor) ? 'representado' : 'representada'
-  const representacion = poder ? ', debidamente ' + representad + ' por ' + (p.representante_texto || p.representante_nombre) : ''
+  const representacion = poder && !tplPoder ? ', debidamente ' + representad + ' por ' + (p.representante_texto || p.representante_nombre) : ''
   const FRASE_VENDEDOR = /,?\s*(a quien en adelante se denominar[aá] EL VENDEDOR)/i
-  let representado = !poder
+  let representado = !poder || tplPoder
   const lineas = []
   for (const ln of tpl.split('\n')) {
     let t = ln.trim()
@@ -268,6 +273,8 @@ export default function ContratoModal({ saleId, onClose }) {
       t = t.replace(FRASE_VENDEDOR, (m, frase) => representacion + ', ' + frase)
       representado = true
     }
+    if (t.startsWith('{{SI_PODER}}')) { if (!poder) continue; t = t.slice(12).trim() }
+    if (t.startsWith('{{SI_SIN_PODER}}')) { if (poder) continue; t = t.slice(16).trim() }
     if (t.startsWith('{{SI_SEPARACION}}')) { if (!data.sep) continue; t = t.slice(17).trim() }
     if (t.startsWith('{{SI_CO_COMPRADOR}}')) { if (!gen.co_client) continue; t = t.slice(19).trim() }
     if (t === '{{COMPRADOR_CONTACTOS}}' && !vars.COMPRADOR_CONTACTOS) continue
