@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
 import { marcaEmpresa } from './marca'
+import { entradaReal } from './lotes'
 
 const cents = n => Math.round(Number(n || 0) * 100)
 const money = n => 'S/ ' + (n / 100).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -15,11 +16,9 @@ export function resumenCuenta(v, pagos, corte) {
     return { ...i, saldo, estado: !saldo ? 'Pagada' : i.due_date && i.due_date < corte ? 'Vencida' : cents(i.amount_paid) > 0 ? 'Parcial' : 'Pendiente' }
   })
   const propios = pagos.filter(p => p.sale_id === v.id)
-  const iniciales = propios.filter(p => p.income_type === 'inicial')
-  const separaciones = propios.filter(p => p.income_type === 'separacion')
-  const inicial = iniciales.length ? iniciales.reduce((s, p) => s + cents(p.amount), 0) : cents(v.initial_amount_paid)
-  const separacion = separaciones.length ? separaciones.reduce((s, p) => s + cents(p.amount), 0)
-    : v.financed_amount == null ? 0 : Math.max(0, cents(v.total_sale_price) - cents(v.initial_amount_paid) - cents(v.financed_amount))
+  const entrada = entradaReal(v, propios)   // misma cuenta que la ficha del lote
+  const inicial = cents(entrada.inicial)
+  const separacion = v.financed_amount == null && !entrada.sepEnCaja ? 0 : cents(entrada.separacion)
   const pagado = inicial + separacion + rows.reduce((s, i) => s + cents(i.amount_paid), 0)
   const vencidas = rows.filter(i => i.estado === 'Vencida')
   const proxima = rows.filter(i => i.saldo && i.due_date >= corte).sort((a, b) => a.due_date.localeCompare(b.due_date))[0]

@@ -17,7 +17,7 @@ import ContratoModal from '../components/ContratoModal'
 import AdendaModal from '../components/AdendaModal'
 import ContratoDeVenta from '../components/ContratoDeVenta'
 import EditarPersonaModal from '../components/EditarPersonaModal'
-import { COLORS, LBL, hoyPeru, fechaPe, cuotaVencida } from '../lib/lotes'
+import { COLORS, LBL, hoyPeru, fechaPe, cuotaVencida, entradaReal, separacionPerdida } from '../lib/lotes'
 import { repartirCuotas, textoCuotas, fechaCuota, textoDiaPago, FIN_DE_MES } from '../lib/cronograma'
 import { soles, agruparPagos, textoReparto, COLS_PAGO, COLS_PAGO_NA, subirDocPago, subirOtroDocPago, marcarNoAplica, quitarNoAplica } from '../lib/pagos'
 import DocsDeposito from '../components/DocsDeposito'
@@ -367,7 +367,8 @@ export default function FichaLote() {
         l.institucion_id ? supabase.from('instituciones').select('id, nombre').eq('id', l.institucion_id).maybeSingle().then(r => r, () => ({ data: null })) : Promise.resolve({ data: null }),
       ])
       setSel(l)
-      setDetail({ sale, inst, sep, iniPagado, sepPagado, grupo, hermanosLotes, expropiaciones, reserva, avance, cambiosPlan: cambiosPlan || [], equiv: equiv || [], precios: precios || [], instLote })
+      const entrada = sale ? entradaReal(sale, pagosR.data.filter(p => p.sale_id === sale.id)) : null
+      setDetail({ sale, inst, sep, iniPagado, sepPagado, entrada, grupo, hermanosLotes, expropiaciones, reserva, avance, cambiosPlan: cambiosPlan || [], equiv: equiv || [], precios: precios || [], instLote })
       setPagos(ordenados); setNaOk(pagosR.na)
       setHistorial(hist || [])
       setEstado('ok')
@@ -1276,10 +1277,8 @@ export default function FichaLote() {
     const s = detail.sale
     const inst = detail.inst
     const pagCuotas = inst.reduce((x, i) => x + Number(i.amount_paid), 0)
-    const sepDeriv = Math.max(0, r2(Number(s.total_sale_price) - Number(s.initial_amount_paid) - Number(s.financed_amount)))
     // prefiere el monto REAL registrado en caja (incluye el cuadre del superusuario)
-    const iniReal = detail.iniPagado > 0 ? detail.iniPagado : Number(s.initial_amount_paid)
-    const sepReal = detail.sepPagado > 0 ? detail.sepPagado : sepDeriv
+    const { inicial: iniReal, separacion: sepReal } = detail.entrada
     const pagado = r2(pagCuotas + iniReal + sepReal)
     const saldo = r2(Number(s.total_sale_price) - pagado)
     const pct = Number(s.total_sale_price) > 0 ? (pagado / Number(s.total_sale_price) * 100) : 0
@@ -1702,9 +1701,8 @@ export default function FichaLote() {
               <thead><tr><th>N°</th><th>Vence</th><th>Monto</th><th>Pagado</th><th>Debe</th><th>Estado</th><th>Pagada el</th></tr></thead>
               <tbody>
                 {(() => {
-                  const sepPagos = pagos.filter(p => (p.income_type || '') === 'separacion')
+                  const sepPagos = pagos.filter(p => (p.income_type || '') === 'separacion' && !separacionPerdida(p))
                   const iniPagos = pagos.filter(p => (p.income_type || '') === 'inicial')
-                  const sepAmt = Math.max(0, r2(Number(sale.total_sale_price) - Number(sale.initial_amount_paid) - Number(sale.financed_amount)))
                   const mkRow = (key, label, fecha, monto) => (
                     <tr key={key} className="fl-fila-ini">
                       <td><b>{label}</b></td><td>{fecha ? fechaPe(fecha) : '- (sin fecha)'}</td>
@@ -1716,9 +1714,9 @@ export default function FichaLote() {
                   // ninguno registrado, cae al monto derivado/campo de la venta.
                   const rows = []
                   if (sepPagos.length) sepPagos.forEach((p, k) => rows.push(mkRow('sep' + k, 'SEPARACIÓN', p.date, p.amount)))
-                  else if (sepAmt > 0) rows.push(mkRow('sep', 'SEPARACIÓN', null, sepAmt))
+                  else if (resumen.sepReal > 0) rows.push(mkRow('sep', 'SEPARACIÓN', null, resumen.sepReal))
                   if (iniPagos.length) iniPagos.forEach((p, k) => rows.push(mkRow('ini' + k, 'INICIAL', p.date, p.amount)))
-                  else if (Number(sale.initial_amount_paid) > 0) rows.push(mkRow('ini', 'INICIAL', null, sale.initial_amount_paid))
+                  else if (resumen.iniReal > 0) rows.push(mkRow('ini', 'INICIAL', null, resumen.iniReal))
                   return rows
                 })()}
                 {detail.inst.map(q => {

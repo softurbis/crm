@@ -70,3 +70,21 @@ export function cobradoDeVenta(v, cuotas = v.installments || []) {
     cuotasPagadas: cuotas.filter(i => i.status === 'pagado').length,
   }
 }
+
+// Inicial y separación REALES de una venta: lo registrado en caja; si no hay, lo que
+// dice la venta (30 dic 2026). La usan la ficha, Clientes y el estado de cuenta; el
+// agente de cobranza lleva la misma regla en problemasDeCuadre: si se cambia, en los dos.
+//   · una separación marcada PERDIDA no cuenta: ese dinero no es parte del precio
+//   · si la separación en caja ya cubre la entrada (precio − financiado), el campo
+//     "inicial" de la venta no se suma otra vez: es el mismo dinero
+export const separacionPerdida = p => p.income_type === 'separacion' && (p.observation || '').toUpperCase().includes('PERDIDA')
+export function entradaReal(v, pagos) {
+  const r2 = n => Math.round(Number(n || 0) * 100) / 100
+  const enCaja = tipo => r2(pagos.filter(p => p.income_type === tipo && !separacionPerdida(p)).reduce((s, p) => s + Number(p.amount), 0))
+  const campo = r2(v.initial_amount_paid)
+  const entrada = r2(Number(v.total_sale_price || 0) - Number(v.financed_amount || 0))
+  const iniCaja = enCaja('inicial'), sepCaja = enCaja('separacion')
+  const separacion = sepCaja > 0 ? sepCaja : Math.max(0, r2(entrada - campo))
+  const inicial = iniCaja > 0 ? iniCaja : sepCaja > 0 ? Math.min(campo, Math.max(0, r2(entrada - sepCaja))) : campo
+  return { inicial, separacion, sepEnCaja: sepCaja > 0 }
+}

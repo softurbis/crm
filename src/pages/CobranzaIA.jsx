@@ -926,7 +926,7 @@ function Conversaciones({ puede, profile, setMsg }) {
       ? { modo: 'humano', motivo_humano: 'la tomó la secretaria desde el panel', humano_desde: new Date().toISOString(), humano_por: profile?.id || null }
       : { modo: 'agente', motivo_humano: null, humano_desde: null, humano_por: null }
     const { error } = await supabase.from('cobranza_chats').update(campos).eq('id', sel)
-    setMsg(error ? { ok: false, t: 'ERROR: ' + error.message } : { ok: true, t: modo === 'humano' ? 'CHAT TOMADO: EL AGENTE YA NO RESPONDE AQUÍ.' : 'CHAT DEVUELTO AL AGENTE.' })
+    setMsg(error ? { ok: false, t: 'ERROR: ' + error.message } : { ok: true, t: modo === 'humano' ? 'CHAT TOMADO: EL AGENTE SE CALLA Y VUELVE SOLO TRAS UNAS HORAS SIN QUE ESCRIBAS.' : 'CHAT DEVUELTO AL AGENTE.' })
     cargarChats()
   }
   async function enviar(e) {
@@ -1168,6 +1168,7 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
         repetir_contrato_dias: Math.min(30, Math.max(1, Number(f.repetir_contrato_dias) || 7)),
         plazo_contrato_dias: Math.min(60, Math.max(1, Number(f.plazo_contrato_dias) || 7)),
       } : {}),
+      ...('volver_agente_horas' in cfg ? { volver_agente_horas: Math.min(168, Math.max(0, Math.round(Number(f.volver_agente_horas) || 0))) } : {}),   // sql/305
       ...('numero_cobranza' in cfg ? { numero_cobranza: String(f.numero_cobranza || '').replace(/\D/g, '') || '51960487000' } : {}),   // sql/77 · desde el 27 oct es el 960 (sql/157)
     })
   }
@@ -1203,6 +1204,7 @@ function Configuracion({ cfg, puede, profile, recargar, setMsg }) {
           <label>Tope de avisos por día<input data-ayuda="Máximo de avisos que se envían en un día. Déjalo por debajo de 250, el límite de Meta mientras el negocio no esté verificado." type="number" min="0" value={f.tope_diario} onChange={campo('tope_diario')} disabled={!puede} /></label>
           <label>Promesa: recordar N días antes<input data-ayuda="Cuántos días antes de la fecha prometida se le recuerda al cliente su promesa de pago (0 a 15). En Promesas se puede ajustar cada una." type="number" min="0" max="15" value={f.promesa_avisar_dias} onChange={campo('promesa_avisar_dias')} disabled={!puede} /></label>
           <label>Promesa: el agente acepta hasta (días)<input data-ayuda="Plazo máximo, en días, que el agente acepta cuando un cliente promete pagar más adelante (1 a 120)." type="number" min="1" max="120" value={f.promesa_max_dias} onChange={campo('promesa_max_dias')} disabled={!puede} /></label>
+          {'volver_agente_horas' in cfg && <label>El chat vuelve al agente tras (horas)<input data-ayuda="Horas sin que la secretaria escriba para que el chat vuelva solo al agente (0 a 168). 0 = no vuelve solo. Solo clientes con el agente prendido." type="number" min="0" max="168" value={f.volver_agente_horas ?? 4} onChange={campo('volver_agente_horas')} disabled={!puede} /></label>}
           <label>Idioma de las plantillas<input data-ayuda="Código de idioma con que Meta aprobó las plantillas (ej. es). Debe coincidir con el de Meta. Vacío = es." className="u-tt-n" value={f.plantilla_idioma || ''} onChange={campo('plantilla_idioma')} disabled={!puede} /></label>
           <label>Número de cobranzas (el 960 de Praderas, único para todos los proyectos; solo informativo)<input data-ayuda="Número de cobranza, 51 + 9 dígitos (ej. 51960487000). Es solo informativo: no cambia desde qué número salen los mensajes." value={f.numero_cobranza || ''} onChange={campo('numero_cobranza')} disabled={!puede} placeholder="51960487000" /></label>
         </div>

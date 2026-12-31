@@ -17,7 +17,8 @@
 //    respuesta fija, sin IA y sin ningun dato.
 //  · Voucher → cobranza_pagos_reportados. NO toca daily_income: eso lo hace la
 //    secretaria al validar (validar_pago_reportado, sql/76).
-//  · Si la secretaria escribe (panel o celular), el agente se calla en ese chat.
+//  · Si la secretaria escribe (panel o celular), el agente se calla en ese chat y vuelve
+//    solo tras unas horas sin que ella escriba (vuelta_agente.js, 30 dic).
 //  · Los avisos programados son PLANTILLAS aprobadas por Meta: fuera de la
 //    ventana de 24 h Meta no deja mandar texto libre.
 //
@@ -196,7 +197,7 @@ async function pagosDeVentas(ids) {
     const grupo = ids.slice(i, i + 80)
     for (let desde = 0; ; desde += 1000) {             // paginado: la API corta en silencio a las 1000
       const { data, error } = await supabase.from('daily_income')
-        .select('id, sale_id, installment_id, income_type, amount, date, operation_number')
+        .select('id, sale_id, installment_id, income_type, amount, date, operation_number, observation')
         .in('sale_id', grupo).order('id').range(desde, desde + 999)
       if (error) throw new Error('pagos: ' + error.message)
       out.push(...(data || []))
@@ -209,11 +210,18 @@ function problemasDeCuadre(v, pagos) {
   const p = []
   const precio = r2(v.total_sale_price)
   const cuotas = v.installments || []
-  const suma = tipo => r2(pagos.filter(x => x.income_type === tipo).reduce((s, x) => s + Number(x.amount), 0))
+  const perdida = x => x.income_type === 'separacion' && (x.observation || '').toUpperCase().includes('PERDIDA')
+  const suma = tipo => r2(pagos.filter(x => x.income_type === tipo && !perdida(x)).reduce((s, x) => s + Number(x.amount), 0))
   if (precio > 0) {
-    // igual que la ficha: el monto REAL de caja; si no hay, el de la venta
-    const ini = suma('inicial') > 0 ? suma('inicial') : r2(v.initial_amount_paid)
-    const sep = suma('separacion') > 0 ? suma('separacion') : Math.max(0, r2(precio - Number(v.initial_amount_paid || 0) - Number(v.financed_amount || 0)))
+    // igual que la ficha (entradaReal, src/lib/lotes.js): el monto REAL de caja; si no hay, el de la venta
+    //   · una separación marcada PERDIDA no cuenta: ese dinero no es parte del precio
+    //   · si la separación en caja ya cubre la entrada (precio − financiado), el campo
+    //     "inicial" de la venta no se suma otra vez: es el mismo dinero
+    const campo = r2(v.initial_amount_paid)
+    const entrada = r2(precio - Number(v.financed_amount || 0))
+    const iniCaja = suma('inicial'), sepCaja = suma('separacion')
+    const sep = sepCaja > 0 ? sepCaja : Math.max(0, r2(entrada - campo))
+    const ini = iniCaja > 0 ? iniCaja : sepCaja > 0 ? Math.min(campo, Math.max(0, r2(entrada - sepCaja))) : campo
     const sumaCuotas = r2(cuotas.reduce((s, q) => s + Number(q.amount), 0))
     const dif = r2(ini + sep + sumaCuotas - precio)
     if (Math.abs(dif) > 1) p.push(`El cronograma no cuadra con el precio: inicial ${soles(ini)}${sep > 0 ? ' + separación ' + soles(sep) : ''} + ${cuotas.length} cuotas ${soles(sumaCuotas)} = ${soles(ini + sep + sumaCuotas)}, y el precio es ${soles(precio)} (${soles(Math.abs(dif))} de ${dif > 0 ? 'más' : 'menos'}).`)
@@ -761,7 +769,12 @@ Estilo:
 - Mensajes cortos, como en WhatsApp: de una a cuatro líneas, sin tecnicismos. Cuando detallas cuotas, una línea por cuota.
 - Montos como S/ 350.00 y fechas como 15/09/2026.
 - Saluda por su nombre solo al comienzo de la conversación.
-- Si el cliente solo agradece o se despide, responde breve.`
+- Si el cliente solo agradece o se despide, responde breve.
+
+Si antes escribió la secretaria:
+- Los mensajes que empiezan con [Escribió la secretaria…] son de ella. Respeta lo que acordó con el cliente y no lo contradigas ni vuelvas a pedir lo que ella ya resolvió.
+- Si el cliente sigue un tema que ella estaba viendo y tus herramientas no tienen la respuesta, deriva.
+- Nunca escribas tú esas marcas entre corchetes.`
 
 // ============================================================================
 // EL TURNO DEL AGENTE
@@ -1451,12 +1464,14 @@ async function barridoAvisos() {
   try {
     log('=== AVISOS DE COBRANZA', hoy, '===')
     try { await supabase.rpc('mark_overdue_installments') } catch (e) { log('mark_overdue:', e.message) }
+    // un voucher cuyo pago ya está en caja no frena el aviso de hoy (vuelta_agente.js)
+    try { await VUELTA.cerrarYaCobrados() } catch (e) { log('vouchers ya cobrados:', String(e.message || e)) }
     const { count: yaHoy } = await supabase.from('cobranza_envios').select('id', { count: 'exact', head: true }).gte('created_at', inicioDiaLima(hoy))
     let cupo = Number(cfg.tope_diario ?? 200) - (yaHoy || 0)
     const [ventas, prom, rep, envios, chats] = await Promise.all([
       todasLasVentas(),
       supabase.from('cobranza_promesas').select('sale_id').eq('estado', 'vigente').eq('es_prueba', false),
-      supabase.from('cobranza_pagos_reportados').select('sale_id').eq('estado', 'pendiente').eq('es_prueba', false),
+      supabase.from('cobranza_pagos_reportados').select('sale_id, monto, created_at, client:clients(full_name)').eq('estado', 'pendiente').eq('es_prueba', false),
       enviosPorVenta(null),
       supabase.from('cobranza_chats').select('phone, ultimo_entrante_at').eq('es_prueba', false).not('ultimo_entrante_at', 'is', null).limit(5000),
     ])
@@ -1561,6 +1576,10 @@ async function barridoAvisos() {
     if (porRevisar.length) partes.push('🚦 ' + porRevisar.length + ' aviso(s) NO salieron porque la cuenta no cuadra. Se arregla en la ficha del lote (pestaña Cuotas) y el aviso sale en el siguiente barrido:\n'
       + porRevisar.slice(0, 15).join('\n') + (porRevisar.length > 15 ? '\n… y ' + (porRevisar.length - 15) + ' más (Cobranza IA → Clientes y avisos → 🚦 Por revisar)' : ''))
     if (sinPlantilla) partes.push('⚠ ' + sinPlantilla + ' aviso(s) no salieron porque falta el nombre de la plantilla en la configuración.')
+    // sin validar no salen los avisos de esa venta: que nadie lo descubra meses después
+    const atrasados = (rep.data || []).filter(p => Date.now() - new Date(p.created_at).getTime() > 2 * 86400e3)
+    if (atrasados.length) partes.push('💵 ' + atrasados.length + ' voucher(s) por validar hace más de 2 días. Mientras tanto a esos clientes NO se les cobra (Cobranza IA → Por validar):\n'
+      + atrasados.slice(0, 15).map(p => '• ' + (p.client?.full_name || '?') + ' · ' + (p.monto ? soles(p.monto) : 'monto no legible')).join('\n'))
     if (incumplidas.length) partes.push('📅 Promesas incumplidas:\n' + incumplidas.join('\n'))
     if (sinRespuesta.length) partes.push('⚖ Sin respuesta al aviso por contrato (' + plazo + ' días o más). Evaluar la carta notarial:\n' + sinRespuesta.join('\n'))
     if (partes.length) await avisarResponsables('*COBRANZA — resumen de avisos ' + fechaCorta(hoy) + '*\nEnviados: ' + enviados + '\n\n' + partes.join('\n\n'))
@@ -1712,6 +1731,7 @@ function cadaTanto(fn, ms, nombre) {
 }
 
 if (TG.setLog) TG.setLog(log)
+const VUELTA = require('./vuelta_agente').crear({ supabase, log, config, cfgProyectos, proyectoConAgente, ventasDe })
 WA.servidorWebhook({
   puerto: PUERTO,
   alRecibir: (m, v) => entrante(m, v).catch(e => log('entrante:', String(e.message || e))),
@@ -1723,6 +1743,8 @@ cadaTanto(avisosLeadsSinNumero, 10000, 'leads sin número')
 cadaTanto(pruebas, 3000, 'pruebas')
 cadaTanto(barridoAvisos, 5 * 60000, 'avisos')
 cadaTanto(latido, 60000, 'latido')
+cadaTanto(VUELTA.devolverChats, 5 * 60000, 'vuelta al agente')          // 30 dic: el chat vuelve solo
+cadaTanto(VUELTA.cerrarYaCobrados, 10 * 60000, 'vouchers ya cobrados')
 cadaTanto(proyectarAvisos, 30 * 60000, 'proyeccion')        // Avisos por cliente (sql/159)
 cadaTanto(proyeccionPedida, 20000, 'proyeccion pedida')
 cadaTanto(reencolarBoletasFallidas, 10 * 60000, 'boletas fallidas')      // 29 oct: se reenvían al aprobarse la plantilla

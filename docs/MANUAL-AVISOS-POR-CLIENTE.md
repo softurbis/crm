@@ -226,3 +226,13 @@ Manager → Facturación.
 _Técnico: `cobranza_proyectos_cfg` (sin fila = todo prendido), `cobranza_proyecto_set()`, `cobranza_envios_dia(p_dia)`,
 `cobranza_envios_dias()`, `wa_chats_cobranza()`; el agente lo aplica en `barridoAvisos`, `proyectarAvisos`
 (estado `proyecto_pausado`) y `turno` (motivo `PROYECTO_APAGADO`)._
+
+## 30 dic: el chat vuelve solo al agente (sql/305)
+
+- Si la secretaria escribe, el agente se calla en ese chat. Tras **4 horas** sin que ella escriba, el chat vuelve solo al agente. Se cambia en Cobranza IA → Configuración ("El chat vuelve al agente tras"); 0 = no vuelve.
+- Al volver no se manda nada: el agente contesta desde el siguiente mensaje del cliente.
+- No vuelve si el cliente o su proyecto tienen el agente en OFF, ni si el agente derivó el chat y la secretaria todavía no lo atendió.
+- Los avisos de cada cuota (3 días antes, el día que vence y después si no paga) salen igual, esté el chat con quien esté.
+- Un voucher de **Por validar** cuyo pago ya se registró en Cobrar (mismo número, monto y fecha) se cierra solo y deja de frenar los avisos. Los que llevan más de 2 días salen en el resumen de Telegram.
+
+Técnico: `agente/vuelta_agente.js`.

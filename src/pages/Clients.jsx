@@ -13,7 +13,7 @@ import { useProject } from '../context/ProjectContext'
 import { PARENTESCOS } from '../components/FormPersona'
 import EstadoCuentaDownload from '../components/EstadoCuentaDownload'
 import { marcaDeVarios, marcaEmpresa } from '../lib/marca'
-import { cuotaVencida } from '../lib/lotes'
+import { cuotaVencida, entradaReal, separacionPerdida } from '../lib/lotes'
 
 // 'phone' se maneja aparte (abajo): son 2 celulares, cada uno con nota y check de bot.
 // [campo, etiqueta, ayuda al pasar el mouse]
@@ -517,11 +517,9 @@ export default function Clients() {
                 // separación/inicial REALES desde caja (mismo criterio que el desglosado del lote):
                 // se prefiere el pago registrado; si no hay, la separación se deriva y la inicial usa el campo.
                 const pagosV = (ctaData.pagos || []).filter(p => p.sale_id === v.id)
-                const sepPagos = pagosV.filter(p => (p.income_type || '') === 'separacion')
+                const sepPagos = pagosV.filter(p => (p.income_type || '') === 'separacion' && !separacionPerdida(p))
                 const iniPagos = pagosV.filter(p => (p.income_type || '') === 'inicial')
-                const sepDeriv = Math.max(0, Math.round((Number(v.total_sale_price) - Number(v.initial_amount_paid) - Number(v.financed_amount || 0)) * 100) / 100)
-                const sepReal = sepPagos.length ? sepPagos.reduce((s, p) => s + Number(p.amount), 0) : sepDeriv
-                const iniReal = iniPagos.length ? iniPagos.reduce((s, p) => s + Number(p.amount), 0) : Number(v.initial_amount_paid)
+                const { inicial: iniReal, separacion: sepReal } = entradaReal(v, pagosV)
                 const totalPagado = Math.round((pagadoCuotas + iniReal + sepReal) * 100) / 100
                 const saldo = Math.round((Number(v.total_sale_price) - totalPagado) * 100) / 100
                 // en vivo, con la fecha: el estado guardado se queda atrás si nadie toca la cuota
