@@ -1756,6 +1756,17 @@ button.pr-kpi { cursor: pointer; }
 .pr-vend-d { display: flex; flex-wrap: wrap; gap: .1rem .5rem; font-size: .68rem; color: var(--muted); }
 .pr-vend-d i { font-style: normal; font-weight: 600; }
 .pr-paso input[type="time"] { width: auto; }
+/* corregir una nota o una visita, y las que esperan permiso (sql/309) */
+.pr-corrige { padding: .3rem 0; font-size: inherit; white-space: nowrap; }
+.pr-espera { margin: .2rem 0 0; font-size: .78rem; font-weight: 600; color: #e0b34c; text-transform: none; }
+.pr-editor { gap: .5rem; border-left-color: #e0b34c; }
+.pr-editor textarea, .pr-editor input { width: 100%; text-transform: none; }
+.pr-permisos { padding: .8rem .9rem; margin-bottom: .9rem; border-left: 4px solid #e0b34c; display: flex; flex-direction: column; gap: .6rem; }
+.pr-permisos h2 { margin: 0; font-size: .95rem; }
+.pr-permiso { display: flex; flex-direction: column; gap: .3rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+.pr-permiso p { margin: 0; }
+.pr-cambio { font-size: .86rem; text-transform: none; white-space: pre-line; overflow-wrap: anywhere; }
+.pr-cambio s { opacity: .65; }
 .pr-paso.pide { padding: .5rem; border-radius: 10px; outline: 2px solid #e0b34c; background: color-mix(in srgb, #e0b34c 8%, transparent); }
 .pr-pide { margin: 0 0 .45rem; font-size: .84rem; font-weight: 600; color: #e0b34c; text-transform: none; }
 .pr-card { position: relative; }

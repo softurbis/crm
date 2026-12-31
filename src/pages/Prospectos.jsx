@@ -6,6 +6,7 @@ import { useProject } from '../context/ProjectContext'
 import { useMsg, savedFx } from '../lib/saveFx'
 import { avisar, pedir } from '../lib/dialogos'
 import { useEsCelular } from '../lib/useEsCelular'
+import CorreccionesProspecto, { corregir, EditorNota, TIPOS_NOTA, useLibre } from '../components/CorreccionesProspecto'
 
 // PROSPECTOS (10 nov 2026, pedido del dueño): el panel de seguimiento del VENDEDOR.
 // Cada vendedor (rol 'asesor') ve SOLO los leads que tiene asignados: sus números, sus
@@ -31,7 +32,6 @@ const ORIGENES = [['ads', 'Anuncio'], ['red_social', 'Red social'], ['web', 'Pá
   ['perifoneo', 'Perifoneo'], ['radio', 'Radio'], ['activacion', 'Activación'], ['convenio', 'Convenio'], ['referido', 'Referido'], ['lista_espera', 'Lista de espera'],
   ['feria', 'Feria'], ['walk_in', 'Vino a la oficina'], ['otro', 'Otro']]
 const ORIGEN = Object.fromEntries(ORIGENES)
-const TIPOS_NOTA = [['nota', '📝 Nota'], ['llamada', '📞 Llamada'], ['whatsapp', '💬 WhatsApp'], ['visita', '🚗 Visita']]
 // C3: qué tipo de contacto es el siguiente paso (la llamada o videollamada lleva hora pactada)
 const TIPOS_PASO = [['llamada', '📞 Llamada'], ['videollamada', '🎥 Videollamada'], ['whatsapp', '💬 WhatsApp'], ['visita', '🚗 Visita'], ['otro', '• Otro']]
 const ICONO_PASO = Object.fromEntries(TIPOS_PASO.map(([v, t]) => [v, t.split(' ')[0]]))
@@ -230,6 +230,8 @@ export default function Prospectos() {
       </div>
       {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.t}</p>}
       {error && <p className="error">{error}</p>}
+
+      {(esJefe || puedeRegistrar) && <CorreccionesProspecto esJefe={esJefe} onAbrir={setAbierto} onCambio={refrescar} />}
 
       {esVendedor && resumen && (
         <div className="pr-kpis">
@@ -485,7 +487,11 @@ function Nuevo({ datos, projects, vendedores, esVendedor, onCerrar, onListo }) {
 // ---------------------------------------------------------------------------
 function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJefe, soloVer, profile }) {
   const irA = useNavigate()
+  const { rolReal, esJefeReal } = useAuth()
+  const libre = useLibre()
   const [l, setL] = useState(null)
+  const [pedidos, setPedidos] = useState([])        // correcciones que esperan permiso (sql/309)
+  const [editando, setEditando] = useState(null)    // id de la nota que se está corrigiendo
   const [notas, setNotas] = useState([])
   const [chats, setChats] = useState([])
   const [gente, setGente] = useState({})
@@ -508,14 +514,15 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
   const masDias = n => { const d = new Date(hoy + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA') }
 
   const cargar = useCallback(async () => {
-    const [a, b, c] = await Promise.all([
+    const [a, b, c, d] = await Promise.all([
       supabase.from('leads').select(COLS).eq('id', id).maybeSingle(),
       supabase.from('lead_activities').select('*').eq('lead_id', id).order('created_at', { ascending: false }).limit(300),
       supabase.from('whatsapp_conversations').select('id, phone, last_message_at').eq('lead_id', id).order('last_message_at', { ascending: false }).limit(3),
+      supabase.from('prospecto_correcciones').select('id, actividad_id, despues, motivo, pedido_por').eq('lead_id', id).eq('estado', 'pendiente'),
     ])
     if (a.error) { setError(falta190(a.error) ? FALTA : a.error.message); return }
     if (!a.data) { setError('Este prospecto ya no está entre los tuyos.'); return }
-    setL(a.data); setNotas(b.data || []); setChats(c.data || [])
+    setL(a.data); setNotas(b.data || []); setChats(c.data || []); setPedidos(d.data || [])
     const ids = [...new Set((b.data || []).map(n => n.created_by).filter(Boolean))]
     if (ids.length) supabase.from('profiles').select('id, full_name').in('id', ids).then(({ data }) => setGente(Object.fromEntries((data || []).map(p => [p.id, p.full_name]))))
   }, [id])
@@ -563,6 +570,26 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
     // quien recién le habló a un "nuevo" ya lo contactó
     if (l.status === 'nuevo' && tipo !== 'nota') await supabase.from('leads').update({ status: 'contactado' }).eq('id', id)
     cargar(); onCambio()
+  }
+  // CORREGIR LO REGISTRADO (sql/309): 24 horas libres, después con permiso de un jefe
+  const corrige = ['superuser', 'admin', 'operador', 'secretary', 'asesor'].includes(rolReal)
+  const puedeTocar = n => corrige && n.created_by && n.tipo !== 'sistema' && (esJefeReal || n.created_by === profile.id)
+  const pedidoDe = nid => pedidos.find(p => p.actividad_id === nid)
+  const listoCorreccion = async r => {
+    setEditando(null); cargar(); onCambio()
+    if (r === 'pendiente') await avisar('Tu corrección espera el permiso del administrador. Cuando la apruebe se aplica sola; la respuesta te sale en Prospectos.', { titulo: 'Pedido enviado', tono: 'ok' })
+  }
+  async function corregirCelular() {
+    const nuevo = await pedir('Escribe el celular correcto de ' + l.full_name + '.', { titulo: 'Corregir celular', valor: cel(l.phone), tipo: 'numero', obligatorio: true, aceptar: 'Continuar', ayudaMouse: 'El celular correcto, 9 dígitos sin +51. Si ya es de otro prospecto no se cambia y te dice de quién es.' })
+    if (nuevo === null) return
+    let motivo = null
+    if (!libre(l.created_by, l.created_at)) {
+      motivo = await pedir('¿Por qué hay que cambiarlo?\n\nLo registrado hace más de 24 horas, o por otra persona, se cambia con permiso del administrador.', { titulo: 'Pedir permiso', obligatorio: true, tipo: 'largo', aceptar: 'Pedir permiso', ayudaMouse: 'Lo lee quien da el permiso. Al aprobarlo, el celular se cambia solo; mientras tanto sigue el de antes.' })
+      if (motivo === null) return
+    }
+    const r = await corregir(id, null, { phone: nuevo }, motivo)
+    if (r === 'pide_permiso') avisar('Ya pasaron 24 horas desde que lo registraste: vuelve a intentarlo y te pedirá el motivo.')
+    else if (r) listoCorreccion(r)
   }
   // C3: cierre después de N intentos sin respuesta — se despidió · lo pensará · no responde
   async function cerrarSilencio(motivo) {
@@ -636,9 +663,11 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
                     <a className="btn-act" href={wa(n)} target="_blank" rel="noreferrer">💬 WhatsApp</a>
                   </span>
                 ))}
+                {corrige && <button type="button" className="btn-act alt" onClick={corregirCelular}>✏️ Corregir celular</button>}
                 {chats[0] && <button type="button" className="btn-act alt" onClick={() => irA('/whatsapp?chat=' + chats[0].id)} title="El chat de este prospecto con el número de la empresa">Abrir su chat en la Bandeja</button>}
                 <button type="button" className="btn-act alt" onClick={() => irA('/vendedor')}>🏷️ Cotizarle un lote</button>
               </div>
+              {pedidoDe(null) && <p className="pr-espera">⏳ Esperando permiso para cambiar el celular a {cel(pedidoDe(null).despues.phone)}</p>}
 
               <p className="pr-sub">En qué va</p>
               <div className="pr-chips">
@@ -761,12 +790,17 @@ function Ficha({ id, onCerrar, onCambio, projects, vendedores, esVendedor, esJef
                 </div>
               )}
               <div className="pr-notas">
-                {visibles.map(n => (
+                {visibles.map(n => editando === n.id ? (
+                  <EditorNota key={n.id} lead={id} nota={n} pedido={pedidos.find(p => p.actividad_id === n.id && p.pedido_por === profile.id)} onListo={listoCorreccion} onCerrar={() => setEditando(null)} />
+                ) : (
                   <div key={n.id} className={'pr-nota' + (n.created_by ? '' : ' auto')}>
                     <span className="pr-nota-cab">
                       {ICONO_NOTA[n.tipo] || '📝'} {n.created_by ? (n.created_by === profile.id ? 'Tú' : gente[n.created_by] || 'Equipo') : 'Automático'} · {fechaHora(n.created_at)}
+                      {n.resultado && (n.resultado === 'respondio' ? ' · respondió' : ' · no respondió')}{n.editada_at && ' · corregida'}
+                      {puedeTocar(n) && <button type="button" className="link-btn pr-corrige" onClick={() => setEditando(n.id)}>✏️ {libre(n.created_by, n.created_at) ? 'Editar' : pedidoDe(n.id) ? 'Cambiar pedido' : 'Pedir corrección'}</button>}
                     </span>
                     <span className="pr-nota-txt">{n.note}</span>
+                    {pedidoDe(n.id) && <span className="pr-espera">⏳ Corrección esperando permiso</span>}
                   </div>
                 ))}
                 {!visibles.length && <p className="muted small">Todavía no hay notas tuyas.</p>}

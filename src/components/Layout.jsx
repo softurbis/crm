@@ -411,6 +411,20 @@ export default function Layout() {
     return () => { vivo = false; clearInterval(t); window.removeEventListener('urbis-registros', contar) }
   }, [role, profile?.id])
 
+  // correcciones de prospectos que esperan permiso (sql/309): superusuario, administrador y operador.
+  // Sin sql/309 la tabla no existe y no se ve nada.
+  const [pendCorr, setPendCorr] = useState(0)
+  useEffect(() => {
+    if (!profile?.id || !['superuser', 'admin', 'operador'].includes(role)) return
+    let vivo = true
+    const contar = () => supabase.from('prospecto_correcciones').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')
+      .then(({ count, error }) => { if (vivo && !error) setPendCorr(count || 0) })
+    contar()
+    const t = setInterval(() => { if (!document.hidden) contar() }, 120000)
+    window.addEventListener('urbis-prospectos', contar)
+    return () => { vivo = false; clearInterval(t); window.removeEventListener('urbis-prospectos', contar) }
+  }, [role, profile?.id])
+
   // AVISOS DE WINDOWS (app de escritorio v1.2, lib/appEscritorio.js): lo pendiente que SUBE
   // se le avisa a la app, que lo muestra aunque esté minimizada. En el navegador no hace nada.
   const avisados = useRef(new Map())
@@ -429,10 +443,12 @@ export default function Layout() {
       texto: cuantas(pendReclamos, 'reclamo por responder', 'reclamos por responder'), ir: { a: '/reclamos' } })
     if (pendProsp > 0) lista.push({ clave: 'prospectos', n: pendProsp, titulo: '🎯 Prospectos',
       texto: cuantas(pendProsp, 'prospecto para hoy', 'prospectos para hoy'), ir: { a: '/prospectos' } })
+    if (pendCorr > 0) lista.push({ clave: 'correcciones', n: pendCorr, titulo: '✏️ Correcciones de prospectos',
+      texto: cuantas(pendCorr, 'corrección espera tu permiso', 'correcciones esperan tu permiso'), ir: { a: '/prospectos' } })
     if (esFacturacion && pendFact > 0) lista.push({ clave: 'fact', n: pendFact, titulo: '🧾 Boletas y facturas',
       texto: cuantas(pendFact, 'pago sin comprobante', 'pagos sin comprobante'), ir: { a: '/facturacion' } })
     avisosNuevos(lista, avisados.current).forEach(avisarApp)
-  }, [porFirmar, porPagar, pendCartas, pendReclamos, pendProsp, pendFact])   // eslint-disable-line
+  }, [porFirmar, porPagar, pendCartas, pendReclamos, pendProsp, pendFact, pendCorr])   // eslint-disable-line
   // al tocar un aviso, la app pide venir aquí: se elige el proyecto y se abre la pantalla
   useEffect(() => escucharApp(m => {
     if (m.tipo !== 'ir' || !m.a || !String(m.a).startsWith('/')) return
@@ -440,7 +456,7 @@ export default function Layout() {
     irA(m.a)
   }), [])   // eslint-disable-line
 
-  const visibles = MENU.filter(verItem).map(delRol).map(m => m.to === '/cartas' ? { ...m, badge: pendCartas } : m.to === '/reclamos' ? { ...m, badge: pendReclamos } : m.to === '/equipo-ventas' ? { ...m, badge: pendVend } : m)
+  const visibles = MENU.filter(verItem).map(delRol).map(m => m.to === '/cartas' ? { ...m, badge: pendCartas } : m.to === '/reclamos' ? { ...m, badge: pendReclamos } : m.to === '/equipo-ventas' ? { ...m, badge: pendVend } : m.to === '/prospectos' ? { ...m, badge: pendCorr } : m)
 
   // LA BARRA POR SECCIONES (26 nov): "En este proyecto" (lo que trabaja sobre el proyecto
   // elegido), "Día a día" (lo de todos) y "Más herramientas" (configuración y
