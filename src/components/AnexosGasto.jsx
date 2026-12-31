@@ -36,23 +36,8 @@ export function AnexosChip({ g, puedeAgregar, onClick }) {
   )
 }
 
-// La lista en la constancia impresa: "ANEXOS (2): 1. boletas · 2. fotos del trabajo", y las
-// fotos cada una en su hoja después de la constancia. Los PDF y Word se ven en el panel.
-export function AnexosImpresos({ g }) {
-  const lista = anexosDe(g)
-  if (!lista.length) return null
-  return <>
-    <p className="small u-mt-14 u-tt-n">
-      <b>ANEXOS ({lista.length}):</b> {lista.map((a, i) => (i + 1) + '. ' + (a.note || (esImagenAnexo(a.url) ? 'foto' : 'documento'))).join(' · ')}
-    </p>
-    {lista.map((a, i) => esImagenAnexo(a.url) && (
-      <div key={a.url} style={{ breakBefore: 'page', pageBreakBefore: 'always', textAlign: 'center', paddingTop: 10 }}>
-        <p className="u-m-008"><b>ANEXO {i + 1}</b>{a.note ? ' — ' + a.note : ''}</p>
-        <img src={a.url} alt={'Anexo ' + (i + 1)} style={{ maxWidth: '100%', maxHeight: '24cm', objectFit: 'contain' }} />
-      </div>
-    ))}
-  </>
-}
+// Los anexos son INTERNOS (31 dic 2026, pedido del dueño): se ven en el panel (📎 y la ficha
+// del gasto) y NO salen en la solicitud impresa, ni la lista con sus notas ni las fotos.
 
 // La ventana: ver, agregar (varios a la vez, con una nota) y quitar.
 //   puedeAgregar: oficina, facturación o la socia   puedeQuitarTodo: superusuario/admin/operador

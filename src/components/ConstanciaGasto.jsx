@@ -1,5 +1,4 @@
 import { letras, fechaLetras } from '../lib/letras'
-import { AnexosImpresos } from './AnexosGasto'
 
 // ---- LA CONSTANCIA DE UN GASTO, EN UN SOLO LUGAR ----
 // La arman igual la VISTA PREVIA de la solicitud, la ventana de imprimir de Gastos
@@ -170,7 +169,6 @@ export function HojaConstancia({ g, proyecto, verif }) {
     )}
     {constanciaGasto(g, proyecto, { conFirmas: true })}
     <FirmasConstancia g={g} verif={verif} />
-    {/* los anexos (sql/234): la lista, y cada foto en su hoja después de la constancia */}
-    <AnexosImpresos g={g} />
+    {/* los anexos (sql/234) NO van aquí: son detalle interno, se ven en el panel (📎) */}
   </>
 }
