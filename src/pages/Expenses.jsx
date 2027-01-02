@@ -7,7 +7,7 @@ import { avisar, confirmar as preguntar, pedir } from '../lib/dialogos'
 import { fechaLetras } from '../lib/letras'
 import { DEFAULT_GASTO_TEMPLATE, estadoGasto, numeroGasto, constanciaGasto, HojaConstancia, firmasEnPapelFaltan, hojaListaParaSubir } from '../components/ConstanciaGasto'
 import { SubirHojaFirmada, CambiarFirma } from '../components/FirmaPapelGasto'
-import { filtrarGastos, nombreTipo, FILTRO_VACIO } from '../lib/buscarGastos'
+import { filtrarGastos, nombreTipo, FILTRO_VACIO, filtroInicial } from '../lib/buscarGastos'
 import BuscadorGastos from '../components/BuscadorGastos'
 import FichaGasto from '../components/FichaGasto'
 import Paginador, { usePaginacion } from '../components/Paginador'
@@ -117,7 +117,7 @@ export default function Expenses() {
   const [verDoc, setVerDoc] = useState(null)   // { url, titulo } del documento abierto
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
-  const [fb, setFb] = useState(FILTRO_VACIO)           // la búsqueda: palabras, motivo y fechas (components/BuscadorGastos)
+  const [fb, setFb] = useState(filtroInicial)           // la búsqueda: palabras, motivo y fechas (components/BuscadorGastos)
   const [fest, setFest] = useState('todos')
   const [f, setF] = useState({})
   const [paso, setPaso] = useState(1)                   // la solicitud se llena por pasos (1 a 4)

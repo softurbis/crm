@@ -104,7 +104,10 @@ function coincide(x, w) {
 }
 
 export const FILTRO_VACIO = { q: '', tipos: [], motivo: '', desde: '', hasta: '' }
-export const hayFiltro = f => !!(f.q.trim() || f.tipos.length || f.motivo || f.desde || f.hasta)
+// Al abrir se ve ESTE AÑO (2 ene 2027); “Limpiar” vuelve a eso. FILTRO_VACIO (todos los años) queda
+// para los saltos que deben ver todo, como el “ver” de lo que falta reponer.
+export const filtroInicial = () => ({ ...FILTRO_VACIO, ...rangoDe('anio') })
+export const hayFiltro = f => { const r = rangoDe('anio'); return !!(f.q.trim() || f.tipos.length || f.motivo || f.desde !== r.desde || f.hasta !== r.hasta) }
 
 export function filtrarGastos(lista, f) {
   const ws = palabras(f.q)
@@ -133,5 +136,6 @@ export function rangoDe(cual) {
   if (cual === 'mes') return { desde: ym(y, m) + '-01', hasta: ym(y, m) + '-' + ultimo(y, m) }
   if (cual === 'mes_ant') { const yy = m === 1 ? y - 1 : y, mm = m === 1 ? 12 : m - 1; return { desde: ym(yy, mm) + '-01', hasta: ym(yy, mm) + '-' + ultimo(yy, mm) } }
   if (cual === 'anio') return { desde: y + '-01-01', hasta: y + '-12-31' }
+  if (cual === 'anio_ant') return { desde: (y - 1) + '-01-01', hasta: (y - 1) + '-12-31' }
   return { desde: '', hasta: '' }
 }

@@ -5,7 +5,7 @@ import { upload } from '../lib/archivos'
 import { pedir } from '../lib/dialogos'
 import { useEsCelular } from '../lib/useEsCelular'
 import { useAuth } from '../context/AuthContext'
-import { filtrarGastos, nombreTipo, FILTRO_VACIO, MOTIVOS } from '../lib/buscarGastos'
+import { filtrarGastos, nombreTipo, filtroInicial, MOTIVOS } from '../lib/buscarGastos'
 import { descargarExcelGastos, pagadoEl } from '../lib/excelGastos'
 import VisorDoc from '../components/VisorDoc'
 import RegistrarPago from '../components/RegistrarPago'
@@ -47,7 +47,7 @@ export default function GastosFacturacion() {
   const [datos, setDatos] = useState(null)        // { proyectos, gastos }
   const [proy, setProy] = useState('todos')
   const [fest, setFest] = useState('todos')        // de entrada TODOS, también los anteriores (13 oct)
-  const [f, setF] = useState(FILTRO_VACIO)         // la búsqueda (components/BuscadorGastos)
+  const [f, setF] = useState(filtroInicial)         // la búsqueda (components/BuscadorGastos)
   const [verDoc, setVerDoc] = useState(null)
   const [prt, setPrt] = useState(null)             // { lista } para imprimir
   const [ficha, setFicha] = useState(null)
